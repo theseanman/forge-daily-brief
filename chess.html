@@ -1,0 +1,554 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Chess</title>
+<style>
+  :root{
+    --bg-deep:#061c40; --bg-mid:#0d3572; --accent:#4a9de8; --accent-hi:#7fbfff;
+    --ink:#eaf4ff; --ink-dim:rgba(234,244,255,.78); --ink-quiet:rgba(234,244,255,.5);
+    --gold:#f5d76e; --panel:rgba(74,157,232,.10); --line:rgba(122,175,255,.22);
+    --teal:#3fd0c0; --red:#ff8a8a; --violet:#b48cff;
+    --s-left:#f5d76e; --s-right:#4a9de8;
+  }
+  *{ margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  html,body{ min-height:100%; font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    background:radial-gradient(ellipse at 50% -8%, #1e5aa8 0%, var(--bg-mid) 42%, var(--bg-deep) 100%);
+    background-attachment:fixed; color:var(--ink); }
+  .wrap{ max-width:680px; margin:0 auto; padding:20px 16px calc(40px + env(safe-area-inset-bottom)); }
+  .topbar{ display:flex; align-items:center; justify-content:space-between; gap:10px; margin-bottom:14px; }
+  a.back{ color:var(--ink-quiet); text-decoration:none; font-size:12px; letter-spacing:.16em; text-transform:uppercase; font-weight:700; }
+  .toggle{ display:flex; gap:4px; background:rgba(9,36,80,.5); border:1px solid var(--line); border-radius:999px; padding:3px; }
+  .toggle button{ border:0; background:transparent; color:var(--ink-dim); font-size:12.5px; font-weight:800; letter-spacing:.1em; text-transform:uppercase;
+    padding:8px 13px; border-radius:999px; cursor:pointer; }
+  .toggle button.on{ background:var(--accent); color:#06264f; }
+  h1{ font-size:26px; font-weight:300; letter-spacing:-.01em; margin:2px 0 2px; }
+  .sub{ font-size:13px; color:var(--ink-dim); margin-bottom:16px; line-height:1.5; }
+  a.inl{ color:var(--accent-hi); }
+
+  /* photo slot */
+  .photo{ position:relative; width:100%; height:170px; border-radius:16px; overflow:hidden; margin-bottom:20px;
+    border:1px dashed var(--line); background:rgba(9,36,80,.35); display:flex; align-items:center; justify-content:center;
+    background-size:cover; background-position:center; cursor:pointer; }
+  .photo.set{ border-style:solid; }
+  .photo .ph-hint{ font-size:12.5px; letter-spacing:.16em; text-transform:uppercase; color:var(--ink-quiet); font-weight:700; text-align:center; padding:0 20px; }
+  .photo .ph-edit{ position:absolute; right:10px; bottom:10px; background:rgba(6,30,70,.72); color:#fff; font-size:11px; letter-spacing:.12em;
+    text-transform:uppercase; font-weight:800; padding:7px 12px; border-radius:999px; display:none; }
+  .photo.set .ph-edit{ display:block; }
+  .photo.set .ph-hint{ display:none; }
+
+  /* cards */
+  .card{ background:var(--panel); border:1px solid var(--line); border-left:4px solid var(--accent); border-radius:14px; padding:15px 16px; margin-bottom:13px; }
+  .card.teal{ border-left-color:var(--teal); background:rgba(63,208,192,.08); }
+  .card.gold{ border-left-color:var(--gold); background:rgba(245,215,110,.08); }
+  .card.red{ border-left-color:var(--red); background:rgba(255,138,138,.08); }
+  .card.violet{ border-left-color:var(--violet); background:rgba(180,140,255,.09); }
+  .p-head{ display:flex; align-items:baseline; gap:9px; margin-bottom:4px; flex-wrap:wrap; }
+  .p-num{ font-size:12px; font-weight:800; color:var(--accent-hi); letter-spacing:.1em; }
+  .p-name{ font-size:18px; font-weight:700; }
+  .p-ess{ font-size:13.5px; color:var(--ink-dim); font-style:italic; line-height:1.5; margin-bottom:10px; }
+  .trig{ font-size:13px; line-height:1.5; margin:4px 0 8px; color:var(--ink-dim); }
+  .trig b{ color:var(--gold); font-weight:800; letter-spacing:.04em; }
+  .move{ font-size:14px; line-height:1.55; margin:7px 0; padding-left:15px; position:relative; }
+  .move:before{ content:'\2192'; position:absolute; left:0; color:var(--accent); font-weight:700; }
+  .move b{ color:var(--accent-hi); font-weight:700; }
+  .card.teal .move b{ color:#8ff0e4; } .card.teal .move:before{ color:var(--teal); }
+  .card.gold .move b{ color:var(--gold); } .card.gold .move:before{ color:var(--gold); }
+  .card.red .move b{ color:#ffc0c0; } .card.red .move:before{ color:var(--red); }
+  .card.violet .move b{ color:#d4bcff; } .card.violet .move:before{ color:var(--violet); }
+  .ex{ margin-top:11px; padding-top:10px; border-top:1px solid var(--line); }
+  .ex-row{ font-size:13.5px; line-height:1.55; margin:6px 0; }
+  .ex-row .tag{ display:inline-block; min-width:78px; font-size:10.5px; font-weight:800; letter-spacing:.12em; text-transform:uppercase; color:var(--teal); }
+  .note{ font-size:12.5px; color:var(--ink-quiet); line-height:1.5; margin-top:9px; }
+  .section-k{ font-size:11px; letter-spacing:.24em; text-transform:uppercase; color:var(--accent); font-weight:800; margin:22px 0 10px; }
+  .group-k{ font-size:12.5px; letter-spacing:.1em; text-transform:uppercase; color:var(--teal); font-weight:800; margin:16px 0 6px; }
+  .band{ background:rgba(245,215,110,.10); border-left:4px solid var(--gold); border-radius:12px; padding:13px 15px; font-size:14px; line-height:1.6; margin-bottom:13px; }
+  .band b{ color:var(--gold); }
+  .band.warn{ background:rgba(255,138,138,.10); border-left-color:var(--red); }
+  .band.warn b{ color:var(--red); }
+  .band.vio{ background:rgba(180,140,255,.11); border-left-color:var(--violet); }
+  .band.vio b{ color:#d4bcff; }
+  .para{ font-size:14px; line-height:1.6; margin:7px 0; }
+  .para b{ color:var(--accent-hi); }
+  .card.teal .para b{ color:#8ff0e4; }
+  .card.gold .para b{ color:var(--gold); }
+  .card.red .para b{ color:#ffc0c0; }
+  .q{ font-size:14px; line-height:1.55; margin:6px 0 6px 4px; padding-left:12px; border-left:2px solid var(--gold); }
+  .step{ display:flex; gap:11px; font-size:14px; line-height:1.55; margin:9px 0; }
+  .step .n{ flex:0 0 22px; height:22px; border-radius:50%; background:rgba(74,157,232,.22); border:1px solid var(--line);
+    display:flex; align-items:center; justify-content:center; font-size:11.5px; font-weight:800; color:var(--accent-hi); margin-top:1px; }
+  .step b{ color:var(--accent-hi); }
+
+  /* session table */
+  .wk{ width:100%; border-collapse:collapse; margin:10px 0 4px; font-size:13.5px; }
+  .wk th{ text-align:left; font-size:10px; letter-spacing:.12em; text-transform:uppercase; color:var(--ink-quiet); font-weight:800; padding:6px 8px 6px 0; border-bottom:1px solid var(--line); }
+  .wk td{ padding:7px 8px 7px 0; border-bottom:1px solid rgba(122,175,255,.1); line-height:1.45; vertical-align:top; }
+  .wk td:first-child{ color:var(--accent-hi); font-weight:700; white-space:nowrap; }
+
+  /* evidence pills */
+  .ev{ display:inline-block; font-size:10px; font-weight:800; letter-spacing:.1em; padding:2px 7px; border-radius:999px;
+    border:1px solid var(--line); color:var(--ink-quiet); vertical-align:middle; }
+  .ev.a{ background:rgba(74,157,232,.26); color:#cfe6ff; border-color:rgba(122,175,255,.5); }
+  .ev.b{ background:rgba(74,157,232,.14); color:#b7d8ff; }
+  .ev.c{ background:rgba(245,215,110,.14); color:#f0dc9a; border-color:rgba(245,215,110,.35); }
+  .ev.d{ background:rgba(255,255,255,.06); color:var(--ink-quiet); }
+  .key{ font-size:12px; color:var(--ink-quiet); line-height:1.7; }
+  .key b{ color:var(--ink-dim); }
+
+  /* ---------- WORK tab ---------- */
+  #work{ display:none; }
+  #drill{ display:none; }
+  .tool{ background:var(--panel); border:1px solid var(--line); border-left:4px solid var(--accent); border-radius:14px; margin-bottom:13px; overflow:hidden; }
+  .tool.teal{ border-left-color:var(--teal); background:rgba(63,208,192,.07); }
+  .tool.gold{ border-left-color:var(--gold); background:rgba(245,215,110,.07); }
+  .tool-head{ display:flex; align-items:center; gap:10px; padding:14px 16px; cursor:pointer; }
+  .tool-head .tn{ flex:0 0 24px; height:24px; border-radius:50%; background:rgba(74,157,232,.22); border:1px solid var(--line);
+    display:flex; align-items:center; justify-content:center; font-size:11.5px; font-weight:800; color:var(--accent-hi); }
+  .tool-head .tt{ flex:1; font-size:16px; font-weight:700; line-height:1.3; }
+  .tool-head .cnt{ font-size:10.5px; font-weight:800; letter-spacing:.1em; color:var(--ink-quiet); }
+  .tool-head .chev{ color:var(--ink-quiet); font-size:15px; transition:transform .25s; }
+  .tool.open .tool-head .chev{ transform:rotate(90deg); }
+  .tool-body{ display:none; padding:0 16px 16px; }
+  .tool.open .tool-body{ display:block; }
+  .why{ font-size:13px; line-height:1.55; color:var(--ink-dim); border-top:1px solid var(--line); padding-top:11px; margin-bottom:12px; }
+  .why b{ color:var(--gold); }
+  .fl{ margin-bottom:11px; }
+  .fl label{ display:block; font-size:11px; letter-spacing:.14em; text-transform:uppercase; font-weight:800; color:var(--accent-hi); margin-bottom:5px; }
+  .fl .hintline{ font-size:12px; color:var(--ink-quiet); line-height:1.45; margin-bottom:6px; }
+  textarea, input[type=text], input[type=number], select{ width:100%; background:rgba(5,22,52,.55); border:1px solid var(--line); border-radius:10px;
+    color:var(--ink); font-size:14.5px; line-height:1.5; padding:10px 12px; font-family:inherit; resize:vertical; }
+  textarea:focus, input:focus, select:focus{ outline:2px solid var(--accent); outline-offset:0; border-color:transparent; }
+  textarea::placeholder, input::placeholder{ color:rgba(234,244,255,.3); }
+  input[type=number]{ -moz-appearance:textfield; }
+  input[type=number]::-webkit-outer-spin-button, input[type=number]::-webkit-inner-spin-button{ -webkit-appearance:none; margin:0; }
+  select{ appearance:none; -webkit-appearance:none; background-image:linear-gradient(45deg,transparent 50%,var(--accent-hi) 50%),linear-gradient(135deg,var(--accent-hi) 50%,transparent 50%);
+    background-position:calc(100% - 17px) 18px, calc(100% - 12px) 18px; background-size:5px 5px,5px 5px; background-repeat:no-repeat; padding-right:34px; }
+  select option{ background:#0b2547; color:#eaf4ff; }
+  .twocol{ display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+  .colhd{ font-size:10.5px; letter-spacing:.12em; text-transform:uppercase; font-weight:800; margin-bottom:5px; }
+  .colhd.l{ color:var(--gold); } .colhd.r{ color:var(--accent-hi); }
+  .toolbar{ display:flex; gap:9px; margin-top:13px; flex-wrap:wrap; }
+  .sbtn{ border:0; border-radius:999px; padding:11px 20px; font-size:13px; font-weight:800; letter-spacing:.08em; text-transform:uppercase;
+    cursor:pointer; background:rgba(255,255,255,.94); color:#0b2547; }
+  .sbtn.ghost{ background:rgba(9,36,80,.6); color:#fff; border:1px solid var(--line); }
+  .sbtn:disabled{ opacity:.35; cursor:default; }
+  .analysis{ display:none; margin-top:13px; background:rgba(245,215,110,.09); border-left:4px solid var(--gold); border-radius:12px; padding:13px 15px; }
+  .analysis.on{ display:block; }
+  .analysis .ah{ font-size:10.5px; letter-spacing:.16em; text-transform:uppercase; font-weight:800; color:var(--gold); margin-bottom:8px; }
+  .analysis .aq{ font-size:14px; line-height:1.55; margin:8px 0; padding-left:14px; position:relative; }
+  .analysis .aq:before{ content:'\2192'; position:absolute; left:0; color:var(--gold); font-weight:700; }
+  .analysis .aq b{ color:var(--gold); }
+  .flag{ font-size:13.5px; line-height:1.55; margin:8px 0; padding:9px 11px; border-radius:9px; background:rgba(255,138,138,.12); border-left:3px solid var(--red); }
+  .flag b{ color:#ffc0c0; }
+  .flag.ok{ background:rgba(63,208,192,.11); border-left-color:var(--teal); }
+  .flag.ok b{ color:#8ff0e4; }
+  .hist{ margin-top:14px; border-top:1px solid var(--line); padding-top:11px; }
+  .hist-k{ font-size:10.5px; letter-spacing:.16em; text-transform:uppercase; font-weight:800; color:var(--ink-quiet); margin-bottom:8px; }
+  .entry{ background:rgba(5,22,52,.4); border:1px solid var(--line); border-radius:10px; padding:10px 12px; margin-bottom:8px; }
+  .entry .edate{ font-size:10.5px; letter-spacing:.12em; text-transform:uppercase; font-weight:800; color:var(--accent-hi); margin-bottom:5px;
+    display:flex; justify-content:space-between; align-items:center; gap:8px; }
+  .entry .edate .del{ color:var(--ink-quiet); cursor:pointer; font-size:15px; line-height:1; padding:0 4px; }
+  .entry .erow{ font-size:13px; line-height:1.5; color:var(--ink-dim); margin:4px 0; }
+  .entry .erow .el{ font-size:10px; letter-spacing:.1em; text-transform:uppercase; font-weight:800; color:var(--ink-quiet); display:inline-block; min-width:118px; }
+  .empty{ font-size:12.5px; color:var(--ink-quiet); font-style:italic; }
+
+  /* phase / gates */
+  .phase{ background:rgba(63,208,192,.09); border-left:4px solid var(--teal); border-radius:12px; padding:13px 15px; margin-bottom:13px; }
+  .phase .ph-k{ font-size:10.5px; letter-spacing:.16em; text-transform:uppercase; font-weight:800; color:#8ff0e4; margin-bottom:6px; }
+  .phase .ph-t{ font-size:18px; font-weight:700; margin-bottom:3px; }
+  .phase .ph-s{ font-size:13px; color:var(--ink-dim); line-height:1.5; }
+  .gate{ display:flex; align-items:flex-start; gap:10px; font-size:13.5px; line-height:1.5; margin:8px 0; }
+  .gate .gm{ flex:0 0 19px; height:19px; border-radius:50%; display:flex; align-items:center; justify-content:center;
+    font-size:11px; font-weight:800; margin-top:1px; background:rgba(255,255,255,.08); color:var(--ink-quiet); border:1px solid var(--line); }
+  .gate.met .gm{ background:rgba(63,208,192,.22); color:#8ff0e4; border-color:rgba(63,208,192,.5); }
+  .gate .gt b{ color:var(--accent-hi); }
+  .gate.met .gt b{ color:#8ff0e4; }
+  .gate .gv{ color:var(--ink-quiet); font-size:12.5px; }
+
+  /* charts */
+  .chartbox{ background:rgba(5,22,52,.35); border:1px solid var(--line); border-radius:12px; padding:12px 12px 8px; margin-bottom:11px; }
+  .ch-t{ font-size:13.5px; font-weight:700; margin-bottom:1px; }
+  .ch-s{ font-size:11.5px; color:var(--ink-quiet); margin-bottom:8px; line-height:1.4; }
+  .legend{ display:flex; gap:14px; flex-wrap:wrap; margin-bottom:6px; }
+  .lg{ display:flex; align-items:center; gap:6px; font-size:11.5px; color:var(--ink-dim); font-weight:700; }
+  .lg i{ width:13px; height:3px; border-radius:2px; display:inline-block; }
+  .ch-wrap{ position:relative; }
+  .ch-wrap svg{ display:block; width:100%; height:auto; touch-action:pan-y; }
+  .tip{ position:absolute; pointer-events:none; opacity:0; transition:opacity .12s; background:rgba(5,22,52,.95);
+    border:1px solid var(--line); border-radius:9px; padding:7px 10px; font-size:12px; line-height:1.5; color:var(--ink);
+    white-space:nowrap; transform:translate(-50%,-115%); z-index:5; }
+  .tip.on{ opacity:1; }
+  .tip .td{ font-size:10px; letter-spacing:.1em; text-transform:uppercase; color:var(--ink-quiet); font-weight:800; margin-bottom:3px; }
+  .tip .tr{ display:flex; align-items:center; gap:6px; }
+  .tip .tr i{ width:9px; height:3px; border-radius:2px; }
+
+  /* drill */
+  .progress{ display:flex; gap:5px; justify-content:center; margin:14px 0 8px; }
+  .dot{ height:3px; flex:1; max-width:40px; background:rgba(255,255,255,.15); border-radius:2px; transition:background .3s; }
+  .dot.on{ background:var(--accent); } .dot.done{ background:var(--accent-hi); }
+  .stage{ display:flex; flex-direction:column; align-items:center; text-align:center; padding:22px 4px 8px; }
+  .prompt{ font-size:clamp(19px,5vw,26px); font-weight:300; line-height:1.4; max-width:600px; }
+  .prompt b{ font-weight:700; color:var(--accent-hi); }
+  .hint{ font-size:12px; letter-spacing:.14em; text-transform:uppercase; color:var(--ink-quiet); margin-top:18px; font-weight:700; }
+  .reveal-wrap{ margin-top:0; width:100%; max-width:600px; opacity:0; transform:translateY(6px); max-height:0; overflow:hidden;
+    transition:opacity .35s ease, transform .35s ease, max-height .4s ease, margin-top .35s ease; pointer-events:none; }
+  .reveal-wrap.on{ opacity:1; transform:translateY(0); pointer-events:auto; max-height:60vh; overflow:auto; margin-top:18px; }
+  .reveal{ background:rgba(74,157,232,.14); border-left:4px solid var(--accent); border-radius:12px; padding:15px 17px; text-align:left; }
+  .reveal .line{ font-size:15.5px; line-height:1.55; margin-bottom:6px; } .reveal .line:last-child{ margin-bottom:0; }
+  .reveal .line b{ color:var(--accent-hi); }
+  .bar{ display:flex; gap:12px; justify-content:center; margin-top:18px; }
+  .btn{ border:0; border-radius:999px; padding:13px 26px; font-size:14px; font-weight:800; letter-spacing:.08em; text-transform:uppercase;
+    cursor:pointer; background:rgba(255,255,255,.94); color:#0b2547; min-width:130px; box-shadow:0 4px 18px rgba(6,30,70,.35); }
+  .btn.ghost{ background:rgba(9,36,80,.55); color:#fff; }
+  .btn:disabled{ opacity:.35; cursor:default; }
+  .btn:focus-visible, .toggle button:focus-visible, .sbtn:focus-visible{ outline:2px solid var(--gold); outline-offset:2px; }
+  .foot{ text-align:center; font-size:11px; letter-spacing:.16em; text-transform:uppercase; color:var(--ink-quiet); margin-top:16px; font-weight:700; }
+  .done-view{ display:none; text-align:center; padding:30px 0; }
+  .done-view.on{ display:block; }
+  .done-view .big{ font-size:32px; font-weight:200; letter-spacing:.05em; }
+  .done-view .streak{ margin-top:20px; font-size:13px; letter-spacing:.16em; text-transform:uppercase; color:var(--accent-hi); font-weight:800; }
+  @media (max-width:520px){ .twocol{ grid-template-columns:1fr 1fr; } }
+  @media (prefers-reduced-motion: reduce){ *{ transition:none!important; } }
+</style>
+
+<style>
+  .board{ display:grid; grid-template-columns:repeat(8,1fr); width:100%; max-width:340px; margin:0 auto 6px; border:2px solid rgba(122,175,255,.35); border-radius:6px; overflow:hidden; aspect-ratio:1/1; }
+  .sq{ position:relative; display:flex; align-items:center; justify-content:center; font-size:clamp(24px,8.4vw,36px); line-height:1; }
+  .sq.l{ background:#c9dcf2; } .sq.d{ background:#4f7fb8; }
+  .sq.lm.l{ background:#f2e08a; } .sq.lm.d{ background:#c9a94a; }
+  .pc{ font-family:"Segoe UI Symbol","Apple Symbols","DejaVu Sans",sans-serif; }
+  .pc.w{ color:#fff; text-shadow:0 0 2px #000,0 0 2px #000,0 1px 2px #000; }
+  .pc.b{ color:#0b1a33; text-shadow:0 0 1px rgba(255,255,255,.4); }
+  .sq .co{ position:absolute; font-size:8.5px; font-weight:800; opacity:.55; color:#0b1a33; }
+  .sq .co.f{ right:2px; bottom:1px; } .sq .co.r{ left:2px; top:1px; }
+  .tomove{ font-size:11px; letter-spacing:.16em; text-transform:uppercase; font-weight:800; color:var(--ink-quiet); text-align:center; margin-bottom:10px; }
+  .stage .prompt{ font-size:clamp(17px,4.6vw,21px); }
+  .stats{ display:grid; grid-template-columns:1fr 1fr 1fr; gap:8px; margin-bottom:13px; }
+  .stat{ background:rgba(5,22,52,.4); border:1px solid var(--line); border-radius:12px; padding:10px; text-align:center; }
+  .stat .sv{ font-size:22px; font-weight:700; color:var(--accent-hi); }
+  .stat .sl{ font-size:10px; letter-spacing:.12em; text-transform:uppercase; color:var(--ink-quiet); font-weight:800; margin-top:2px; }
+  .one{ text-align:center; font-size:21px; font-weight:300; line-height:1.4; padding:18px 10px; }
+  .one b{ font-weight:700; color:var(--gold); }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="topbar">
+    <a href="./protocols.html" class="back">&larr; Protocols</a>
+    <div class="toggle">
+      <button id="tab-read" class="on" onclick="setMode('read')">Read</button>
+      <button id="tab-work" onclick="setMode('work')">Log</button>
+      <button id="tab-drill" onclick="setMode('drill')">Drill</button>
+    </div>
+  </div>
+
+  <!-- ===================== READ ===================== -->
+  <div id="read">
+    <h1>Chess</h1>
+    <div class="sub">Built from your own games, Nov 28&ndash;29 2026, checked move by move with Stockfish 16. Lasker&rsquo;s way of thinking about a fight is <a class="inl" href="./lasker-struggle.html">Lasker: Struggle</a>; where confidence comes from is <a class="inl" href="./who-am-i.html">Who Am I to Do This?</a>. This page owns the board.</div>
+
+    <div class="photo" id="photo" onclick="pickPhoto()">
+      <div class="ph-hint">Tap to add an image</div>
+      <div class="ph-edit">Change</div>
+    </div>
+    <input type="file" id="photo-input" accept="image/*" style="display:none">
+
+    <div class="band"><b>What the weekend showed.</b> Three games with your name on them. The engine found nothing in your openings worth fixing yet. Every swing came from one of two things: a piece left where his last move could take it, or a check you didn&rsquo;t look at. <span class="ev">TESTED</span></div>
+
+    <div class="section-k">The two questions</div>
+
+    <div class="card gold">
+      <div class="p-head"><div class="p-name">Before every move, in this order</div></div>
+      <div class="move"><b>1. What does his last move attack?</b> Every piece it now hits, every square it now reaches, and what the piece that moved stopped guarding.</div>
+      <div class="move"><b>2. What checks do I have?</b> All of them, even the silly ones. Then captures. Then threats.</div>
+      <div class="move">Only then, your move.</div>
+      <div class="ex">
+        <div class="ex-row"><span class="tag">Game 3</span>20.Rf1 hit your knight on f6. You castled. &minus;2.4 in one move.</div>
+        <div class="ex-row"><span class="tag">Game 1</span>9.Qe4+ and your 5...b6 left the a8 rook on the long diagonal. 9...Ne7 hung it; 9...Qe7 didn&rsquo;t.</div>
+        <div class="ex-row"><span class="tag">Game 2</span>Forced mate on moves 27, 28, 29 and 34. You played captures each time. And 33...Rc6 hit your queen; 34.d7 left it.</div>
+      </div>
+      <div class="note">&ldquo;Checks, captures, threats&rdquo; is standard coaching doctrine, not a research finding. <span class="ev">DOCTRINE</span></div>
+    </div>
+
+    <div class="card red">
+      <div class="p-head"><div class="p-name">Winning is when it matters most</div></div>
+      <div class="para">In game 3 you were +2 for fifteen moves, then stopped asking question one. In two of the other weekend games, the side that was <b>+6 and +15</b> got mated by a move it didn&rsquo;t see coming. Being ahead feels like the position has been decided. It hasn&rsquo;t. Only the material count has changed.</div>
+      <div class="move"><b>The rule:</b> the bigger your lead, the slower your first look at his move.</div>
+    </div>
+
+    <div class="section-k">What the research says</div>
+
+    <div class="card">
+      <div class="p-head"><div class="p-num">01</div><div class="p-name">Serious study alone predicts strength best</div><span class="ev b">B</span></div>
+      <div class="para">Charness and colleagues (2005) surveyed tournament players in two samples. Of everything measured, <b>serious study alone</b> was the strongest predictor of rating, ahead of games played and lessons. Grandmasters had spent about 5,000 hours on it in their first decade.</div>
+      <div class="note">Limit: hours are recalled years later, and recall is rough.</div>
+    </div>
+
+    <div class="card">
+      <div class="p-head"><div class="p-num">02</div><div class="p-name">Practice matters, but it isn&rsquo;t everything</div><span class="ev b">B</span></div>
+      <div class="para">Macnamara, Hambrick and Oswald&rsquo;s 2014 meta-analysis: deliberate practice explained about <b>26% of the variance</b> in games performance. Big for one factor, but most of the variance lies elsewhere. Their definition of deliberate practice is the useful part: hard tasks chosen to fix a specific weakness, with feedback.</div>
+    </div>
+
+    <div class="card teal">
+      <div class="p-head"><div class="p-name">What that means here</div><span class="ev">REASONING</span></div>
+      <div class="para">Playing more games is not the active ingredient. <b>Reviewing your own losses against an engine, and drilling the exact positions you got wrong,</b> is the closest thing to serious study you can do in five minutes a game.</div>
+    </div>
+
+    <div class="section-k">After every game &mdash; five minutes</div>
+    <div class="card">
+      <div class="step"><div class="n">1</div><div>Open <b>Review</b>. Find the biggest swing against you.</div></div>
+      <div class="step"><div class="n">2</div><div>Name which question would have caught it: <b>his move</b> or <b>my checks</b>.</div></div>
+      <div class="step"><div class="n">3</div><div>Count <b>pieces hung</b> and <b>mates missed</b>. Log them. That sum is the hard number.</div></div>
+      <div class="step"><div class="n">4</div><div>Screenshot the position you got wrong and send it over. It goes into the Drill.</div></div>
+    </div>
+
+    <div class="section-k">Failure modes</div>
+    <div class="band warn"><b>Asking question two first.</b> Hunting your own attack before reading his move is how game 3 went.<br><b>Skipping the check when the move &ldquo;feels obvious&rdquo;.</b> 34.d7 felt obvious.<br><b>Logging only losses.</b> Game 2 was a win with five errors in it. Wins go in the log too.<br><b>Playing more instead of reviewing.</b> Volume isn&rsquo;t the active ingredient.</div>
+
+    <div class="section-k">The one thing</div>
+    <div class="one"><b>His move first.</b> My checks second. Then my move.</div>
+
+    <div class="section-k">Evidence key</div>
+    <div class="key"><span class="ev b">B</span> good, with limits &nbsp; <span class="ev">TESTED</span> your games, Stockfish 16 &nbsp; <span class="ev">DOCTRINE</span> coaching practice &nbsp; <span class="ev">REASONING</span> argued, not tested<br>Charness, Tuffiash, Krampe, Reingold &amp; Vasyukova 2005 &middot; Macnamara, Hambrick &amp; Oswald 2014. Engine: Stockfish 16, depth 13 per move, depth 18&ndash;20 on key positions.</div>
+  </div>
+
+  <!-- ===================== LOG ===================== -->
+  <div id="work">
+    <h1 style="font-size:20px;">The count</h1>
+    <div class="sub">One row per game. The hard number is pieces hung plus mates missed. Stored on this device only.</div>
+
+    <div class="stats">
+      <div class="stat"><div class="sv" id="s-games">0</div><div class="sl">Games</div></div>
+      <div class="stat"><div class="sv" id="s-last5">&ndash;</div><div class="sl">Avg, last 5</div></div>
+      <div class="stat"><div class="sv" id="s-first5">&ndash;</div><div class="sl">Avg, first 5</div></div>
+    </div>
+
+    <div class="chartbox"><div class="ch-t">Errors per game</div><div class="ch-s">Hung + missed mates. The line should fall.</div><div class="ch-wrap" id="chart"></div></div>
+
+    <div class="tool open" id="t1">
+      <div class="tool-head" onclick="toggleTool('t1')"><div class="tn">1</div><div class="tt">Log a game</div><div class="chev">&#9656;</div></div>
+      <div class="tool-body">
+        <div class="twocol">
+          <div class="fl"><label>Colour</label><select id="gc"><option value="">&mdash;</option><option>White</option><option>Black</option></select></div>
+          <div class="fl"><label>Result</label><select id="gr"><option value="">&mdash;</option><option>Win</option><option>Loss</option><option>Draw</option></select></div>
+        </div>
+        <div class="twocol">
+          <div class="fl"><label>Pieces hung</label><input type="number" inputmode="numeric" min="0" id="gh" placeholder="1"></div>
+          <div class="fl"><label>Mates missed</label><input type="number" inputmode="numeric" min="0" id="gm" placeholder="0"></div>
+        </div>
+        <div class="fl"><label>Which question would have caught it</label>
+          <select id="gq"><option value="">&mdash;</option><option>His move</option><option>My checks</option><option>Both</option><option>Neither</option></select></div>
+        <div class="fl"><label>Note</label><input type="text" id="gn" placeholder="Move 20: Rf1 hit my knight, I castled"></div>
+        <div class="toolbar">
+          <button class="sbtn" onclick="saveGame()">Save</button>
+          <button class="sbtn ghost" onclick="seed()" id="seedBtn">Add this weekend&rsquo;s 3 games</button>
+        </div>
+        <div class="analysis" id="a-game"></div>
+      </div>
+    </div>
+
+    <div class="tool" id="t2">
+      <div class="tool-head" onclick="toggleTool('t2')"><div class="tn">2</div><div class="tt">All games</div><div class="cnt" id="c-all"></div><div class="chev">&#9656;</div></div>
+      <div class="tool-body"><div class="hist" id="hist"></div></div>
+    </div>
+
+    <div class="foot">Stored on this device only &middot; never synced</div>
+  </div>
+
+  <!-- ===================== DRILL ===================== -->
+  <div id="drill">
+    <h1 style="font-size:20px;">Your positions</h1>
+    <div class="sub">Every board is from a weekend game. Ask the two questions out loud, say the move, then reveal.</div>
+    <div class="progress" id="progress"></div>
+    <div class="stage" id="stage"></div>
+    <div class="done-view" id="done">
+      <div class="big">Done</div>
+      <div class="streak" id="streak"></div>
+      <div class="bar"><button class="btn ghost" onclick="restart()">Again</button></div>
+    </div>
+  </div>
+
+</div>
+<script>
+var BOARDS=[{"fen": "2r1k2r/3q1p1p/5npb/1p1p4/p2Pp3/2P1P2N/1P1B2QP/R3KR2", "w": false, "lm": ["h1", "f1"], "p": "Your game 3, move 20. He just played <b>Rf1</b>. You&rsquo;re +2.4. Before you move: what does his last move attack?", "l": ["<b>Your knight on f6.</b> The rook is on the open f-file and nothing defends f6.", "<b>20...Nh5</b> keeps +2.4. You castled and 21.Rxf6 won the knight. Question one."]}, {"fen": "r1bqk1nr/p1pp3p/1p3p2/2b5/4Q3/8/PPP2PPP/RNB1KB1R", "w": false, "lm": ["f4", "e4"], "p": "Your game 1, move 9. He checks with <b>Qe4+</b>. You have three ways to block. Which one doesn&rsquo;t lose material?", "l": ["<b>9...Qe7.</b> Level.", "9...Ne7 leaves the long diagonal open: e4 to a8, through the gap your 5...b6 made. 10.Qxa8 wins the rook. He missed it."]}, {"fen": "r1bqk2r/p1ppn2p/1p3p2/2b5/4Q3/8/PPP2PPP/RNB1KB1R", "w": true, "lm": ["g8", "e7"], "p": "Same game, his side of the board. You&rsquo;re White after <b>9...Ne7</b>. Find the win.", "l": ["<b>10.Qxa8.</b> The rook is loose on the open diagonal.", "+3.5. Seeing it from his chair is how you learn to see it from yours."]}, {"fen": "3rr3/1kp4p/1pq2p2/1N3R2/8/4b3/PPP1Q2P/R4K2", "w": false, "lm": ["e1", "f1"], "p": "Your game 1, move 21. He just played <b>Kf1</b>. Checks first.", "l": ["<b>21...Qh1#.</b> Mate in one on the c6&ndash;h1 diagonal.", "You played Rd2 and mated a move later. Same result, but it was question two skipped."]}, {"fen": "3rr3/p5Q1/2k1qp2/7p/1B1P4/N7/PP3RPP/3R2K1", "w": true, "lm": ["h8", "e8"], "p": "Your game 2, move 27. You&rsquo;re up a piece and his king is on c6 in the open. Checks first.", "l": ["<b>27.Rc1+</b> (or Rc2+) forces mate in about six.", "You played 27.Rxf6, a capture. Still winning, but the position was worth mate and you took material."]}, {"fen": "3rr3/p1k5/5Q2/7p/1B1P4/N7/PP4PP/3R2K1", "w": true, "lm": ["c6", "c7"], "p": "Same game, move 29, after <b>28...Kc7</b>. His king is still in the open. Checks first.", "l": ["<b>29.Rc1+</b> or <b>29.Nb5+</b> both force mate.", "You played Ba5+, which wins the exchange. Third mate in a row passed by."]}, {"fen": "8/pk6/2rP1Q2/1N5p/8/8/PP4PP/3R2K1", "w": true, "lm": ["c8", "c6"], "p": "Same game, move 34. He just played <b>Rc6</b>. Before you push the d-pawn: what does his last move attack?", "l": ["<b>Your queen on f6.</b>", "34.d7 let 34...Rxf6. And there was mate: <b>34.Qe7+</b> forces it. Both questions, one move."]}, {"fen": "6r1/1p1q1p1k/p1rp1B1p/P2QP3/1P6/5P2/5KPP/8", "w": false, "lm": ["g3", "f2"], "p": "Black to move, up about +6, after <b>30.Kf2</b>. Before you move: what is White threatening?", "l": ["<b>Qxf7+ and Qxg7#.</b> The f7 pawn is the only thing holding the king&rsquo;s cover together.", "<b>30...Rc2+</b> keeps +6. 30...Qf5 let it happen: mate in two. Winning side, mated."]}, {"fen": "rn4k1/pp3ppp/2p5/8/KPP5/3q4/P4n1P/4R3", "w": false, "lm": ["a1", "e1"], "p": "Black to move, winning by a lot, after <b>29.Rxe1</b>. What does his last move threaten?", "l": ["<b>Re8#.</b> Back rank: the knight never left b8, so the a8 rook can&rsquo;t reach e8.", "<b>29...Nd7</b> develops and opens the rank; Black still mates first. 29...Qxc4 lost on the spot."]}, {"fen": "2kr3r/ppp2ppp/8/2pP4/2P1PB1b/4R3/q3N3/2Q2K2", "w": true, "lm": ["d6", "c5"], "p": "White to move, ahead. You&rsquo;d like to bring the knight on e2 into play. Before you move it: what is it doing now?", "l": ["<b>Blocking the second rank.</b> With it gone, Black&rsquo;s queen on a2 reaches f2.", "22.Nc3 allowed Qf2#. <b>22.Ra3</b> keeps the edge. Ask what a piece is guarding before you move it."]}];
+function setMode(m){
+  document.getElementById('read').style.display  = (m==='read')  ? 'block' : 'none';
+  document.getElementById('work').style.display  = (m==='work')  ? 'block' : 'none';
+  document.getElementById('drill').style.display = (m==='drill') ? 'block' : 'none';
+  document.getElementById('tab-read').className  = (m==='read')  ? 'on' : '';
+  document.getElementById('tab-work').className  = (m==='work')  ? 'on' : '';
+  document.getElementById('tab-drill').className = (m==='drill') ? 'on' : '';
+  if(m==='drill'){ restart(); }
+  if(m==='work'){ renderAll(); }
+  window.scrollTo(0,0);
+}
+
+/* photo slot (local only) */
+var PKEY='forge-img-chess';
+function loadPhoto(){
+  var v=''; try{ v=localStorage.getItem(PKEY)||''; }catch(e){}
+  var el=document.getElementById('photo');
+  if(v){ el.style.backgroundImage='url('+v+')'; el.className='photo set'; }
+  else { el.style.backgroundImage=''; el.className='photo'; }
+}
+function pickPhoto(){ document.getElementById('photo-input').click(); }
+document.getElementById('photo-input').addEventListener('change', function(e){
+  var f=e.target.files && e.target.files[0]; if(!f) return;
+  var r=new FileReader();
+  r.onload=function(){ try{ localStorage.setItem(PKEY, r.result); }catch(err){ alert('Image too large to store on this device.'); } loadPhoto(); };
+  r.readAsDataURL(f);
+});
+var lpTimer=null;
+document.getElementById('photo').addEventListener('touchstart', function(){ lpTimer=setTimeout(function(){
+  if(confirm('Remove this image?')){ try{ localStorage.removeItem(PKEY); }catch(e){} loadPhoto(); }
+}, 650); });
+document.getElementById('photo').addEventListener('touchend', function(){ if(lpTimer) clearTimeout(lpTimer); });
+
+/* store */
+var WKEY='forge-chess-work';
+function games(){ try{ var v=JSON.parse(localStorage.getItem(WKEY)||'[]'); return Array.isArray(v)?v:[]; }catch(e){ return []; } }
+function putG(L){ try{ localStorage.setItem(WKEY, JSON.stringify(L)); }catch(e){ alert('Could not save on this device.'); } }
+function val(id){ var e=document.getElementById(id); return e?(e.value||'').trim():''; }
+function intv(id){ var v=parseInt(val(id),10); return isFinite(v)&&v>=0?v:0; }
+function esc(t){ return String(t==null?'':t).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+function fdate(iso){ try{ return new Date(iso).toLocaleDateString(undefined,{month:'short',day:'numeric'}); }catch(e){ return ''; } }
+function toggleTool(id){ var el=document.getElementById(id); el.className = el.className.indexOf('open')>-1 ? el.className.replace(' open','') : el.className+' open'; }
+function nid(){ return Date.now()+'-'+Math.floor(Math.random()*1e4); }
+
+function saveGame(){
+  var g={id:nid(), d:new Date().toISOString(), c:val('gc'), r:val('gr'), h:intv('gh'), m:intv('gm'), q:val('gq'), n:val('gn')};
+  var L=games(); L.push(g); putG(L);
+  var tot=g.h+g.m, a=document.getElementById('a-game');
+  a.innerHTML='<div class="ah">Saved</div>'+(tot===0?'<div class="flag ok"><b>Zero.</b> That&rsquo;s the target. Log the next one the same way.</div>':'<div class="flag"><b>'+tot+' this game.</b> '+(g.q?'Caught by: '+esc(g.q)+'.':'Name which question would have caught it next time.')+' Send the position over for the drill.</div>');
+  a.className='analysis on';
+  ['gc','gr','gh','gm','gq','gn'].forEach(function(i){ document.getElementById(i).value=''; });
+  renderAll();
+}
+function seed(){
+  var L=games();
+  if(L.some(function(x){ return x.seed; })){ alert('Already added.'); return; }
+  var d='2026-11-29T12:00:00.000Z';
+  var S=[
+    {c:'Black',r:'Win',h:1,m:1,q:'Both',n:'vs alfons. 9...Ne7 hung the a8 rook (unpunished). Missed 21...Qh1#.'},
+    {c:'White',r:'Win',h:1,m:4,q:'Both',n:'vs s... Mate missed at 27, 28, 29, 34. 34.d7 hung the queen to Rc6.'},
+    {c:'Black',r:'Loss',h:1,m:0,q:'His move',n:'vs K... +2.4 at move 20; Rf1 hit Nf6, I castled.'}
+  ];
+  S.forEach(function(s,i){ s.id=nid()+i; s.d=d; s.seed=true; L.unshift(s); });
+  putG(L); renderAll();
+}
+function drop(id){ if(!confirm('Delete this game?')) return; putG(games().filter(function(x){ return x.id!==id; })); renderAll(); }
+function avg(A){ if(!A.length) return null; var s=0; A.forEach(function(g){ s+=g.h+g.m; }); return s/A.length; }
+function renderAll(){
+  var L=games();
+  document.getElementById('s-games').textContent=L.length;
+  var a5=avg(L.slice(-5)), f5=avg(L.slice(0,5));
+  document.getElementById('s-last5').textContent=a5===null?'–':a5.toFixed(1);
+  document.getElementById('s-first5').textContent=f5===null?'–':f5.toFixed(1);
+  document.getElementById('seedBtn').style.display=L.some(function(x){ return x.seed; })?'none':'';
+  document.getElementById('c-all').textContent=L.length||'';
+  // chart
+  var ch=document.getElementById('chart');
+  if(L.length<2){ ch.innerHTML='<div class="empty">The line appears after two games.</div>'; }
+  else{
+    var W=320,H=140,PL=26,PR=10,PT=10,PB=20,mx=1;
+    L.forEach(function(g){ mx=Math.max(mx,g.h+g.m); });
+    function X(i){ return PL+(W-PL-PR)*i/(L.length-1); } function Y(v){ return PT+(H-PT-PB)*(1-v/mx); }
+    var s='<svg viewBox="0 0 '+W+' '+H+'">';
+    for(var t=0;t<=mx;t+=Math.max(1,Math.ceil(mx/4))){ s+='<line x1="'+PL+'" x2="'+(W-PR)+'" y1="'+Y(t)+'" y2="'+Y(t)+'" stroke="rgba(122,175,255,.15)"/><text x="'+(PL-6)+'" y="'+(Y(t)+4)+'" fill="rgba(234,244,255,.5)" font-size="10" text-anchor="end">'+t+'</text>'; }
+    var d=''; L.forEach(function(g,i){ d+=(i?'L':'M')+X(i).toFixed(1)+' '+Y(g.h+g.m).toFixed(1)+' '; });
+    s+='<path d="'+d+'" fill="none" stroke="#4a9de8" stroke-width="2.5" stroke-linejoin="round"/>';
+    L.forEach(function(g,i){ s+='<circle cx="'+X(i)+'" cy="'+Y(g.h+g.m)+'" r="3.5" fill="'+(g.r==='Loss'?'#ff8a8a':(g.r==='Win'?'#3fd0c0':'#f5d76e'))+'"/>'; });
+    s+='<text x="'+PL+'" y="'+(H-4)+'" fill="rgba(234,244,255,.5)" font-size="10">first</text><text x="'+(W-PR)+'" y="'+(H-4)+'" fill="rgba(234,244,255,.5)" font-size="10" text-anchor="end">latest</text></svg>';
+    ch.innerHTML=s;
+  }
+  var h='';
+  if(!L.length) h='<div class="empty">No games yet.</div>';
+  L.slice().reverse().forEach(function(g){
+    h+='<div class="entry"><div class="edate"><span>'+fdate(g.d)+' &middot; '+esc(g.c||'?')+' &middot; '+esc(g.r||'?')+'</span><span class="del" onclick="drop(\''+g.id+'\')">&times;</span></div>'
+     +'<div class="erow"><span class="el">Hung / missed mates</span>'+g.h+' / '+g.m+' = <b>'+(g.h+g.m)+'</b></div>'
+     +(g.q?'<div class="erow"><span class="el">Caught by</span>'+esc(g.q)+'</div>':'')
+     +(g.n?'<div class="erow"><span class="el">Note</span>'+esc(g.n)+'</div>':'')+'</div>';
+  });
+  document.getElementById('hist').innerHTML=h;
+}
+
+/* board */
+var GLYPH={K:'♚',Q:'♛',R:'♜',B:'♝',N:'♞',P:'♟'};
+function boardHTML(fen,white,lm){
+  var rows=fen.split('/'), grid=[];
+  for(var r=0;r<8;r++){ var row=[]; var s=rows[r]; for(var i=0;i<s.length;i++){ var c=s[i]; if(/\d/.test(c)){ for(var k=0;k<+c;k++) row.push(''); } else row.push(c); } grid.push(row); }
+  var h='<div class="board">';
+  for(var vr=0;vr<8;vr++) for(var vf=0;vf<8;vf++){
+    var r=white?vr:7-vr, f=white?vf:7-vf;
+    var name='abcdefgh'[f]+(8-r), light=((r+f)%2===0);
+    var p=grid[r][f], cls='sq '+(light?'l':'d')+(lm.indexOf(name)>-1?' lm':'');
+    h+='<div class="'+cls+'">';
+    if(p){ var up=p.toUpperCase(); h+='<span class="pc '+(p===up?'w':'b')+'">'+GLYPH[up]+'\uFE0E</span>'; }
+    if(vr===7) h+='<span class="co f">'+'abcdefgh'[f]+'</span>';
+    if(vf===0) h+='<span class="co r">'+(8-r)+'</span>';
+    h+='</div>';
+  }
+  return h+'</div>';
+}
+
+/* drill */
+var STEPS=[], idx=0, revealed=false;
+var ONE={ text:true, p:'The whole page in one line.', l:['<b>His move first. My checks second. Then my move.</b>','Five minutes of review after every game, and the count goes in the log.'] };
+function startRound(){
+  var a=BOARDS.slice(0);
+  for(var i=a.length-1;i>0;i--){ var j=Math.floor(Math.random()*(i+1)); var t=a[i]; a[i]=a[j]; a[j]=t; }
+  STEPS=a; STEPS.push(ONE); idx=0;
+}
+function paintProgress(){
+  var p=document.getElementById('progress'); p.innerHTML='';
+  for(var i=0;i<STEPS.length;i++){ var d=document.createElement('div'); d.className='dot'+(i<idx?' done':(i===idx?' on':'')); p.appendChild(d); }
+}
+function renderStep(){
+  var st=STEPS[idx], b='';
+  if(!st.text){ b+=boardHTML(st.fen,st.w,st.lm); b+='<div class="tomove">'+(st.w?'White':'Black')+' to move &middot; last move highlighted</div>'; }
+  b+='<div class="prompt">'+st.p+'</div>';
+  b+='<div class="hint">Two questions &middot; then reveal</div>';
+  var inner=''; for(var i=0;i<st.l.length;i++) inner+='<div class="line">'+st.l[i]+'</div>';
+  b+='<div class="reveal-wrap" id="rw"><div class="reveal">'+inner+'</div></div>';
+  b+='<div class="bar"><button class="btn ghost" id="revealBtn" onclick="reveal()">Reveal</button><button class="btn" id="nextBtn" onclick="next()" disabled>'+(idx===STEPS.length-1?'Finish':'Next')+'</button></div>';
+  document.getElementById('stage').innerHTML=b; revealed=false; paintProgress();
+}
+function reveal(){
+  if(revealed) return;
+  document.getElementById('rw').className='reveal-wrap on';
+  document.getElementById('revealBtn').disabled=true;
+  document.getElementById('nextBtn').disabled=false;
+  revealed=true;
+}
+function next(){
+  if(idx<STEPS.length-1){ idx++; renderStep(); window.scrollTo(0,0); return; }
+  var s=markDone();
+  document.getElementById('stage').style.display='none';
+  document.getElementById('progress').style.opacity='.35';
+  document.getElementById('streak').textContent='Drill streak: '+(s.streak||0)+' day'+((s.streak||0)===1?'':'s');
+  document.getElementById('done').className='done-view on';
+}
+function restart(){
+  startRound();
+  document.getElementById('done').className='done-view';
+  document.getElementById('stage').style.display=''; document.getElementById('progress').style.opacity='';
+  renderStep(); window.scrollTo(0,0);
+}
+var DKEY='forge-chess-drill';
+function ymd(d){ return d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2); }
+function rd(){ try{ var v=JSON.parse(localStorage.getItem(DKEY)||'{}'); return (v&&typeof v==='object'&&!Array.isArray(v))?v:{}; }catch(e){ return {}; } }
+function markDone(){
+  var s=rd(), t=ymd(new Date()), y=ymd(new Date(Date.now()-86400000)); if(s.last===t) return s;
+  s.streak=(s.last===y)?(s.streak||0)+1:1; s.last=t;
+  try{ localStorage.setItem(DKEY, JSON.stringify(s)); }catch(e){}
+  return s;
+}
+
+loadPhoto();
+startRound();
+renderAll();
+</script>
+</body>
+</html>
