@@ -1,0 +1,962 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Prediction Calibration</title>
+<style>
+  :root{
+    --bg-deep:#061c40; --bg-mid:#0d3572; --accent:#4a9de8; --accent-hi:#7fbfff;
+    --ink:#eaf4ff; --ink-dim:rgba(234,244,255,.78); --ink-quiet:rgba(234,244,255,.5);
+    --gold:#f5d76e; --panel:rgba(74,157,232,.10); --line:rgba(122,175,255,.22);
+    --teal:#3fd0c0; --red:#ff8a8a; --violet:#b48cff;
+    --s-left:#f5d76e; --s-right:#4a9de8;
+  }
+  *{ margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  html,body{ min-height:100%; font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    background:radial-gradient(ellipse at 50% -8%, #1e5aa8 0%, var(--bg-mid) 42%, var(--bg-deep) 100%);
+    background-attachment:fixed; color:var(--ink); }
+  .wrap{ max-width:680px; margin:0 auto; padding:20px 16px calc(40px + env(safe-area-inset-bottom)); }
+  .topbar{ display:flex; align-items:center; justify-content:space-between; gap:10px; margin-bottom:14px; }
+  a.back{ color:var(--ink-quiet); text-decoration:none; font-size:12px; letter-spacing:.16em; text-transform:uppercase; font-weight:700; }
+  .toggle{ display:flex; gap:4px; background:rgba(9,36,80,.5); border:1px solid var(--line); border-radius:999px; padding:3px; }
+  .toggle button{ border:0; background:transparent; color:var(--ink-dim); font-size:12.5px; font-weight:800; letter-spacing:.1em; text-transform:uppercase;
+    padding:8px 13px; border-radius:999px; cursor:pointer; }
+  .toggle button.on{ background:var(--accent); color:#06264f; }
+  h1{ font-size:26px; font-weight:300; letter-spacing:-.01em; margin:2px 0 2px; }
+  .sub{ font-size:13px; color:var(--ink-dim); margin-bottom:16px; line-height:1.5; }
+  a.inl{ color:var(--accent-hi); }
+
+  /* photo slot */
+  .photo{ position:relative; width:100%; height:170px; border-radius:16px; overflow:hidden; margin-bottom:20px;
+    border:1px dashed var(--line); background:rgba(9,36,80,.35); display:flex; align-items:center; justify-content:center;
+    background-size:cover; background-position:center; cursor:pointer; }
+  .photo.set{ border-style:solid; }
+  .photo .ph-hint{ font-size:12.5px; letter-spacing:.16em; text-transform:uppercase; color:var(--ink-quiet); font-weight:700; text-align:center; padding:0 20px; }
+  .photo .ph-edit{ position:absolute; right:10px; bottom:10px; background:rgba(6,30,70,.72); color:#fff; font-size:11px; letter-spacing:.12em;
+    text-transform:uppercase; font-weight:800; padding:7px 12px; border-radius:999px; display:none; }
+  .photo.set .ph-edit{ display:block; }
+  .photo.set .ph-hint{ display:none; }
+
+  /* cards */
+  .card{ background:var(--panel); border:1px solid var(--line); border-left:4px solid var(--accent); border-radius:14px; padding:15px 16px; margin-bottom:13px; }
+  .card.teal{ border-left-color:var(--teal); background:rgba(63,208,192,.08); }
+  .card.gold{ border-left-color:var(--gold); background:rgba(245,215,110,.08); }
+  .card.red{ border-left-color:var(--red); background:rgba(255,138,138,.08); }
+  .card.violet{ border-left-color:var(--violet); background:rgba(180,140,255,.09); }
+  .p-head{ display:flex; align-items:baseline; gap:9px; margin-bottom:4px; flex-wrap:wrap; }
+  .p-num{ font-size:12px; font-weight:800; color:var(--accent-hi); letter-spacing:.1em; }
+  .p-name{ font-size:18px; font-weight:700; }
+  .p-ess{ font-size:13.5px; color:var(--ink-dim); font-style:italic; line-height:1.5; margin-bottom:10px; }
+  .trig{ font-size:13px; line-height:1.5; margin:4px 0 8px; color:var(--ink-dim); }
+  .trig b{ color:var(--gold); font-weight:800; letter-spacing:.04em; }
+  .move{ font-size:14px; line-height:1.55; margin:7px 0; padding-left:15px; position:relative; }
+  .move:before{ content:'\2192'; position:absolute; left:0; color:var(--accent); font-weight:700; }
+  .move b{ color:var(--accent-hi); font-weight:700; }
+  .card.teal .move b{ color:#8ff0e4; } .card.teal .move:before{ color:var(--teal); }
+  .card.gold .move b{ color:var(--gold); } .card.gold .move:before{ color:var(--gold); }
+  .card.red .move b{ color:#ffc0c0; } .card.red .move:before{ color:var(--red); }
+  .card.violet .move b{ color:#d4bcff; } .card.violet .move:before{ color:var(--violet); }
+  .ex{ margin-top:11px; padding-top:10px; border-top:1px solid var(--line); }
+  .ex-row{ font-size:13.5px; line-height:1.55; margin:6px 0; }
+  .ex-row .tag{ display:inline-block; min-width:78px; font-size:10.5px; font-weight:800; letter-spacing:.12em; text-transform:uppercase; color:var(--teal); }
+  .note{ font-size:12.5px; color:var(--ink-quiet); line-height:1.5; margin-top:9px; }
+  .section-k{ font-size:11px; letter-spacing:.24em; text-transform:uppercase; color:var(--accent); font-weight:800; margin:22px 0 10px; }
+  .group-k{ font-size:12.5px; letter-spacing:.1em; text-transform:uppercase; color:var(--teal); font-weight:800; margin:16px 0 6px; }
+  .band{ background:rgba(245,215,110,.10); border-left:4px solid var(--gold); border-radius:12px; padding:13px 15px; font-size:14px; line-height:1.6; margin-bottom:13px; }
+  .band b{ color:var(--gold); }
+  .band.warn{ background:rgba(255,138,138,.10); border-left-color:var(--red); }
+  .band.warn b{ color:var(--red); }
+  .band.vio{ background:rgba(180,140,255,.11); border-left-color:var(--violet); }
+  .band.vio b{ color:#d4bcff; }
+  .para{ font-size:14px; line-height:1.6; margin:7px 0; }
+  .para b{ color:var(--accent-hi); }
+  .card.teal .para b{ color:#8ff0e4; }
+  .card.gold .para b{ color:var(--gold); }
+  .card.red .para b{ color:#ffc0c0; }
+  .q{ font-size:14px; line-height:1.55; margin:6px 0 6px 4px; padding-left:12px; border-left:2px solid var(--gold); }
+  .step{ display:flex; gap:11px; font-size:14px; line-height:1.55; margin:9px 0; }
+  .step .n{ flex:0 0 22px; height:22px; border-radius:50%; background:rgba(74,157,232,.22); border:1px solid var(--line);
+    display:flex; align-items:center; justify-content:center; font-size:11.5px; font-weight:800; color:var(--accent-hi); margin-top:1px; }
+  .step b{ color:var(--accent-hi); }
+
+  /* session table */
+  .wk{ width:100%; border-collapse:collapse; margin:10px 0 4px; font-size:13.5px; }
+  .wk th{ text-align:left; font-size:10px; letter-spacing:.12em; text-transform:uppercase; color:var(--ink-quiet); font-weight:800; padding:6px 8px 6px 0; border-bottom:1px solid var(--line); }
+  .wk td{ padding:7px 8px 7px 0; border-bottom:1px solid rgba(122,175,255,.1); line-height:1.45; vertical-align:top; }
+  .wk td:first-child{ color:var(--accent-hi); font-weight:700; white-space:nowrap; }
+
+  /* evidence pills */
+  .ev{ display:inline-block; font-size:10px; font-weight:800; letter-spacing:.1em; padding:2px 7px; border-radius:999px;
+    border:1px solid var(--line); color:var(--ink-quiet); vertical-align:middle; }
+  .ev.a{ background:rgba(74,157,232,.26); color:#cfe6ff; border-color:rgba(122,175,255,.5); }
+  .ev.b{ background:rgba(74,157,232,.14); color:#b7d8ff; }
+  .ev.c{ background:rgba(245,215,110,.14); color:#f0dc9a; border-color:rgba(245,215,110,.35); }
+  .ev.d{ background:rgba(255,255,255,.06); color:var(--ink-quiet); }
+  .key{ font-size:12px; color:var(--ink-quiet); line-height:1.7; }
+  .key b{ color:var(--ink-dim); }
+
+  /* ---------- WORK tab ---------- */
+  #work{ display:none; }
+  #drill{ display:none; }
+  .tool{ background:var(--panel); border:1px solid var(--line); border-left:4px solid var(--accent); border-radius:14px; margin-bottom:13px; overflow:hidden; }
+  .tool.teal{ border-left-color:var(--teal); background:rgba(63,208,192,.07); }
+  .tool.gold{ border-left-color:var(--gold); background:rgba(245,215,110,.07); }
+  .tool-head{ display:flex; align-items:center; gap:10px; padding:14px 16px; cursor:pointer; }
+  .tool-head .tn{ flex:0 0 24px; height:24px; border-radius:50%; background:rgba(74,157,232,.22); border:1px solid var(--line);
+    display:flex; align-items:center; justify-content:center; font-size:11.5px; font-weight:800; color:var(--accent-hi); }
+  .tool-head .tt{ flex:1; font-size:16px; font-weight:700; line-height:1.3; }
+  .tool-head .cnt{ font-size:10.5px; font-weight:800; letter-spacing:.1em; color:var(--ink-quiet); }
+  .tool-head .chev{ color:var(--ink-quiet); font-size:15px; transition:transform .25s; }
+  .tool.open .tool-head .chev{ transform:rotate(90deg); }
+  .tool-body{ display:none; padding:0 16px 16px; }
+  .tool.open .tool-body{ display:block; }
+  .why{ font-size:13px; line-height:1.55; color:var(--ink-dim); border-top:1px solid var(--line); padding-top:11px; margin-bottom:12px; }
+  .why b{ color:var(--gold); }
+  .fl{ margin-bottom:11px; }
+  .fl label{ display:block; font-size:11px; letter-spacing:.14em; text-transform:uppercase; font-weight:800; color:var(--accent-hi); margin-bottom:5px; }
+  .fl .hintline{ font-size:12px; color:var(--ink-quiet); line-height:1.45; margin-bottom:6px; }
+  textarea, input[type=text], input[type=number], select{ width:100%; background:rgba(5,22,52,.55); border:1px solid var(--line); border-radius:10px;
+    color:var(--ink); font-size:14.5px; line-height:1.5; padding:10px 12px; font-family:inherit; resize:vertical; }
+  textarea:focus, input:focus, select:focus{ outline:2px solid var(--accent); outline-offset:0; border-color:transparent; }
+  textarea::placeholder, input::placeholder{ color:rgba(234,244,255,.3); }
+  input[type=number]{ -moz-appearance:textfield; }
+  input[type=number]::-webkit-outer-spin-button, input[type=number]::-webkit-inner-spin-button{ -webkit-appearance:none; margin:0; }
+  select{ appearance:none; -webkit-appearance:none; background-image:linear-gradient(45deg,transparent 50%,var(--accent-hi) 50%),linear-gradient(135deg,var(--accent-hi) 50%,transparent 50%);
+    background-position:calc(100% - 17px) 18px, calc(100% - 12px) 18px; background-size:5px 5px,5px 5px; background-repeat:no-repeat; padding-right:34px; }
+  select option{ background:#0b2547; color:#eaf4ff; }
+  .twocol{ display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+  .colhd{ font-size:10.5px; letter-spacing:.12em; text-transform:uppercase; font-weight:800; margin-bottom:5px; }
+  .colhd.l{ color:var(--gold); } .colhd.r{ color:var(--accent-hi); }
+  .toolbar{ display:flex; gap:9px; margin-top:13px; flex-wrap:wrap; }
+  .sbtn{ border:0; border-radius:999px; padding:11px 20px; font-size:13px; font-weight:800; letter-spacing:.08em; text-transform:uppercase;
+    cursor:pointer; background:rgba(255,255,255,.94); color:#0b2547; }
+  .sbtn.ghost{ background:rgba(9,36,80,.6); color:#fff; border:1px solid var(--line); }
+  .sbtn:disabled{ opacity:.35; cursor:default; }
+  .analysis{ display:none; margin-top:13px; background:rgba(245,215,110,.09); border-left:4px solid var(--gold); border-radius:12px; padding:13px 15px; }
+  .analysis.on{ display:block; }
+  .analysis .ah{ font-size:10.5px; letter-spacing:.16em; text-transform:uppercase; font-weight:800; color:var(--gold); margin-bottom:8px; }
+  .analysis .aq{ font-size:14px; line-height:1.55; margin:8px 0; padding-left:14px; position:relative; }
+  .analysis .aq:before{ content:'\2192'; position:absolute; left:0; color:var(--gold); font-weight:700; }
+  .analysis .aq b{ color:var(--gold); }
+  .flag{ font-size:13.5px; line-height:1.55; margin:8px 0; padding:9px 11px; border-radius:9px; background:rgba(255,138,138,.12); border-left:3px solid var(--red); }
+  .flag b{ color:#ffc0c0; }
+  .flag.ok{ background:rgba(63,208,192,.11); border-left-color:var(--teal); }
+  .flag.ok b{ color:#8ff0e4; }
+  .hist{ margin-top:14px; border-top:1px solid var(--line); padding-top:11px; }
+  .hist-k{ font-size:10.5px; letter-spacing:.16em; text-transform:uppercase; font-weight:800; color:var(--ink-quiet); margin-bottom:8px; }
+  .entry{ background:rgba(5,22,52,.4); border:1px solid var(--line); border-radius:10px; padding:10px 12px; margin-bottom:8px; }
+  .entry .edate{ font-size:10.5px; letter-spacing:.12em; text-transform:uppercase; font-weight:800; color:var(--accent-hi); margin-bottom:5px;
+    display:flex; justify-content:space-between; align-items:center; gap:8px; }
+  .entry .edate .del{ color:var(--ink-quiet); cursor:pointer; font-size:15px; line-height:1; padding:0 4px; }
+  .entry .erow{ font-size:13px; line-height:1.5; color:var(--ink-dim); margin:4px 0; }
+  .entry .erow .el{ font-size:10px; letter-spacing:.1em; text-transform:uppercase; font-weight:800; color:var(--ink-quiet); display:inline-block; min-width:118px; }
+  .empty{ font-size:12.5px; color:var(--ink-quiet); font-style:italic; }
+
+  /* phase / gates */
+  .phase{ background:rgba(63,208,192,.09); border-left:4px solid var(--teal); border-radius:12px; padding:13px 15px; margin-bottom:13px; }
+  .phase .ph-k{ font-size:10.5px; letter-spacing:.16em; text-transform:uppercase; font-weight:800; color:#8ff0e4; margin-bottom:6px; }
+  .phase .ph-t{ font-size:18px; font-weight:700; margin-bottom:3px; }
+  .phase .ph-s{ font-size:13px; color:var(--ink-dim); line-height:1.5; }
+  .gate{ display:flex; align-items:flex-start; gap:10px; font-size:13.5px; line-height:1.5; margin:8px 0; }
+  .gate .gm{ flex:0 0 19px; height:19px; border-radius:50%; display:flex; align-items:center; justify-content:center;
+    font-size:11px; font-weight:800; margin-top:1px; background:rgba(255,255,255,.08); color:var(--ink-quiet); border:1px solid var(--line); }
+  .gate.met .gm{ background:rgba(63,208,192,.22); color:#8ff0e4; border-color:rgba(63,208,192,.5); }
+  .gate .gt b{ color:var(--accent-hi); }
+  .gate.met .gt b{ color:#8ff0e4; }
+  .gate .gv{ color:var(--ink-quiet); font-size:12.5px; }
+
+  /* charts */
+  .chartbox{ background:rgba(5,22,52,.35); border:1px solid var(--line); border-radius:12px; padding:12px 12px 8px; margin-bottom:11px; }
+  .ch-t{ font-size:13.5px; font-weight:700; margin-bottom:1px; }
+  .ch-s{ font-size:11.5px; color:var(--ink-quiet); margin-bottom:8px; line-height:1.4; }
+  .legend{ display:flex; gap:14px; flex-wrap:wrap; margin-bottom:6px; }
+  .lg{ display:flex; align-items:center; gap:6px; font-size:11.5px; color:var(--ink-dim); font-weight:700; }
+  .lg i{ width:13px; height:3px; border-radius:2px; display:inline-block; }
+  .ch-wrap{ position:relative; }
+  .ch-wrap svg{ display:block; width:100%; height:auto; touch-action:pan-y; }
+  .tip{ position:absolute; pointer-events:none; opacity:0; transition:opacity .12s; background:rgba(5,22,52,.95);
+    border:1px solid var(--line); border-radius:9px; padding:7px 10px; font-size:12px; line-height:1.5; color:var(--ink);
+    white-space:nowrap; transform:translate(-50%,-115%); z-index:5; }
+  .tip.on{ opacity:1; }
+  .tip .td{ font-size:10px; letter-spacing:.1em; text-transform:uppercase; color:var(--ink-quiet); font-weight:800; margin-bottom:3px; }
+  .tip .tr{ display:flex; align-items:center; gap:6px; }
+  .tip .tr i{ width:9px; height:3px; border-radius:2px; }
+
+  /* drill */
+  .progress{ display:flex; gap:5px; justify-content:center; margin:14px 0 8px; }
+  .dot{ height:3px; flex:1; max-width:40px; background:rgba(255,255,255,.15); border-radius:2px; transition:background .3s; }
+  .dot.on{ background:var(--accent); } .dot.done{ background:var(--accent-hi); }
+  .stage{ display:flex; flex-direction:column; align-items:center; text-align:center; padding:22px 4px 8px; }
+  .prompt{ font-size:clamp(19px,5vw,26px); font-weight:300; line-height:1.4; max-width:600px; }
+  .prompt b{ font-weight:700; color:var(--accent-hi); }
+  .hint{ font-size:12px; letter-spacing:.14em; text-transform:uppercase; color:var(--ink-quiet); margin-top:18px; font-weight:700; }
+  .reveal-wrap{ margin-top:0; width:100%; max-width:600px; opacity:0; transform:translateY(6px); max-height:0; overflow:hidden;
+    transition:opacity .35s ease, transform .35s ease, max-height .4s ease, margin-top .35s ease; pointer-events:none; }
+  .reveal-wrap.on{ opacity:1; transform:translateY(0); pointer-events:auto; max-height:60vh; overflow:auto; margin-top:18px; }
+  .reveal{ background:rgba(74,157,232,.14); border-left:4px solid var(--accent); border-radius:12px; padding:15px 17px; text-align:left; }
+  .reveal .line{ font-size:15.5px; line-height:1.55; margin-bottom:6px; } .reveal .line:last-child{ margin-bottom:0; }
+  .reveal .line b{ color:var(--accent-hi); }
+  .bar{ display:flex; gap:12px; justify-content:center; margin-top:18px; }
+  .btn{ border:0; border-radius:999px; padding:13px 26px; font-size:14px; font-weight:800; letter-spacing:.08em; text-transform:uppercase;
+    cursor:pointer; background:rgba(255,255,255,.94); color:#0b2547; min-width:130px; box-shadow:0 4px 18px rgba(6,30,70,.35); }
+  .btn.ghost{ background:rgba(9,36,80,.55); color:#fff; }
+  .btn:disabled{ opacity:.35; cursor:default; }
+  .btn:focus-visible, .toggle button:focus-visible, .sbtn:focus-visible{ outline:2px solid var(--gold); outline-offset:2px; }
+  .foot{ text-align:center; font-size:11px; letter-spacing:.16em; text-transform:uppercase; color:var(--ink-quiet); margin-top:16px; font-weight:700; }
+  .done-view{ display:none; text-align:center; padding:30px 0; }
+  .done-view.on{ display:block; }
+  .done-view .big{ font-size:32px; font-weight:200; letter-spacing:.05em; }
+  .done-view .streak{ margin-top:20px; font-size:13px; letter-spacing:.16em; text-transform:uppercase; color:var(--accent-hi); font-weight:800; }
+  @media (max-width:520px){ .twocol{ grid-template-columns:1fr 1fr; } }
+  @media (prefers-reduced-motion: reduce){ *{ transition:none!important; } }
+</style>
+
+<style>
+  .topbar{ flex-wrap:wrap; }
+  .toggle{ width:100%; }
+  .toggle button{ flex:1; padding:8px 2px; font-size:11px; letter-spacing:.05em; }
+  #holchip.off{ text-decoration:none; }
+  #log,#pat,#sug{ display:none; }
+  .stats{ display:grid; grid-template-columns:1fr 1fr 1fr; gap:8px; margin-bottom:13px; }
+  .stat{ background:rgba(5,22,52,.4); border:1px solid var(--line); border-radius:12px; padding:10px; text-align:center; }
+  .stat .sv{ font-size:22px; font-weight:700; color:var(--accent-hi); }
+  .stat .sv.warn{ color:var(--red); } .stat .sv.ok{ color:var(--teal); }
+  .stat .sl{ font-size:10px; letter-spacing:.12em; text-transform:uppercase; color:var(--ink-quiet); font-weight:800; margin-top:2px; }
+  .pct-row{ display:flex; align-items:center; gap:12px; }
+  .pct-row input[type=range]{ flex:1; accent-color:var(--accent); }
+  .pct-row input[type=number]{ flex:0 0 78px; text-align:center; font-size:20px; font-weight:700; }
+  .kent{ font-size:12.5px; color:var(--gold); font-weight:700; margin-top:5px; min-height:17px; }
+  input[type=date]{ width:100%; background:rgba(5,22,52,.55); border:1px solid var(--line); border-radius:10px; color:var(--ink); font-size:14.5px; padding:10px 12px; font-family:inherit; color-scheme:dark; }
+  .pred{ background:rgba(5,22,52,.4); border:1px solid var(--line); border-radius:12px; padding:11px 12px; margin-bottom:9px; }
+  .pred.over{ border-color:rgba(255,138,138,.55); background:rgba(255,138,138,.07); }
+  .pred.due{ border-color:rgba(245,215,110,.5); }
+  .pred .pt{ font-size:14.5px; line-height:1.5; margin-bottom:6px; }
+  .pred .pm{ font-size:11px; letter-spacing:.1em; text-transform:uppercase; font-weight:800; color:var(--ink-quiet); display:flex; gap:10px; flex-wrap:wrap; align-items:center; }
+  .pred .pm .pp{ color:var(--accent-hi); font-size:13px; }
+  .pred .pm .od{ color:var(--red); } .pred .pm .dt{ color:var(--gold); }
+  .pred .acts{ display:flex; gap:6px; flex-wrap:wrap; margin-top:9px; }
+  .mini{ border:1px solid var(--line); border-radius:999px; padding:7px 12px; font-size:11.5px; font-weight:800; letter-spacing:.06em; text-transform:uppercase; cursor:pointer; background:rgba(9,36,80,.6); color:#fff; }
+  .mini.yes{ background:rgba(63,208,192,.22); border-color:rgba(63,208,192,.55); color:#8ff0e4; }
+  .mini.no{ background:rgba(255,138,138,.16); border-color:rgba(255,138,138,.5); color:#ffc0c0; }
+  .mini.del{ background:transparent; color:var(--ink-quiet); }
+  .res{ font-size:10.5px; font-weight:800; letter-spacing:.1em; text-transform:uppercase; padding:2px 8px; border-radius:999px; }
+  .res.y{ background:rgba(63,208,192,.2); color:#8ff0e4; } .res.n{ background:rgba(255,138,138,.16); color:#ffc0c0; } .res.v{ background:rgba(255,255,255,.08); color:var(--ink-quiet); }
+  .chips{ display:flex; flex-wrap:wrap; gap:7px; margin:6px 0 4px; }
+  .chip{ border:1px solid var(--line); border-radius:999px; padding:7px 12px; font-size:12px; font-weight:800; cursor:pointer; background:rgba(74,157,232,.18); color:#cfe6ff; }
+  .chip.off{ background:transparent; color:var(--ink-quiet); text-decoration:line-through; }
+  .sugbox{ text-align:center; background:rgba(180,140,255,.11); border:1px solid rgba(180,140,255,.35); border-radius:14px; padding:18px 16px; margin-bottom:13px; }
+  .sugbox .sk{ font-size:10.5px; letter-spacing:.16em; text-transform:uppercase; font-weight:800; color:#d4bcff; margin-bottom:8px; }
+  .sugbox .st{ font-size:19px; line-height:1.45; font-weight:300; min-height:28px; }
+  .sugbox .sm{ font-size:11px; letter-spacing:.1em; text-transform:uppercase; font-weight:800; color:var(--ink-quiet); margin-top:8px; }
+  .tier{ display:flex; gap:11px; font-size:14px; line-height:1.5; margin:9px 0; }
+  .tier .tn{ flex:0 0 24px; height:24px; border-radius:50%; background:rgba(245,215,110,.18); border:1px solid rgba(245,215,110,.45); display:flex; align-items:center; justify-content:center; font-size:12px; font-weight:800; color:var(--gold); margin-top:1px; }
+  .tier b{ color:var(--accent-hi); }
+  .dtab{ width:100%; border-collapse:collapse; font-size:13px; margin:6px 0; }
+  .dtab th{ text-align:left; font-size:10px; letter-spacing:.1em; text-transform:uppercase; color:var(--ink-quiet); font-weight:800; padding:6px 6px 6px 0; border-bottom:1px solid var(--line); }
+  .dtab td{ padding:7px 6px 7px 0; border-bottom:1px solid rgba(122,175,255,.1); }
+  .dtab td.gp{ font-weight:800; } .dtab td.gp.o{ color:#ffc0c0; } .dtab td.gp.u{ color:#8ff0e4; }
+  .todaybar{ height:8px; border-radius:6px; background:rgba(255,255,255,.08); overflow:hidden; margin:6px 0 2px; }
+  .todaybar i{ display:block; height:100%; background:linear-gradient(90deg,var(--accent),var(--teal)); border-radius:6px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="topbar">
+    <a href="./protocols.html" class="back">&larr; Protocols</a>
+    <div class="toggle">
+      <button id="tab-read" class="on" onclick="setMode('read')">Read</button>
+      <button id="tab-log" onclick="setMode('log')">Log</button>
+      <button id="tab-pat" onclick="setMode('pat')">Patterns</button>
+      <button id="tab-sug" onclick="setMode('sug')">Suggest</button>
+      <button id="tab-drill" onclick="setMode('drill')">Drill</button>
+    </div>
+  </div>
+
+  <!-- ===================== READ ===================== -->
+  <div id="read">
+    <h1>Prediction Calibration</h1>
+    <div class="sub">Put a number on what you think will happen, write it down before you know, and score it after. Five a day. The point is not to be right more often; it is for your 70% to mean 70%. When it does, you can act on your own read of a room, a week or a plan, and you know exactly where not to.</div>
+
+    <div class="photo" id="photo" onclick="pickPhoto()">
+      <div class="ph-hint">Tap to add an image</div>
+      <div class="ph-edit">Change</div>
+    </div>
+    <input type="file" id="photo-input" accept="image/*" style="display:none">
+
+    <div class="band"><b>The daily routine.</b> Five predictions a day, each with a percentage and a resolve-by date. Resolve them the day they come due. Read Patterns on Sunday. The calendar prompts in the Suggest tab remind you; the page counts.</div>
+
+    <div class="section-k">Why it works</div>
+
+    <div class="card">
+      <div class="p-head"><div class="p-num">01</div><div class="p-name">Forecasting is trainable</div><span class="ev b">B</span></div>
+      <div class="para">In the US intelligence community&rsquo;s forecasting tournaments, the Good Judgment Project&rsquo;s training lasted <b>under an hour</b> and still improved accuracy by <b>6 to 11%</b> against controls. Practice added its own gain, separate from ability. Training, teaming and <b>tracking</b> were the three things that helped. This page is the tracking.</div>
+    </div>
+
+    <div class="card">
+      <div class="p-head"><div class="p-num">02</div><div class="p-name">The score: Brier</div><span class="ev a">A</span></div>
+      <div class="para">Each resolved prediction scores (your probability &minus; what happened)&sup2;, where happened = 1 and didn&rsquo;t = 0. Lower is better; <b>0 is perfect</b>. Saying 50% to everything scores <b>0.25</b>, so anything under 0.25 means your numbers carry information. Arithmetic, not research.</div>
+    </div>
+
+    <div class="card red">
+      <div class="p-head"><div class="p-num">03</div><div class="p-name">Overconfidence lives at the top</div><span class="ev b">B</span></div>
+      <div class="para">Even among strong forecasters, the leftover overconfidence sat mostly in the <b>most confident</b> calls. Patterns flags every 90%+ and 10%-or-less prediction separately so you can see whether your &ldquo;sure things&rdquo; are.</div>
+    </div>
+
+    <div class="card red">
+      <div class="p-head"><div class="p-num">04</div><div class="p-name">Your own time is where you are most wrong</div><span class="ev b">B</span></div>
+      <div class="para">Buehler, Griffin &amp; Ross (1994): students guessed their theses would take <b>33.9 days</b>; they took <b>55.5</b>, and about 30% finished within their own estimate. The bias hits your own tasks, not other people&rsquo;s. That is why tier 1 below is tier 1.</div>
+    </div>
+
+    <div class="card gold">
+      <div class="p-head"><div class="p-num">05</div><div class="p-name">Words hide numbers</div><span class="ev b">B</span></div>
+      <div class="para">Sherman Kent, CIA, 1964: analysts writing &ldquo;serious possibility&rdquo; in a 1951 estimate meant anything from about 20% to 80%. He proposed fixed meanings &mdash; <b>almost certain &asymp; 93%</b>, probable &asymp; 75%, chances about even &asymp; 50%, probably not &asymp; 30%, almost certainly not &asymp; 7%. The agency never adopted it. You will: the Log shows Kent&rsquo;s word for whatever number you pick.</div>
+    </div>
+
+    <div class="section-k">Where improvement pays most</div>
+    <div class="card violet">
+      <div class="p-ess">Ranked by how often it comes up, how much a sharper call changes a decision you control, and how fast you find out. The ranking is reasoning; the findings inside it are cited above.</div>
+      <div class="tier"><div class="tn">1</div><div><b>Your own time and follow-through.</b> Big, predictable bias; every miss comes out of your two building hours a week.</div></div>
+      <div class="tier"><div class="tn">2</div><div><b>How people respond to your moves.</b> Your daughters, students, parents, strangers. Daily, fast answers, and you choose the move. The real-world partner to your sparring rounds.</div></div>
+      <div class="tier"><div class="tn">3</div><div><b>Whether your own changes will work.</b> Predict before every action research cycle. The core of Self-Evidence; few answers a month.</div></div>
+      <div class="tier"><div class="tn">4</div><div><b>Student outcomes.</b> Exit tickets, hand-ins, test results. Useful in Room 148.</div></div>
+      <div class="tier"><div class="tn">5</div><div><b>Health and training.</b> Sleep, steps, workouts. Your pipeline measures most of it for you.</div></div>
+      <div class="tier"><div class="tn">6</div><div><b>Money and markets.</b> High stakes, slow and noisy feedback. Keep these few.</div></div>
+      <div class="tier"><div class="tn">7</div><div><b>Sports and the world.</b> Fun reps for the skill itself. Don&rsquo;t expect them to sharpen tiers 1&ndash;3.</div></div>
+    </div>
+
+    <div class="section-k">How to write one</div>
+    <div class="card teal">
+      <div class="move"><b>Checkable.</b> A stranger could tell you whether it happened. &ldquo;Class will go well&rdquo; fails; &ldquo;more than half of Block F finishes the exit ticket&rdquo; passes.</div>
+      <div class="move"><b>One outcome, one deadline.</b> Happened or didn&rsquo;t, by a date.</div>
+      <div class="move"><b>Write it before you know.</b> If you already suspect, it still counts; if you already know, it doesn&rsquo;t.</div>
+      <div class="move"><b>Resolve every one.</b> Skipping the misses is the fastest way to a flattering, useless record. Void only when the question itself stopped making sense.</div>
+      <div class="move"><b>Don&rsquo;t hide at 50%.</b> 50% scores 0.25 whatever happens. Lean if you lean.</div>
+    </div>
+
+    <div class="card red">
+      <div class="p-head"><div class="p-name">Traps</div></div>
+      <div class="move"><b>Only easy calls.</b> A wall of 95% sure things looks great and teaches nothing. Mix in the ones you genuinely don&rsquo;t know.</div>
+      <div class="move"><b>Rewriting the question afterward.</b> Hindsight makes the old prediction look closer than it was. The text is locked once saved.</div>
+      <div class="move"><b>Reading ten results as a verdict.</b> Patterns waits for enough calls before it says anything about a domain.</div>
+    </div>
+
+    <div class="card gold">
+      <div class="p-head"><div class="p-name">Reminders &mdash; what they can and can&rsquo;t do</div></div>
+      <div class="para">A web page can&rsquo;t buzz your phone while it&rsquo;s closed, so reminders go into your calendar. Each saved prediction has a <b>Reminder</b> button (an alert at 8:00 p.m. on its resolve-by date). The <b>daily prompts</b> install once from the Suggest tab. The calendar can&rsquo;t see your count, so the 8:30 p.m. prompt always fires; the page shows whether you&rsquo;re at five. A separate morning push from Claude sends five fresh suggestions; it can&rsquo;t see this log either.</div>
+    </div>
+
+    <div class="one">Put a number on it <b>before</b> you know.</div>
+    <div class="key"><b>Evidence key.</b> <span class="ev a">A</span> arithmetic or settled &middot; <span class="ev b">B</span> solid studies or a strong programme &middot; <span class="ev c">C</span> mixed or indirect &middot; <span class="ev d">D</span> opinion or theory.</div>
+    <div class="foot">Stored on this device only &middot; never synced</div>
+  </div>
+
+  <!-- ===================== LOG ===================== -->
+  <div id="log">
+    <h1 style="font-size:22px;">Log</h1>
+    <div class="stats">
+      <div class="stat"><div class="sv" id="s-today">0</div><div class="sl">Today / 5</div></div>
+      <div class="stat"><div class="sv" id="s-open">0</div><div class="sl">Open</div></div>
+      <div class="stat"><div class="sv" id="s-due">0</div><div class="sl">Due or late</div></div>
+    </div>
+    <div class="todaybar"><i id="todaybar" style="width:0%"></i></div>
+    <div class="note" id="todaynote" style="margin-bottom:12px;"></div>
+
+    <div class="tool open" id="t-new">
+      <div class="tool-head" onclick="toggleTool('t-new')"><div class="tn">+</div><div class="tt">New prediction</div><div class="chev">&rsaquo;</div></div>
+      <div class="tool-body">
+        <div class="fl"><label for="ptext">What will happen</label>
+          <div class="hintline">Checkable, one outcome. Fill any __ blanks.</div>
+          <textarea id="ptext" rows="2" placeholder="More than half of Block F finishes the exit ticket"></textarea></div>
+        <div class="fl"><label for="pnum">Probability it happens</label>
+          <div class="pct-row"><input type="range" id="prange" min="1" max="99" value="70" oninput="syncPct('r')"><input type="number" id="pnum" min="1" max="99" value="70" inputmode="numeric" oninput="syncPct('n')"></div>
+          <div class="kent" id="kent"></div></div>
+        <div class="twocol">
+          <div class="fl"><label for="pdom">Domain</label><select id="pdom"></select></div>
+          <div class="fl"><label for="pdue">Resolve by</label><input type="date" id="pdue"></div>
+        </div>
+        <div class="toolbar"><button class="sbtn" onclick="savePred()">Save</button><button class="sbtn ghost" onclick="clearForm()">Clear</button></div>
+        <div class="analysis" id="a-new"></div>
+      </div>
+    </div>
+
+    <div class="section-k">Open</div>
+    <div id="openlist"></div>
+
+    <div class="tool" id="t-done">
+      <div class="tool-head" onclick="toggleTool('t-done')"><div class="tn">&#10003;</div><div class="tt">Resolved</div><div class="cnt" id="c-done"></div><div class="chev">&rsaquo;</div></div>
+      <div class="tool-body"><div id="donelist"></div></div>
+    </div>
+
+    <div class="toolbar"><button class="sbtn ghost" onclick="exportCSV()">Export CSV</button></div>
+    <div class="foot">Stored on this device only &middot; never synced</div>
+  </div>
+
+  <!-- ===================== PATTERNS ===================== -->
+  <div id="pat">
+    <h1 style="font-size:22px;">Patterns</h1>
+    <div class="sub">Everything here is computed from resolved predictions only. Domains need at least 8 resolved calls before the page says anything about them.</div>
+    <div class="stats">
+      <div class="stat"><div class="sv" id="p-n">0</div><div class="sl">Resolved</div></div>
+      <div class="stat"><div class="sv" id="p-brier">&ndash;</div><div class="sl">Brier</div></div>
+      <div class="stat"><div class="sv" id="p-gap">&ndash;</div><div class="sl">Confidence gap</div></div>
+    </div>
+    <div id="p-notes"></div>
+    <div class="chartbox">
+      <div class="ch-t">Calibration</div>
+      <div class="ch-s">Dots on the dashed line mean your percentages match reality. Below the line: overconfident at that level. Dot size = number of calls.</div>
+      <div class="ch-wrap" id="calchart"></div>
+    </div>
+    <div class="chartbox">
+      <div class="ch-t">Trend</div>
+      <div class="ch-s">Brier score by week (weeks with 3+ resolved). Down is better. The dashed line is the 50%-to-everything score, 0.25.</div>
+      <div class="ch-wrap" id="trendchart"></div>
+    </div>
+    <div class="chartbox">
+      <div class="ch-t">By domain</div>
+      <div class="ch-s">Gap = average confidence in the side you picked minus how often that side won. Positive = overconfident.</div>
+      <div id="domtab"></div>
+    </div>
+    <div class="chartbox">
+      <div class="ch-t">By confidence band</div>
+      <div class="ch-s">Your 90%+ calls are the ones to watch.</div>
+      <div id="bandtab"></div>
+    </div>
+    <div class="foot">Stored on this device only &middot; never synced</div>
+  </div>
+
+  <!-- ===================== SUGGEST ===================== -->
+  <div id="sug">
+    <h1 style="font-size:22px;">Suggest</h1>
+    <div class="todaybar"><i id="todaybar2" style="width:0%"></i></div>
+    <div class="note" id="todaynote2" style="margin-bottom:12px;"></div>
+
+    <div class="sugbox">
+      <div class="sk">Try this one</div>
+      <div class="st" id="sugtext">Tap &ldquo;Give me one&rdquo;.</div>
+      <div class="sm" id="sugmeta"></div>
+      <div class="bar"><button class="btn ghost" onclick="drawSug()">Give me one</button><button class="btn" id="useBtn" onclick="useSug()" disabled>Use it</button></div>
+    </div>
+
+    <div class="card">
+      <div class="p-head"><div class="p-name">Areas on or off</div></div>
+      <div class="note" style="margin-top:0;">Tap to mute an area you&rsquo;re not working on. Suggestions only come from areas that are on. Your own predictions can still go anywhere.</div>
+      <div class="chips" id="domchips"></div>
+      <div class="chips" style="margin-top:10px;"><span class="chip" id="holchip" onclick="toggleHoliday()">Holiday mode: off</span></div>
+      <div class="note">Holiday mode drops school-day suggestions during breaks and the summer.</div>
+    </div>
+
+    <div class="card gold">
+      <div class="p-head"><div class="p-name">Daily prompts in your calendar</div></div>
+      <div class="para">Install once. Weekdays at 7:20, 3:05 and 8:30; Mon/Tue/Fri also 9:52 and 12:55; Wed/Thu also 10:42 and 12:00; weekends 9:00 and 8:30; Sunday 7:00 p.m. review. Each alert links back here.</div>
+      <div class="toolbar"><button class="sbtn" onclick="installPrompts()">Add daily prompts</button></div>
+      <div class="note">Easiest from your Mac: the file opens in Calendar and syncs to your iPhone. If you install it twice you&rsquo;ll get double alerts; delete the calendar events to undo.</div>
+    </div>
+    <div class="foot">Stored on this device only &middot; never synced</div>
+  </div>
+
+  <!-- ===================== DRILL ===================== -->
+  <div id="drill">
+    <h1 style="font-size:20px;">Call it</h1>
+    <div class="sub">A word to turn into a number, or a prediction to diagnose. Say your answer out loud, then reveal. Ten per round.</div>
+    <div class="progress" id="progress"></div>
+    <div class="stage" id="stage"></div>
+    <div class="done-view" id="done">
+      <div class="big">Done</div>
+      <div class="streak" id="streak"></div>
+      <div class="bar"><button class="btn ghost" onclick="restart()">Again</button></div>
+    </div>
+  </div>
+
+</div>
+<script>
+var PAGE_URL='https://theseanman.github.io/forge-daily-brief/prediction-calibration.html';
+var MODES=['read','log','pat','sug','drill'];
+function setMode(m){
+  if(MODES.indexOf(m)<0) m='read';
+  for(var i=0;i<MODES.length;i++){
+    document.getElementById(MODES[i]).style.display=(MODES[i]===m)?'block':'none';
+    document.getElementById('tab-'+MODES[i]).className=(MODES[i]===m)?'on':'';
+  }
+  if(m==='drill') restart();
+  if(m==='log') renderLog();
+  if(m==='pat') renderPatterns();
+  if(m==='sug') renderSug();
+  window.scrollTo(0,0);
+}
+
+/* ---------------- photo slot (local only) ---------------- */
+var PKEY='forge-img-prediction-calibration';
+function loadPhoto(){
+  var v=''; try{ v=localStorage.getItem(PKEY)||''; }catch(e){}
+  var el=document.getElementById('photo');
+  if(v){ el.style.backgroundImage='url('+v+')'; el.className='photo set'; }
+  else { el.style.backgroundImage=''; el.className='photo'; }
+}
+function pickPhoto(){ document.getElementById('photo-input').click(); }
+document.getElementById('photo-input').addEventListener('change', function(e){
+  var f=e.target.files && e.target.files[0]; if(!f) return;
+  var r=new FileReader();
+  r.onload=function(){ try{ localStorage.setItem(PKEY, r.result); }catch(err){ alert('Image too large to store on this device.'); } loadPhoto(); };
+  r.readAsDataURL(f);
+});
+var lpTimer=null;
+document.getElementById('photo').addEventListener('touchstart', function(){ lpTimer=setTimeout(function(){
+  if(confirm('Remove this image?')){ try{ localStorage.removeItem(PKEY); }catch(e){} loadPhoto(); }
+}, 650); });
+document.getElementById('photo').addEventListener('touchend', function(){ if(lpTimer) clearTimeout(lpTimer); });
+
+/* ---------------- helpers ---------------- */
+var WKEY='forge-prediction-calibration';
+var DOMS=[['fam','Family'],['r148','Room 148'],['night','Night class'],['money','Money & markets'],['health','Health & training'],['sports','Sports'],['other','Everything else']];
+function domName(k){ for(var i=0;i<DOMS.length;i++) if(DOMS[i][0]===k) return DOMS[i][1]; return 'Everything else'; }
+function store(){ try{ var v=JSON.parse(localStorage.getItem(WKEY)||'{}'); return (v&&typeof v==='object'&&!Array.isArray(v))?v:{}; }catch(e){ return {}; } }
+function put(s){ try{ localStorage.setItem(WKEY, JSON.stringify(s)); }catch(e){ alert('Could not save on this device.'); } }
+function preds(s){ return Array.isArray(s.preds)?s.preds:[]; }
+function settings(s){ return (s.settings&&typeof s.settings==='object')?s.settings:{off:[],holiday:false}; }
+function newId(){ return Date.now()+'-'+Math.floor(Math.random()*1e4); }
+function esc(t){ return String(t==null?'':t).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+function pad(n){ return ('0'+n).slice(-2); }
+function ymd(d){ return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate()); }
+function today(){ return ymd(new Date()); }
+function fday(s){ try{ var p=s.split('-'); return new Date(+p[0],+p[1]-1,+p[2]).toLocaleDateString(undefined,{weekday:'short',month:'short',day:'numeric'}); }catch(e){ return s; } }
+function toggleTool(id){ var el=document.getElementById(id); el.className = el.className.indexOf(' open')>-1 ? el.className.replace(' open','') : el.className+' open'; }
+function aq(t){ return '<div class="aq">'+t+'</div>'; }
+function flag(t,ok){ return '<div class="flag'+(ok?' ok':'')+'">'+t+'</div>'; }
+function isResolved(p){ return p.out===1||p.out===0; }
+
+function kentWord(p){
+  if(p>=99) return 'Certain territory';
+  if(p>=87) return 'Kent: almost certain (~93%)';
+  if(p>=63) return 'Kent: probable (~75%)';
+  if(p>=40) return 'Kent: chances about even (~50%)';
+  if(p>=20) return 'Kent: probably not (~30%)';
+  if(p>=2) return 'Kent: almost certainly not (~7%)';
+  return 'Impossible territory';
+}
+function syncPct(src){
+  var r=document.getElementById('prange'), n=document.getElementById('pnum');
+  if(src==='r') n.value=r.value; else { var v=parseInt(n.value,10); if(isFinite(v)){ v=Math.max(1,Math.min(99,v)); r.value=v; } }
+  var p=parseInt(n.value,10); document.getElementById('kent').textContent=isFinite(p)?kentWord(p):'';
+}
+
+/* ---------------- calendar (.ics) ---------------- */
+function icsEsc(t){ return String(t).replace(/\\/g,'\\\\').replace(/;/g,'\\;').replace(/,/g,'\\,').replace(/\n/g,'\\n'); }
+function icsStamp(){ var d=new Date(); return d.getUTCFullYear()+pad(d.getUTCMonth()+1)+pad(d.getUTCDate())+'T'+pad(d.getUTCHours())+pad(d.getUTCMinutes())+pad(d.getUTCSeconds())+'Z'; }
+function icsLocal(dateStr,hh,mm){ return dateStr.replace(/-/g,'')+'T'+pad(hh)+pad(mm)+'00'; }
+function addMin(hh,mm,n){ var t=hh*60+mm+n; return [Math.floor(t/60)%24,t%60]; }
+function vevent(uid,dateStr,hh,mm,mins,summary,desc,url,rrule){
+  var e=addMin(hh,mm,mins);
+  var L=['BEGIN:VEVENT','UID:'+uid,'DTSTAMP:'+icsStamp(),'DTSTART:'+icsLocal(dateStr,hh,mm),'DTEND:'+icsLocal(dateStr,e[0],e[1])];
+  if(rrule) L.push('RRULE:'+rrule);
+  L.push('SUMMARY:'+icsEsc(summary),'DESCRIPTION:'+icsEsc(desc+'\n'+url),'URL:'+url,
+    'BEGIN:VALARM','ACTION:DISPLAY','DESCRIPTION:'+icsEsc(summary),'TRIGGER:PT0M','END:VALARM','END:VEVENT');
+  return L.join('\r\n');
+}
+function wrapCal(events){ return ['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Forge OS//Prediction Calibration//EN','CALSCALE:GREGORIAN','METHOD:PUBLISH'].concat(events).concat(['END:VCALENDAR']).join('\r\n')+'\r\n'; }
+function downloadIcs(name,text){
+  var blob=new Blob([text],{type:'text/calendar;charset=utf-8'});
+  var a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download=name;
+  document.body.appendChild(a); a.click(); setTimeout(function(){ try{ document.body.removeChild(a); URL.revokeObjectURL(a.href); }catch(e){} },1500);
+}
+var BYDAY=['SU','MO','TU','WE','TH','FR','SA'];
+function firstOn(days){ var d=new Date(); for(var i=0;i<8;i++){ if(days.indexOf(BYDAY[d.getDay()])>-1) return ymd(d); d=new Date(d.getTime()+86400000); } return today(); }
+var PROMPTS=[
+  ['MO,TU,WE,TH,FR',7,20,'Predict: one for today','Morning call. Your day, your students, your time.'],
+  ['MO,TU,FR',9,52,'Predict: break','One quick call before B/F.'],
+  ['WE,TH',10,42,'Predict: after PLT','One quick call before B/F.'],
+  ['MO,TU,FR',12,55,'Predict: lunch','Halfway check. How many so far?'],
+  ['WE,TH',12,0,'Predict: lunch','Halfway check. How many so far?'],
+  ['MO,TU,WE,TH,FR',15,5,'Predict: after the bell','Evening, family, tonight\u2019s class.'],
+  ['SA,SU',9,0,'Predict: weekend morning','Games, errands, your own projects.'],
+  ['SU,MO,TU,WE,TH,FR,SA',20,30,'Predictions: five today? Resolve what\u2019s due','Check your count and resolve anything due today.'],
+  ['SU',19,0,'Sunday review: resolve and read Patterns','Resolve everything due, then read the Patterns tab.']
+];
+function buildPromptsIcs(){
+  var ev=[];
+  for(var i=0;i<PROMPTS.length;i++){
+    var p=PROMPTS[i], start=firstOn(p[0].split(','));
+    ev.push(vevent('pc-prompt-'+i+'@forge-os',start,p[1],p[2],5,p[3],p[4],PAGE_URL+(p[3].indexOf('Sunday')===0?'#pat':'#sug'),'FREQ=WEEKLY;BYDAY='+p[0]));
+  }
+  return wrapCal(ev);
+}
+function installPrompts(){ downloadIcs('prediction-prompts.ics', buildPromptsIcs()); }
+function buildReminderIcs(p){
+  return wrapCal([vevent('pc-'+p.id+'@forge-os',p.due,20,0,10,'Resolve: '+p.t.slice(0,60),p.t+' ('+p.p+'%)',PAGE_URL+'#log',null)]);
+}
+function remind(id){
+  var L=preds(store()); for(var i=0;i<L.length;i++) if(L[i].id===id){ downloadIcs('resolve-'+L[i].due+'.ics', buildReminderIcs(L[i])); return; }
+}
+
+/* ---------------- log ---------------- */
+function fillDomains(){
+  var sel=document.getElementById('pdom'), h='';
+  for(var i=0;i<DOMS.length;i++) h+='<option value="'+DOMS[i][0]+'">'+esc(DOMS[i][1])+'</option>';
+  sel.innerHTML=h;
+}
+function clearForm(){
+  document.getElementById('ptext').value='';
+  document.getElementById('pnum').value=70; document.getElementById('prange').value=70; syncPct('n');
+  document.getElementById('pdue').value=today();
+  document.getElementById('a-new').className='analysis';
+}
+var VAGUE=/\b(well|good|better|bad|fine|nice|okay|ok|probably|might|maybe|some|soon|a lot)\b/i;
+function savePred(){
+  var t=(document.getElementById('ptext').value||'').trim();
+  var p=parseInt(document.getElementById('pnum').value,10);
+  var dom=document.getElementById('pdom').value||'other';
+  var due=document.getElementById('pdue').value||today();
+  if(!t){ alert('Write the prediction first.'); return; }
+  if(t.indexOf('__')>-1){ alert('Fill the __ blank first.'); return; }
+  if(!isFinite(p)||p<1||p>99){ alert('Pick a probability from 1 to 99.'); return; }
+  var s=store(), L=preds(s);
+  var rec={id:newId(), t:t, p:p, dom:dom, due:due, made:new Date().toISOString(), out:null, src:(pendingSug&&pendingSug===t)?'suggested':'own'};
+  L.unshift(rec); s.preds=L; put(s); pendingSug=null;
+  var h='<div class="ah">Saved &middot; '+p+'% &middot; '+esc(domName(dom))+' &middot; due '+esc(fday(due))+'</div>';
+  if(p>=90||p<=10) h+=flag('<b>A '+(p>=90?p+'%':p+'%')+' call.</b> These are where overconfidence lives. Patterns tracks them separately.');
+  if(p===50) h+=flag('<b>50% scores 0.25 whatever happens.</b> If you lean even slightly, say 55 or 45.');
+  if(VAGUE.test(t)) h+=flag('<b>Check the wording.</b> Could a stranger tell whether it happened? Words like &ldquo;good&rdquo; or &ldquo;soon&rdquo; usually fail that test.');
+  h+='<div class="toolbar"><button class="sbtn" onclick="remind(\''+rec.id+'\')">Add reminder</button></div>';
+  var a=document.getElementById('a-new'); a.innerHTML=h; a.className='analysis on';
+  document.getElementById('ptext').value='';
+  renderLog(); renderToday();
+}
+function resolve(id,out){
+  var s=store(), L=preds(s);
+  for(var i=0;i<L.length;i++) if(L[i].id===id){ L[i].out=out; L[i].res=new Date().toISOString(); }
+  s.preds=L; put(s); renderLog(); renderToday();
+}
+function unresolve(id){
+  var s=store(), L=preds(s);
+  for(var i=0;i<L.length;i++) if(L[i].id===id){ L[i].out=null; delete L[i].res; }
+  s.preds=L; put(s); renderLog();
+}
+function drop(id){
+  if(!confirm('Delete this prediction? It will no longer count anywhere.')) return;
+  var s=store(); s.preds=preds(s).filter(function(r){ return r.id!==id; }); put(s); renderLog(); renderToday();
+}
+function countToday(L){ var t=today(), n=0; L.forEach(function(r){ if(ymd(new Date(r.made))===t) n++; }); return n; }
+function renderToday(){
+  var L=preds(store()), n=countToday(L), pct=Math.min(100,n/5*100);
+  var msg = n>=5 ? 'Five today. Done &mdash; extra calls still count.' : (5-n)+' to go today.';
+  ['todaybar','todaybar2'].forEach(function(id){ var e=document.getElementById(id); if(e) e.style.width=pct+'%'; });
+  ['todaynote','todaynote2'].forEach(function(id){ var e=document.getElementById(id); if(e) e.innerHTML=n+' of 5 today &middot; '+msg; });
+  var st=document.getElementById('s-today'); if(st){ st.textContent=n; st.className='sv'+(n>=5?' ok':''); }
+}
+function renderLog(){
+  var L=preds(store()), t=today();
+  var open=L.filter(function(r){ return !isResolved(r) && r.out!=='void'; });
+  open.sort(function(a,b){ return a.due<b.due?-1:(a.due>b.due?1:0); });
+  var dueN=open.filter(function(r){ return r.due<=t; }).length;
+  document.getElementById('s-open').textContent=open.length;
+  var sd=document.getElementById('s-due'); sd.textContent=dueN; sd.className='sv'+(dueN?' warn':'');
+  var h='';
+  if(!open.length) h='<div class="empty">Nothing open. The Suggest tab has one ready if nothing comes to mind.</div>';
+  open.forEach(function(r){
+    var cls=r.due<t?' over':(r.due===t?' due':'');
+    var when=r.due<t?'<span class="od">Overdue &middot; '+esc(fday(r.due))+'</span>':(r.due===t?'<span class="dt">Due today</span>':'Due '+esc(fday(r.due)));
+    h+='<div class="pred'+cls+'"><div class="pt">'+esc(r.t)+'</div><div class="pm"><span class="pp">'+r.p+'%</span><span>'+esc(domName(r.dom))+'</span>'+when+'</div>'
+      +'<div class="acts"><button class="mini yes" onclick="resolve(\''+r.id+'\',1)">Happened</button><button class="mini no" onclick="resolve(\''+r.id+'\',0)">Didn&rsquo;t</button>'
+      +'<button class="mini" onclick="resolve(\''+r.id+'\',\'void\')">Void</button><button class="mini" onclick="remind(\''+r.id+'\')">Reminder</button>'
+      +'<button class="mini del" onclick="drop(\''+r.id+'\')">&times;</button></div></div>';
+  });
+  document.getElementById('openlist').innerHTML=h;
+  var done=L.filter(function(r){ return isResolved(r)||r.out==='void'; });
+  done.sort(function(a,b){ return (a.res||'')<(b.res||'')?1:-1; });
+  document.getElementById('c-done').textContent=done.length?done.length:'';
+  var d='';
+  if(!done.length) d='<div class="empty">Resolved predictions land here.</div>';
+  done.slice(0,60).forEach(function(r){
+    var tag=r.out===1?'<span class="res y">Happened</span>':(r.out===0?'<span class="res n">Didn&rsquo;t</span>':'<span class="res v">Void</span>');
+    var sc=isResolved(r)?' &middot; '+Math.pow(r.p/100-r.out,2).toFixed(2):'';
+    d+='<div class="pred"><div class="pt">'+esc(r.t)+'</div><div class="pm"><span class="pp">'+r.p+'%</span>'+tag+'<span>'+esc(domName(r.dom))+sc+'</span></div>'
+      +'<div class="acts"><button class="mini" onclick="unresolve(\''+r.id+'\')">Reopen</button><button class="mini del" onclick="drop(\''+r.id+'\')">&times;</button></div></div>';
+  });
+  if(done.length>60) d+='<div class="note">Showing the latest 60. Export CSV for the full record.</div>';
+  document.getElementById('donelist').innerHTML=d;
+  renderToday();
+}
+function csvCell(v){ v=String(v==null?'':v); return /[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v; }
+function exportCSV(){
+  var L=preds(store());
+  var rows=[['made','prediction','probability','domain','resolve_by','outcome','resolved','brier','source']];
+  L.slice().reverse().forEach(function(r){
+    var out=r.out===1?'happened':(r.out===0?'did not':(r.out==='void'?'void':'open'));
+    rows.push([r.made,r.t,r.p,domName(r.dom),r.due,out,r.res||'',isResolved(r)?Math.pow(r.p/100-r.out,2).toFixed(4):'',r.src||'own']);
+  });
+  var csv=rows.map(function(r){ return r.map(csvCell).join(','); }).join('\n');
+  var blob=new Blob([csv],{type:'text/csv;charset=utf-8'}), a=document.createElement('a');
+  a.href=URL.createObjectURL(blob); a.download='prediction-calibration-'+today()+'.csv';
+  document.body.appendChild(a); a.click(); setTimeout(function(){ try{ document.body.removeChild(a); }catch(e){} },1500);
+}
+
+/* ---------------- patterns ---------------- */
+function stats(L){
+  var R=L.filter(isResolved), n=R.length;
+  if(!n) return {n:0};
+  var b=0; R.forEach(function(r){ b+=Math.pow(r.p/100-r.out,2); }); b/=n;
+  var S=R.filter(function(r){ return r.p!==50; }), cs=0, hit=0;
+  S.forEach(function(r){ var c=Math.max(r.p,100-r.p); var ok=r.p>50?r.out===1:r.out===0; cs+=c; if(ok) hit++; });
+  var gap=S.length?(cs/S.length-hit/S.length*100):null;
+  return {n:n,brier:b,gap:gap,sided:S.length,hitRate:S.length?hit/S.length*100:null,conf:S.length?cs/S.length:null};
+}
+function sv(x,y){ return x+','+y; }
+function calChart(R){
+  var W=320,H=300,l=48,r=14,t=12,b=34,pw=W-l-r,ph=H-t-b;
+  function X(v){ return l+v/100*pw; } function Y(v){ return t+ph-v/100*ph; }
+  var g='<svg viewBox="0 0 '+W+' '+H+'" role="img" aria-label="Calibration chart">';
+  for(var k=0;k<=100;k+=25){ g+='<line x1="'+X(0)+'" y1="'+Y(k)+'" x2="'+X(100)+'" y2="'+Y(k)+'" stroke="rgba(122,175,255,.14)"/>';
+    g+='<text x="'+(l-6)+'" y="'+(Y(k)+4)+'" fill="rgba(234,244,255,.5)" font-size="10" text-anchor="end">'+k+'%</text>';
+    g+='<text x="'+X(k)+'" y="'+(H-b+15)+'" fill="rgba(234,244,255,.5)" font-size="10" text-anchor="middle">'+k+'%</text>'; }
+  g+='<line x1="'+X(0)+'" y1="'+Y(0)+'" x2="'+X(100)+'" y2="'+Y(100)+'" stroke="rgba(245,215,110,.6)" stroke-dasharray="4 4"/>';
+  g+='<text x="'+(l+pw/2)+'" y="'+(H-4)+'" fill="rgba(234,244,255,.6)" font-size="10" text-anchor="middle">You said</text>';
+  g+='<text x="10" y="'+(t+ph/2)+'" fill="rgba(234,244,255,.6)" font-size="10" text-anchor="middle" transform="rotate(-90 10 '+(t+ph/2)+')">Happened</text>';
+  var bins=[]; for(var i=0;i<10;i++) bins.push({n:0,sp:0,so:0});
+  R.forEach(function(r){ var i=Math.min(9,Math.floor((r.p-1)/10)); if(r.p===100) i=9; bins[i].n++; bins[i].sp+=r.p; bins[i].so+=r.out; });
+  var pts=[];
+  bins.forEach(function(bn){ if(!bn.n) return; var x=bn.sp/bn.n, y=bn.so/bn.n*100; pts.push([x,y,bn.n]); });
+  if(pts.length>1){ g+='<polyline fill="none" stroke="rgba(74,157,232,.6)" stroke-width="1.5" points="'+pts.map(function(p){ return sv(X(p[0]),Y(p[1])); }).join(' ')+'"/>'; }
+  pts.forEach(function(p){ var rad=Math.min(14,4+Math.sqrt(p[2])*2); var over=p[1]<p[0]-10, under=p[1]>p[0]+10;
+    var col=over?'#ff8a8a':(under?'#3fd0c0':'#7fbfff');
+    g+='<circle cx="'+X(p[0]).toFixed(1)+'" cy="'+Y(p[1]).toFixed(1)+'" r="'+rad.toFixed(1)+'" fill="'+col+'" fill-opacity=".75" stroke="#061c40" stroke-width="1"><title>Said ~'+Math.round(p[0])+'%, happened '+Math.round(p[1])+'% ('+p[2]+')</title></circle>'; });
+  g+='</svg>';
+  return g;
+}
+function weekKey(iso){ var d=new Date(iso); var day=(d.getDay()+6)%7; var m=new Date(d.getFullYear(),d.getMonth(),d.getDate()-day); return ymd(m); }
+function trendChart(R){
+  var by={}; R.forEach(function(r){ var k=weekKey(r.res||r.made); (by[k]=by[k]||[]).push(Math.pow(r.p/100-r.out,2)); });
+  var keys=Object.keys(by).sort().filter(function(k){ return by[k].length>=3; });
+  if(!keys.length) return '<div class="empty">Needs a week with 3+ resolved predictions.</div>';
+  var W=320,H=170,l=38,r=14,t=12,b=28,pw=W-l-r,ph=H-t-b, mx=0.5;
+  function X(i){ return keys.length===1?l+pw/2:l+i/(keys.length-1)*pw; } function Y(v){ return t+ph-Math.min(v,mx)/mx*ph; }
+  var g='<svg viewBox="0 0 '+W+' '+H+'" role="img" aria-label="Weekly Brier trend">';
+  [0,0.1,0.2,0.3,0.4,0.5].forEach(function(v){ g+='<line x1="'+l+'" y1="'+Y(v)+'" x2="'+(W-r)+'" y2="'+Y(v)+'" stroke="rgba(122,175,255,.12)"/><text x="'+(l-6)+'" y="'+(Y(v)+4)+'" fill="rgba(234,244,255,.5)" font-size="10" text-anchor="end">'+v.toFixed(1)+'</text>'; });
+  g+='<line x1="'+l+'" y1="'+Y(0.25)+'" x2="'+(W-r)+'" y2="'+Y(0.25)+'" stroke="rgba(245,215,110,.6)" stroke-dasharray="4 4"/>';
+  var pts=keys.map(function(k,i){ var a=by[k], s=0; a.forEach(function(x){ s+=x; }); return [X(i),Y(s/a.length),s/a.length,k,a.length]; });
+  if(pts.length>1) g+='<polyline fill="none" stroke="#7fbfff" stroke-width="2" points="'+pts.map(function(p){ return sv(p[0].toFixed(1),p[1].toFixed(1)); }).join(' ')+'"/>';
+  pts.forEach(function(p,i){ g+='<circle cx="'+p[0].toFixed(1)+'" cy="'+p[1].toFixed(1)+'" r="4" fill="#7fbfff"><title>Week of '+p[3]+': '+p[2].toFixed(3)+' ('+p[4]+')</title></circle>';
+    if(i===0||i===pts.length-1||pts.length<=6){ var lab=fday(p[3]).replace(/^\w+,?\s*/,''); var anc=(pts.length>1&&i===0)?'start':((pts.length>1&&i===pts.length-1)?'end':'middle'); g+='<text x="'+p[0].toFixed(1)+'" y="'+(H-8)+'" fill="rgba(234,244,255,.5)" font-size="10" text-anchor="'+anc+'">'+esc(lab)+'</text>'; } });
+  g+='</svg>';
+  return g;
+}
+function gapCell(g){ if(g===null) return '<td>&ndash;</td>'; var c=g>5?'gp o':(g<-5?'gp u':'gp'); return '<td class="'+c+'">'+(g>0?'+':'')+g.toFixed(0)+'</td>'; }
+function renderPatterns(){
+  var L=preds(store()), R=L.filter(isResolved), st=stats(L);
+  document.getElementById('p-n').textContent=st.n||0;
+  var pb=document.getElementById('p-brier'), pg=document.getElementById('p-gap');
+  if(st.n){ pb.textContent=st.brier.toFixed(3); pb.className='sv'+(st.brier<0.25?' ok':' warn'); } else { pb.innerHTML='&ndash;'; pb.className='sv'; }
+  if(st.gap!==null&&st.gap!==undefined){ pg.textContent=(st.gap>0?'+':'')+st.gap.toFixed(0); pg.className='sv'+(Math.abs(st.gap)<=5?' ok':' warn'); } else { pg.innerHTML='&ndash;'; pg.className='sv'; }
+  var notes='';
+  if(st.n<10){ notes+=flag('<b>'+(st.n||0)+' resolved so far.</b> Patterns start meaning something around 30. Keep resolving.',true); }
+  else {
+    notes+= st.brier<0.25 ? flag('<b>Brier '+st.brier.toFixed(3)+'.</b> Better than saying 50% to everything (0.25). Your numbers carry information.',true)
+                          : flag('<b>Brier '+st.brier.toFixed(3)+'.</b> No better than 50% to everything yet. Look at the band table for where it leaks.');
+    if(st.gap!==null){
+      if(st.gap>5) notes+=flag('<b>Overconfident by '+st.gap.toFixed(0)+' points.</b> You average '+st.conf.toFixed(0)+'% confidence in the side you pick; it wins '+st.hitRate.toFixed(0)+'% of the time.');
+      else if(st.gap<-5) notes+=flag('<b>Underconfident by '+(-st.gap).toFixed(0)+' points.</b> Your picks win more often than you say. You can lean harder.',true);
+      else notes+=flag('<b>Well calibrated overall</b> (gap '+(st.gap>0?'+':'')+st.gap.toFixed(0)+'). Now check the domains.',true);
+    }
+    var ext=R.filter(function(r){ return r.p>=90||r.p<=10; });
+    if(ext.length>=5){ var eh=0; ext.forEach(function(r){ if((r.p>=90&&r.out===1)||(r.p<=10&&r.out===0)) eh++; });
+      var er=eh/ext.length*100, ec=0; ext.forEach(function(r){ ec+=Math.max(r.p,100-r.p); }); ec/=ext.length;
+      notes+= (ec-er>5) ? flag('<b>Your sure things:</b> '+ext.length+' calls at 90%+ (or 10% or less) came true '+er.toFixed(0)+'% of the time.')
+                        : flag('<b>Your sure things hold up:</b> '+er.toFixed(0)+'% across '+ext.length+' extreme calls.',true); }
+    var own=R.filter(function(r){ return r.src!=='suggested'; }).length;
+    if(R.length-own>=10 && own>=10){ var so=stats(R.filter(function(r){ return r.src==='suggested'; })), oo=stats(R.filter(function(r){ return r.src!=='suggested'; }));
+      notes+=aq('Suggested calls score <b>'+so.brier.toFixed(3)+'</b>; your own score <b>'+oo.brier.toFixed(3)+'</b>.'); }
+  }
+  document.getElementById('p-notes').innerHTML=notes;
+  document.getElementById('calchart').innerHTML=R.length?calChart(R):'<div class="empty">Resolve a few predictions to see the chart.</div>';
+  document.getElementById('trendchart').innerHTML=trendChart(R);
+  var dt='<table class="dtab"><tr><th>Domain</th><th>n</th><th>Brier</th><th>Gap</th></tr>', any=false;
+  DOMS.forEach(function(d){ var sub=R.filter(function(r){ return r.dom===d[0]; }); if(!sub.length) return; any=true; var s2=stats(sub);
+    dt+='<tr><td>'+esc(d[1])+'</td><td>'+sub.length+'</td><td>'+(sub.length>=8?s2.brier.toFixed(3):'<span style="color:var(--ink-quiet)">needs 8</span>')+'</td>'+(sub.length>=8?gapCell(s2.gap):'<td>&ndash;</td>')+'</tr>'; });
+  dt+='</table>';
+  document.getElementById('domtab').innerHTML=any?dt:'<div class="empty">No resolved predictions yet.</div>';
+  var bands=[['50&ndash;69%',50,69],['70&ndash;89%',70,89],['90&ndash;99%',90,99]], bt='<table class="dtab"><tr><th>Confidence</th><th>n</th><th>Won</th><th>Gap</th></tr>', anyb=false;
+  bands.forEach(function(bd){ var sub=R.filter(function(r){ var c=Math.max(r.p,100-r.p); return r.p!==50 && c>=bd[1] && c<=bd[2]; }); if(!sub.length) return; anyb=true;
+    var s2=stats(sub); bt+='<tr><td>'+bd[0]+'</td><td>'+sub.length+'</td><td>'+s2.hitRate.toFixed(0)+'%</td>'+gapCell(s2.gap)+'</tr>'; });
+  bt+='</table>';
+  document.getElementById('bandtab').innerHTML=anyb?bt:'<div class="empty">No resolved predictions yet.</div>';
+}
+
+/* ---------------- suggest ---------------- */
+/* t:text, d:domain, r:tier, w: s=school days, e=weekend, a=any; s:slot am/mid/pm/eve/a */
+var BANK=[
+  {t:'I\u2019ll finish today\u2019s marking in under __ minutes.',d:'r148',r:1,w:'s',s:'pm'},
+  {t:'I\u2019ll have tomorrow\u2019s lessons fully ready before I leave school today.',d:'r148',r:1,w:'s',s:'mid'},
+  {t:'I\u2019ll leave the building by __:__ today.',d:'r148',r:1,w:'s',s:'mid'},
+  {t:'Today\u2019s English 8 lesson will finish every planned part (nothing carried over).',d:'r148',r:1,w:'s',s:'am'},
+  {t:'I\u2019ll get through lunch without a single work interruption.',d:'r148',r:1,w:'s',s:'mid'},
+  {t:'More than half of English 8 will finish today\u2019s exit ticket.',d:'r148',r:4,w:'s',s:'am'},
+  {t:'Every ELL 1/2 student will have the worksheet out within 3 minutes of the bell.',d:'r148',r:4,w:'s',s:'am'},
+  {t:'At least __ students will hand in the next assignment on its due date.',d:'r148',r:4,w:'s',s:'a'},
+  {t:'Fewer than three phones will come out during independent work in Block __.',d:'r148',r:4,w:'s',s:'am'},
+  {t:'Someone in ELL 3 will ask a question about the reading before I prompt for questions.',d:'r148',r:4,w:'s',s:'am'},
+  {t:'A quiet student I call on by name today will answer in a full sentence.',d:'r148',r:2,w:'s',s:'am'},
+  {t:'The class will laugh at least once at something I planned to be funny.',d:'r148',r:2,w:'s',s:'am'},
+  {t:'The next parent email I get will be about marks.',d:'r148',r:2,w:'a',s:'a'},
+  {t:'The student I redirected today will start the next class on task without a reminder.',d:'r148',r:2,w:'s',s:'pm'},
+  {t:'The change I\u2019m making to tomorrow\u2019s lesson will raise exit-ticket completion over today\u2019s.',d:'r148',r:3,w:'s',s:'pm'},
+  {t:'At least __ students will be in the room when night class starts.',d:'night',r:4,w:'s',s:'pm'},
+  {t:'Tonight\u2019s night class will finish its planned activities with time to spare.',d:'night',r:1,w:'s',s:'pm'},
+  {t:'Tonight\u2019s scheduled presenter will present without asking to switch dates.',d:'night',r:2,w:'s',s:'pm'},
+  {t:'Someone will stay after night class to ask me a question.',d:'night',r:2,w:'s',s:'pm'},
+  {t:'Every night-class student who presents will finish inside the time limit.',d:'night',r:4,w:'s',s:'pm'},
+  {t:'Dinner will be on the table by __:__ tonight.',d:'fam',r:1,w:'a',s:'pm'},
+  {t:'I\u2019ll get 20 minutes one-on-one with one of the girls today.',d:'fam',r:1,w:'a',s:'am'},
+  {t:'Kayla will tell me something about her day without me asking first.',d:'fam',r:2,w:'a',s:'pm'},
+  {t:'Layna will be ready to leave on time for her next game or practice.',d:'fam',r:2,w:'a',s:'a'},
+  {t:'If I ask the girls to help clean up after dinner, both will do it without a second ask.',d:'fam',r:2,w:'a',s:'eve'},
+  {t:'Both girls will be off screens by the agreed time tonight.',d:'fam',r:2,w:'a',s:'eve'},
+  {t:'Bedtime for both girls will happen within 15 minutes of the plan tonight.',d:'fam',r:2,w:'a',s:'eve'},
+  {t:'Kiyomi will pick __ when I ask what she wants for dinner.',d:'fam',r:2,w:'a',s:'pm'},
+  {t:'Asking Layna \u201ctwo or nine?\u201d about her day will get more than a one-word answer.',d:'fam',r:2,w:'a',s:'pm'},
+  {t:'Weekend errands will take less than __ hours.',d:'fam',r:1,w:'e',s:'am'},
+  {t:'I\u2019ll finish __ (one named task) before noon today.',d:'other',r:1,w:'e',s:'am'},
+  {t:'I\u2019ll write at least 300 words of Self-Evidence in my next work session.',d:'other',r:1,w:'a',s:'a'},
+  {t:'My next Self-Evidence task, __, will be done by Sunday night.',d:'other',r:1,w:'a',s:'a'},
+  {t:'Phone in another room will beat my last phone-on-desk session on output.',d:'other',r:3,w:'a',s:'a'},
+  {t:'My open-decisions count will be __ or fewer by Friday.',d:'other',r:3,w:'a',s:'am'},
+  {t:'The next email I send asking for something will get a reply within 24 hours.',d:'other',r:2,w:'a',s:'a'},
+  {t:'My next chess.com game will be a win.',d:'other',r:7,w:'a',s:'eve'},
+  {t:'I won\u2019t hang a piece in my next three chess games.',d:'other',r:1,w:'a',s:'eve'},
+  {t:'It will rain in Richmond tomorrow.',d:'other',r:7,w:'a',s:'eve'},
+  {t:'I\u2019ll be in bed by __:__ tonight.',d:'health',r:1,w:'a',s:'eve'},
+  {t:'My sleep score tonight will be above __.',d:'health',r:5,w:'a',s:'eve'},
+  {t:'I\u2019ll be asleep within 30 minutes of getting into bed tonight.',d:'health',r:5,w:'a',s:'eve'},
+  {t:'My resting heart rate tomorrow morning will be lower than today\u2019s.',d:'health',r:5,w:'a',s:'eve'},
+  {t:'I\u2019ll hit my step target today.',d:'health',r:5,w:'a',s:'am'},
+  {t:'I\u2019ll get today\u2019s planned workout done.',d:'health',r:1,w:'a',s:'am'},
+  {t:'No caffeine after noon will raise tomorrow\u2019s sleep score over today\u2019s.',d:'health',r:3,w:'a',s:'mid'},
+  {t:'The S&P 500 will close higher today than yesterday.',d:'money',r:6,w:'s',s:'am'},
+  {t:'My stock system\u2019s top pick this week will beat the S&P 500 by Friday\u2019s close.',d:'money',r:6,w:'s',s:'am'},
+  {t:'This month\u2019s household spending will come in under budget.',d:'money',r:6,w:'a',s:'a'},
+  {t:'Gas will cost more per litre next week than it does today.',d:'money',r:6,w:'a',s:'a'},
+  {t:'The Canucks will win their next game.',d:'sports',r:7,w:'a',s:'a'},
+  {t:'Layna\u2019s team will score first in her next game.',d:'sports',r:7,w:'a',s:'a'},
+  {t:'Kayla\u2019s team will win their next game by 2 or more.',d:'sports',r:7,w:'a',s:'a'},
+  {t:'Ringette will start within 5 minutes of the scheduled time.',d:'sports',r:2,w:'e',s:'am'},
+  {t:'My fantasy team will win this week\u2019s matchup.',d:'sports',r:7,w:'a',s:'a'},
+  {t:'Tonight\u2019s Canucks game will have more than 5 total goals.',d:'sports',r:7,w:'a',s:'pm'},
+  {t:'The next stranger I hold a door for will say thanks.',d:'other',r:2,w:'a',s:'a'},
+  {t:'A cashier will ask if I want a receipt before I say anything.',d:'other',r:2,w:'a',s:'a'},
+  {t:'Lucy will be asleep on the couch when I get home.',d:'fam',r:7,w:'a',s:'pm'},
+  {t:'The thing I\u2019m dreading this week will turn out less bad than I expect (scored out of 10 before and after).',d:'other',r:2,w:'a',s:'a'}
+];
+function slotNow(){ var h=new Date().getHours(), m=new Date().getMinutes(), t=h*60+m; if(t<630) return 'am'; if(t<840) return 'mid'; if(t<1080) return 'pm'; return 'eve'; }
+function isWeekend(){ var d=new Date().getDay(); return d===0||d===6; }
+var curSug=null, pendingSug=null, lastIdx=-1;
+function drawSug(){
+  var s=store(), st=settings(s), off=st.off||[], hol=!!st.holiday, we=isWeekend(), sl=slotNow();
+  var pool=BANK.filter(function(b){ if(off.indexOf(b.d)>-1) return false;
+    if(b.w==='s' && (we||hol)) return false; if(b.w==='e' && !we && !hol) return false; return true; });
+  if(!pool.length){ document.getElementById('sugtext').textContent='Every area is muted. Turn one back on below.'; document.getElementById('sugmeta').textContent=''; document.getElementById('useBtn').disabled=true; return; }
+  var timed=pool.filter(function(b){ return b.s===sl||b.s==='a'; }); if(timed.length>=3) pool=timed;
+  var weighted=[]; pool.forEach(function(b){ var w=b.r<=2?3:(b.r<=4?2:1); for(var i=0;i<w;i++) weighted.push(b); });
+  var pick=null, tries=0; do { pick=weighted[Math.floor(Math.random()*weighted.length)]; tries++; } while(BANK.indexOf(pick)===lastIdx && tries<10);
+  lastIdx=BANK.indexOf(pick); curSug=pick;
+  document.getElementById('sugtext').textContent=pick.t;
+  document.getElementById('sugmeta').textContent=domName(pick.d)+' \u00b7 tier '+pick.r;
+  document.getElementById('useBtn').disabled=false;
+}
+function useSug(){
+  if(!curSug) return;
+  setMode('log');
+  document.getElementById('ptext').value=curSug.t; pendingSug=curSug.t;
+  document.getElementById('pdom').value=curSug.d;
+  document.getElementById('pdue').value=today();
+  var tn=document.getElementById('t-new'); if(tn.className.indexOf(' open')<0) tn.className+=' open';
+  document.getElementById('ptext').focus();
+}
+function renderSug(){
+  var s=store(), st=settings(s), off=st.off||[], h='';
+  DOMS.forEach(function(d){ h+='<span class="chip'+(off.indexOf(d[0])>-1?' off':'')+'" onclick="toggleDom(\''+d[0]+'\')">'+esc(d[1])+'</span>'; });
+  document.getElementById('domchips').innerHTML=h;
+  var hc=document.getElementById('holchip'); hc.textContent='Holiday mode: '+(st.holiday?'on':'off'); hc.className='chip'+(st.holiday?'':' off');
+  renderToday();
+}
+function toggleDom(k){ var s=store(), st=settings(s), off=st.off||[], i=off.indexOf(k); if(i>-1) off.splice(i,1); else off.push(k); st.off=off; s.settings=st; put(s); renderSug(); }
+function toggleHoliday(){ var s=store(), st=settings(s); st.holiday=!st.holiday; s.settings=st; put(s); renderSug(); }
+
+/* ---------------- drill ---------------- */
+var ROUND=10;
+var POOL=[
+  { prompt:'Kent&rsquo;s word: <b>&ldquo;almost certain.&rdquo;</b> What number?', lines:['<b>About 93%</b>, give or take 6.','Not 100. Kent kept certainty for things you could see.'] },
+  { prompt:'Kent&rsquo;s word: <b>&ldquo;probable.&rdquo;</b> What number?', lines:['<b>About 75%</b>, give or take 12.','In surveys people read &ldquo;probable&rdquo; anywhere from 50 to 90. That spread is the problem.'] },
+  { prompt:'Kent&rsquo;s word: <b>&ldquo;chances about even.&rdquo;</b>', lines:['<b>About 50%</b>, give or take 10.','If you mean 60, say 60.'] },
+  { prompt:'Kent&rsquo;s word: <b>&ldquo;probably not.&rdquo;</b>', lines:['<b>About 30%</b>, give or take 10.','&ldquo;Probably not&rdquo; still happens nearly one time in three.'] },
+  { prompt:'Kent&rsquo;s word: <b>&ldquo;almost certainly not.&rdquo;</b>', lines:['<b>About 7%</b>, give or take 5.','One in fourteen. Over a school year, those happen.'] },
+  { prompt:'A 1951 US estimate called a Soviet move on Yugoslavia a <b>&ldquo;serious possibility.&rdquo;</b> What did the analysts mean?', lines:['<b>Anything from about 20% to 80%</b>, depending who you asked.','That gap is why Kent wanted numbers, and why this page asks for one.'] },
+  { prompt:'You log: <b>&ldquo;Tomorrow&rsquo;s lesson will go well.&rdquo;</b> 80%.', lines:['<b>Not checkable.</b> Nobody could score it.','Rewrite: &ldquo;At least 20 of 26 finish the exit ticket.&rdquo;'] },
+  { prompt:'You put <b>50%</b> on most of your calls &ldquo;to be safe.&rdquo;', lines:['<b>50% scores 0.25 no matter what.</b> It hides; it doesn&rsquo;t forecast.','If you lean at all, say 55 or 45.'] },
+  { prompt:'Forty calls at <b>95%</b>. Thirty-one came true.', lines:['<b>78% hit rate on 95% calls. Overconfident at the top</b>, where it usually sits.','Next sure thing: ask what would have to happen for it to fail, then price that in.'] },
+  { prompt:'You predicted marking would take <b>45 minutes</b>. It took 80. Third time this month.', lines:['<b>Planning fallacy, your own time.</b> Tier 1 for a reason.','Use your record, not your plan: last three sets averaged what? Predict from that.'] },
+  { prompt:'A prediction looked bad, so you <b>never resolved it</b>.', lines:['<b>Selection.</b> Your record now flatters you.','Resolve every one. Void only when the question itself broke.'] },
+  { prompt:'After the game you remember predicting <b>&ldquo;about a close win&rdquo;</b>. The log says 80% for a blowout.', lines:['<b>Hindsight rewriting.</b> Memory moved toward what happened.','This is why the text locks once saved.'] },
+  { prompt:'Your 60% calls come true <b>78%</b> of the time across 40.', lines:['<b>Underconfident in that band.</b> Your read is better than you say.','Lean harder: those are 75s.'] },
+  { prompt:'Ten resolved Money calls, Brier 0.41. You decide <b>you&rsquo;re bad at markets</b>.', lines:['<b>Ten is too few for a verdict</b>, and markets are noisy.','Keep them few, keep logging, look again at 30.'] },
+  { prompt:'Every prediction this week is <b>about sports</b>.', lines:['<b>Easy reps in a low-value tier.</b>','Fun, fine, but the skill is domain-specific. Put two a day in tiers 1&ndash;2.'] },
+  { prompt:'You&rsquo;re about to predict a student&rsquo;s reaction to a seat change and you already <b>saw the reaction</b>.', lines:['<b>Not a prediction.</b> You know the answer.','Log the next one before the move.'] },
+  { prompt:'Before a parent call: <b>&ldquo;70% he agrees to the Wednesday plan.&rdquo;</b>', lines:['<b>Tier 2, written before the move. Exactly right.</b>','Score it after, and note what you said first.'] },
+  { prompt:'You void a prediction because <b>it turned out wrong</b>.', lines:['<b>That&rsquo;s not void, that&rsquo;s hiding.</b>','Void is for questions that stopped making sense, like a game cancelled.'] },
+  { prompt:'Your overall Brier is <b>0.19</b>.', lines:['<b>Better than 0.25</b>, the score for saying 50% to everything.','Now check the domain table: the average can hide one leaking area.'] },
+  { prompt:'You want to stop after three weeks because <b>the numbers feel ordinary</b>.', lines:['<b>That is calibration arriving.</b> Ordinary numbers that come true are the goal.','Keep five a day; read Patterns Sundays.'] }
+];
+var ONE={ prompt:'The whole protocol in one line.', lines:['<b>Put a number on it before you know.</b>','Then score it, every time.'] };
+var STEPS=[], idx=0, revealed=false;
+function startRound(){
+  var a=POOL.slice(0);
+  for(var i=a.length-1;i>0;i--){ var j=Math.floor(Math.random()*(i+1)); var t=a[i]; a[i]=a[j]; a[j]=t; }
+  STEPS=a.slice(0,ROUND-1); STEPS.push(ONE); idx=0;
+}
+function paintProgress(){
+  var p=document.getElementById('progress'); p.innerHTML='';
+  for(var i=0;i<STEPS.length;i++){ var d=document.createElement('div'); d.className='dot'+(i<idx?' done':(i===idx?' on':'')); p.appendChild(d); }
+}
+function renderStep(){
+  var st=STEPS[idx], stage=document.getElementById('stage'), b='';
+  b+='<div class="prompt">'+st.prompt+'</div><div class="hint">Say it &middot; then reveal</div>';
+  var inner=''; for(var i=0;i<st.lines.length;i++) inner+='<div class="line">'+st.lines[i]+'</div>';
+  b+='<div class="reveal-wrap" id="rw"><div class="reveal">'+inner+'</div></div>';
+  b+='<div class="bar"><button class="btn ghost" id="revealBtn" onclick="reveal()">Reveal</button><button class="btn" id="nextBtn" onclick="next()" disabled>'+(idx===STEPS.length-1?'Finish':'Next')+'</button></div>';
+  stage.innerHTML=b; revealed=false; paintProgress();
+}
+function reveal(){ if(revealed) return; document.getElementById('rw').className='reveal-wrap on'; document.getElementById('revealBtn').disabled=true; document.getElementById('nextBtn').disabled=false; revealed=true; }
+function next(){
+  if(idx<STEPS.length-1){ idx++; renderStep(); window.scrollTo(0,0); return; }
+  var s=markDone();
+  document.getElementById('stage').style.display='none';
+  document.getElementById('progress').style.opacity='.35';
+  document.getElementById('streak').textContent='Drill streak: '+(s.streak||0)+' day'+((s.streak||0)===1?'':'s');
+  document.getElementById('done').className='done-view on';
+}
+function restart(){
+  startRound();
+  document.getElementById('done').className='done-view';
+  document.getElementById('stage').style.display=''; document.getElementById('progress').style.opacity='';
+  renderStep(); window.scrollTo(0,0);
+}
+var DKEY='forge-prediction-calibration-drill';
+function yday(){ return ymd(new Date(Date.now()-86400000)); }
+function rd(){ try{ var v=JSON.parse(localStorage.getItem(DKEY)||'{}'); return (v&&typeof v==='object'&&!Array.isArray(v))?v:{}; }catch(e){ return {}; } }
+function markDone(){
+  var s=rd(), t=today(); if(s.last===t) return s;
+  s.streak=(s.last===yday())?(s.streak||0)+1:1; s.last=t;
+  try{ localStorage.setItem(DKEY, JSON.stringify(s)); }catch(e){}
+  return s;
+}
+
+/* ---------------- boot ---------------- */
+loadPhoto();
+fillDomains();
+clearForm();
+startRound();
+renderToday();
+(function(){ var h=(location.hash||'').replace('#','');
+  var map={suggest:'sug',sug:'sug',log:'log',patterns:'pat',pat:'pat',drill:'drill',read:'read'};
+  if(map[h]) setMode(map[h]); })();
+</script>
+</body>
+</html>
