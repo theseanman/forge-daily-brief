@@ -1,0 +1,595 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Off Autopilot (MBCT)</title>
+<style>
+  :root{
+    --bg-deep:#061c40; --bg-mid:#0d3572; --accent:#4a9de8; --accent-hi:#7fbfff;
+    --ink:#eaf4ff; --ink-dim:rgba(234,244,255,.78); --ink-quiet:rgba(234,244,255,.5);
+    --gold:#f5d76e; --panel:rgba(74,157,232,.10); --line:rgba(122,175,255,.22);
+    --teal:#3fd0c0; --red:#ff8a8a; --violet:#b48cff;
+    --s-left:#f5d76e; --s-right:#4a9de8;
+  }
+  *{ margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  html,body{ min-height:100%; font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    background:radial-gradient(ellipse at 50% -8%, #1e5aa8 0%, var(--bg-mid) 42%, var(--bg-deep) 100%);
+    background-attachment:fixed; color:var(--ink); }
+  .wrap{ max-width:680px; margin:0 auto; padding:20px 16px calc(40px + env(safe-area-inset-bottom)); }
+  .topbar{ display:flex; align-items:center; justify-content:space-between; gap:10px; margin-bottom:14px; }
+  a.back{ color:var(--ink-quiet); text-decoration:none; font-size:12px; letter-spacing:.16em; text-transform:uppercase; font-weight:700; }
+  .toggle{ display:flex; gap:4px; background:rgba(9,36,80,.5); border:1px solid var(--line); border-radius:999px; padding:3px; }
+  .toggle button{ border:0; background:transparent; color:var(--ink-dim); font-size:12.5px; font-weight:800; letter-spacing:.1em; text-transform:uppercase;
+    padding:8px 13px; border-radius:999px; cursor:pointer; }
+  .toggle button.on{ background:var(--accent); color:#06264f; }
+  h1{ font-size:26px; font-weight:300; letter-spacing:-.01em; margin:2px 0 2px; }
+  .sub{ font-size:13px; color:var(--ink-dim); margin-bottom:16px; line-height:1.5; }
+  a.inl{ color:var(--accent-hi); }
+
+  /* photo slot */
+  .photo{ position:relative; width:100%; height:170px; border-radius:16px; overflow:hidden; margin-bottom:20px;
+    border:1px dashed var(--line); background:rgba(9,36,80,.35); display:flex; align-items:center; justify-content:center;
+    background-size:cover; background-position:center; cursor:pointer; }
+  .photo.set{ border-style:solid; }
+  .photo .ph-hint{ font-size:12.5px; letter-spacing:.16em; text-transform:uppercase; color:var(--ink-quiet); font-weight:700; text-align:center; padding:0 20px; }
+  .photo .ph-edit{ position:absolute; right:10px; bottom:10px; background:rgba(6,30,70,.72); color:#fff; font-size:11px; letter-spacing:.12em;
+    text-transform:uppercase; font-weight:800; padding:7px 12px; border-radius:999px; display:none; }
+  .photo.set .ph-edit{ display:block; }
+  .photo.set .ph-hint{ display:none; }
+
+  /* cards */
+  .card{ background:var(--panel); border:1px solid var(--line); border-left:4px solid var(--accent); border-radius:14px; padding:15px 16px; margin-bottom:13px; }
+  .card.teal{ border-left-color:var(--teal); background:rgba(63,208,192,.08); }
+  .card.gold{ border-left-color:var(--gold); background:rgba(245,215,110,.08); }
+  .card.red{ border-left-color:var(--red); background:rgba(255,138,138,.08); }
+  .card.violet{ border-left-color:var(--violet); background:rgba(180,140,255,.09); }
+  .p-head{ display:flex; align-items:baseline; gap:9px; margin-bottom:4px; flex-wrap:wrap; }
+  .p-num{ font-size:12px; font-weight:800; color:var(--accent-hi); letter-spacing:.1em; }
+  .p-name{ font-size:18px; font-weight:700; }
+  .p-ess{ font-size:13.5px; color:var(--ink-dim); font-style:italic; line-height:1.5; margin-bottom:10px; }
+  .trig{ font-size:13px; line-height:1.5; margin:4px 0 8px; color:var(--ink-dim); }
+  .trig b{ color:var(--gold); font-weight:800; letter-spacing:.04em; }
+  .move{ font-size:14px; line-height:1.55; margin:7px 0; padding-left:15px; position:relative; }
+  .move:before{ content:'\2192'; position:absolute; left:0; color:var(--accent); font-weight:700; }
+  .move b{ color:var(--accent-hi); font-weight:700; }
+  .card.teal .move b{ color:#8ff0e4; } .card.teal .move:before{ color:var(--teal); }
+  .card.gold .move b{ color:var(--gold); } .card.gold .move:before{ color:var(--gold); }
+  .card.red .move b{ color:#ffc0c0; } .card.red .move:before{ color:var(--red); }
+  .card.violet .move b{ color:#d4bcff; } .card.violet .move:before{ color:var(--violet); }
+  .ex{ margin-top:11px; padding-top:10px; border-top:1px solid var(--line); }
+  .ex-row{ font-size:13.5px; line-height:1.55; margin:6px 0; }
+  .ex-row .tag{ display:inline-block; min-width:78px; font-size:10.5px; font-weight:800; letter-spacing:.12em; text-transform:uppercase; color:var(--teal); }
+  .note{ font-size:12.5px; color:var(--ink-quiet); line-height:1.5; margin-top:9px; }
+  .section-k{ font-size:11px; letter-spacing:.24em; text-transform:uppercase; color:var(--accent); font-weight:800; margin:22px 0 10px; }
+  .group-k{ font-size:12.5px; letter-spacing:.1em; text-transform:uppercase; color:var(--teal); font-weight:800; margin:16px 0 6px; }
+  .band{ background:rgba(245,215,110,.10); border-left:4px solid var(--gold); border-radius:12px; padding:13px 15px; font-size:14px; line-height:1.6; margin-bottom:13px; }
+  .band b{ color:var(--gold); }
+  .band.warn{ background:rgba(255,138,138,.10); border-left-color:var(--red); }
+  .band.warn b{ color:var(--red); }
+  .band.vio{ background:rgba(180,140,255,.11); border-left-color:var(--violet); }
+  .band.vio b{ color:#d4bcff; }
+  .para{ font-size:14px; line-height:1.6; margin:7px 0; }
+  .para b{ color:var(--accent-hi); }
+  .card.teal .para b{ color:#8ff0e4; }
+  .card.gold .para b{ color:var(--gold); }
+  .card.red .para b{ color:#ffc0c0; }
+  .q{ font-size:14px; line-height:1.55; margin:6px 0 6px 4px; padding-left:12px; border-left:2px solid var(--gold); }
+  .step{ display:flex; gap:11px; font-size:14px; line-height:1.55; margin:9px 0; }
+  .step .n{ flex:0 0 22px; height:22px; border-radius:50%; background:rgba(74,157,232,.22); border:1px solid var(--line);
+    display:flex; align-items:center; justify-content:center; font-size:11.5px; font-weight:800; color:var(--accent-hi); margin-top:1px; }
+  .step b{ color:var(--accent-hi); }
+
+  /* session table */
+  .wk{ width:100%; border-collapse:collapse; margin:10px 0 4px; font-size:13.5px; }
+  .wk th{ text-align:left; font-size:10px; letter-spacing:.12em; text-transform:uppercase; color:var(--ink-quiet); font-weight:800; padding:6px 8px 6px 0; border-bottom:1px solid var(--line); }
+  .wk td{ padding:7px 8px 7px 0; border-bottom:1px solid rgba(122,175,255,.1); line-height:1.45; vertical-align:top; }
+  .wk td:first-child{ color:var(--accent-hi); font-weight:700; white-space:nowrap; }
+
+  /* evidence pills */
+  .ev{ display:inline-block; font-size:10px; font-weight:800; letter-spacing:.1em; padding:2px 7px; border-radius:999px;
+    border:1px solid var(--line); color:var(--ink-quiet); vertical-align:middle; }
+  .ev.a{ background:rgba(74,157,232,.26); color:#cfe6ff; border-color:rgba(122,175,255,.5); }
+  .ev.b{ background:rgba(74,157,232,.14); color:#b7d8ff; }
+  .ev.c{ background:rgba(245,215,110,.14); color:#f0dc9a; border-color:rgba(245,215,110,.35); }
+  .ev.d{ background:rgba(255,255,255,.06); color:var(--ink-quiet); }
+  .key{ font-size:12px; color:var(--ink-quiet); line-height:1.7; }
+  .key b{ color:var(--ink-dim); }
+
+  /* ---------- WORK tab ---------- */
+  #work{ display:none; }
+  #drill{ display:none; }
+  .tool{ background:var(--panel); border:1px solid var(--line); border-left:4px solid var(--accent); border-radius:14px; margin-bottom:13px; overflow:hidden; }
+  .tool.teal{ border-left-color:var(--teal); background:rgba(63,208,192,.07); }
+  .tool.gold{ border-left-color:var(--gold); background:rgba(245,215,110,.07); }
+  .tool-head{ display:flex; align-items:center; gap:10px; padding:14px 16px; cursor:pointer; }
+  .tool-head .tn{ flex:0 0 24px; height:24px; border-radius:50%; background:rgba(74,157,232,.22); border:1px solid var(--line);
+    display:flex; align-items:center; justify-content:center; font-size:11.5px; font-weight:800; color:var(--accent-hi); }
+  .tool-head .tt{ flex:1; font-size:16px; font-weight:700; line-height:1.3; }
+  .tool-head .cnt{ font-size:10.5px; font-weight:800; letter-spacing:.1em; color:var(--ink-quiet); }
+  .tool-head .chev{ color:var(--ink-quiet); font-size:15px; transition:transform .25s; }
+  .tool.open .tool-head .chev{ transform:rotate(90deg); }
+  .tool-body{ display:none; padding:0 16px 16px; }
+  .tool.open .tool-body{ display:block; }
+  .why{ font-size:13px; line-height:1.55; color:var(--ink-dim); border-top:1px solid var(--line); padding-top:11px; margin-bottom:12px; }
+  .why b{ color:var(--gold); }
+  .fl{ margin-bottom:11px; }
+  .fl label{ display:block; font-size:11px; letter-spacing:.14em; text-transform:uppercase; font-weight:800; color:var(--accent-hi); margin-bottom:5px; }
+  .fl .hintline{ font-size:12px; color:var(--ink-quiet); line-height:1.45; margin-bottom:6px; }
+  textarea, input[type=text], input[type=number], select{ width:100%; background:rgba(5,22,52,.55); border:1px solid var(--line); border-radius:10px;
+    color:var(--ink); font-size:14.5px; line-height:1.5; padding:10px 12px; font-family:inherit; resize:vertical; }
+  textarea:focus, input:focus, select:focus{ outline:2px solid var(--accent); outline-offset:0; border-color:transparent; }
+  textarea::placeholder, input::placeholder{ color:rgba(234,244,255,.3); }
+  input[type=number]{ -moz-appearance:textfield; }
+  input[type=number]::-webkit-outer-spin-button, input[type=number]::-webkit-inner-spin-button{ -webkit-appearance:none; margin:0; }
+  select{ appearance:none; -webkit-appearance:none; background-image:linear-gradient(45deg,transparent 50%,var(--accent-hi) 50%),linear-gradient(135deg,var(--accent-hi) 50%,transparent 50%);
+    background-position:calc(100% - 17px) 18px, calc(100% - 12px) 18px; background-size:5px 5px,5px 5px; background-repeat:no-repeat; padding-right:34px; }
+  select option{ background:#0b2547; color:#eaf4ff; }
+  .twocol{ display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+  .colhd{ font-size:10.5px; letter-spacing:.12em; text-transform:uppercase; font-weight:800; margin-bottom:5px; }
+  .colhd.l{ color:var(--gold); } .colhd.r{ color:var(--accent-hi); }
+  .toolbar{ display:flex; gap:9px; margin-top:13px; flex-wrap:wrap; }
+  .sbtn{ border:0; border-radius:999px; padding:11px 20px; font-size:13px; font-weight:800; letter-spacing:.08em; text-transform:uppercase;
+    cursor:pointer; background:rgba(255,255,255,.94); color:#0b2547; }
+  .sbtn.ghost{ background:rgba(9,36,80,.6); color:#fff; border:1px solid var(--line); }
+  .sbtn:disabled{ opacity:.35; cursor:default; }
+  .analysis{ display:none; margin-top:13px; background:rgba(245,215,110,.09); border-left:4px solid var(--gold); border-radius:12px; padding:13px 15px; }
+  .analysis.on{ display:block; }
+  .analysis .ah{ font-size:10.5px; letter-spacing:.16em; text-transform:uppercase; font-weight:800; color:var(--gold); margin-bottom:8px; }
+  .analysis .aq{ font-size:14px; line-height:1.55; margin:8px 0; padding-left:14px; position:relative; }
+  .analysis .aq:before{ content:'\2192'; position:absolute; left:0; color:var(--gold); font-weight:700; }
+  .analysis .aq b{ color:var(--gold); }
+  .flag{ font-size:13.5px; line-height:1.55; margin:8px 0; padding:9px 11px; border-radius:9px; background:rgba(255,138,138,.12); border-left:3px solid var(--red); }
+  .flag b{ color:#ffc0c0; }
+  .flag.ok{ background:rgba(63,208,192,.11); border-left-color:var(--teal); }
+  .flag.ok b{ color:#8ff0e4; }
+  .hist{ margin-top:14px; border-top:1px solid var(--line); padding-top:11px; }
+  .hist-k{ font-size:10.5px; letter-spacing:.16em; text-transform:uppercase; font-weight:800; color:var(--ink-quiet); margin-bottom:8px; }
+  .entry{ background:rgba(5,22,52,.4); border:1px solid var(--line); border-radius:10px; padding:10px 12px; margin-bottom:8px; }
+  .entry .edate{ font-size:10.5px; letter-spacing:.12em; text-transform:uppercase; font-weight:800; color:var(--accent-hi); margin-bottom:5px;
+    display:flex; justify-content:space-between; align-items:center; gap:8px; }
+  .entry .edate .del{ color:var(--ink-quiet); cursor:pointer; font-size:15px; line-height:1; padding:0 4px; }
+  .entry .erow{ font-size:13px; line-height:1.5; color:var(--ink-dim); margin:4px 0; }
+  .entry .erow .el{ font-size:10px; letter-spacing:.1em; text-transform:uppercase; font-weight:800; color:var(--ink-quiet); display:inline-block; min-width:118px; }
+  .empty{ font-size:12.5px; color:var(--ink-quiet); font-style:italic; }
+
+  /* phase / gates */
+  .phase{ background:rgba(63,208,192,.09); border-left:4px solid var(--teal); border-radius:12px; padding:13px 15px; margin-bottom:13px; }
+  .phase .ph-k{ font-size:10.5px; letter-spacing:.16em; text-transform:uppercase; font-weight:800; color:#8ff0e4; margin-bottom:6px; }
+  .phase .ph-t{ font-size:18px; font-weight:700; margin-bottom:3px; }
+  .phase .ph-s{ font-size:13px; color:var(--ink-dim); line-height:1.5; }
+  .gate{ display:flex; align-items:flex-start; gap:10px; font-size:13.5px; line-height:1.5; margin:8px 0; }
+  .gate .gm{ flex:0 0 19px; height:19px; border-radius:50%; display:flex; align-items:center; justify-content:center;
+    font-size:11px; font-weight:800; margin-top:1px; background:rgba(255,255,255,.08); color:var(--ink-quiet); border:1px solid var(--line); }
+  .gate.met .gm{ background:rgba(63,208,192,.22); color:#8ff0e4; border-color:rgba(63,208,192,.5); }
+  .gate .gt b{ color:var(--accent-hi); }
+  .gate.met .gt b{ color:#8ff0e4; }
+  .gate .gv{ color:var(--ink-quiet); font-size:12.5px; }
+
+  /* charts */
+  .chartbox{ background:rgba(5,22,52,.35); border:1px solid var(--line); border-radius:12px; padding:12px 12px 8px; margin-bottom:11px; }
+  .ch-t{ font-size:13.5px; font-weight:700; margin-bottom:1px; }
+  .ch-s{ font-size:11.5px; color:var(--ink-quiet); margin-bottom:8px; line-height:1.4; }
+  .legend{ display:flex; gap:14px; flex-wrap:wrap; margin-bottom:6px; }
+  .lg{ display:flex; align-items:center; gap:6px; font-size:11.5px; color:var(--ink-dim); font-weight:700; }
+  .lg i{ width:13px; height:3px; border-radius:2px; display:inline-block; }
+  .ch-wrap{ position:relative; }
+  .ch-wrap svg{ display:block; width:100%; height:auto; touch-action:pan-y; }
+  .tip{ position:absolute; pointer-events:none; opacity:0; transition:opacity .12s; background:rgba(5,22,52,.95);
+    border:1px solid var(--line); border-radius:9px; padding:7px 10px; font-size:12px; line-height:1.5; color:var(--ink);
+    white-space:nowrap; transform:translate(-50%,-115%); z-index:5; }
+  .tip.on{ opacity:1; }
+  .tip .td{ font-size:10px; letter-spacing:.1em; text-transform:uppercase; color:var(--ink-quiet); font-weight:800; margin-bottom:3px; }
+  .tip .tr{ display:flex; align-items:center; gap:6px; }
+  .tip .tr i{ width:9px; height:3px; border-radius:2px; }
+
+  /* drill */
+  .progress{ display:flex; gap:5px; justify-content:center; margin:14px 0 8px; }
+  .dot{ height:3px; flex:1; max-width:40px; background:rgba(255,255,255,.15); border-radius:2px; transition:background .3s; }
+  .dot.on{ background:var(--accent); } .dot.done{ background:var(--accent-hi); }
+  .stage{ display:flex; flex-direction:column; align-items:center; text-align:center; padding:22px 4px 8px; }
+  .prompt{ font-size:clamp(19px,5vw,26px); font-weight:300; line-height:1.4; max-width:600px; }
+  .prompt b{ font-weight:700; color:var(--accent-hi); }
+  .hint{ font-size:12px; letter-spacing:.14em; text-transform:uppercase; color:var(--ink-quiet); margin-top:18px; font-weight:700; }
+  .reveal-wrap{ margin-top:0; width:100%; max-width:600px; opacity:0; transform:translateY(6px); max-height:0; overflow:hidden;
+    transition:opacity .35s ease, transform .35s ease, max-height .4s ease, margin-top .35s ease; pointer-events:none; }
+  .reveal-wrap.on{ opacity:1; transform:translateY(0); pointer-events:auto; max-height:60vh; overflow:auto; margin-top:18px; }
+  .reveal{ background:rgba(74,157,232,.14); border-left:4px solid var(--accent); border-radius:12px; padding:15px 17px; text-align:left; }
+  .reveal .line{ font-size:15.5px; line-height:1.55; margin-bottom:6px; } .reveal .line:last-child{ margin-bottom:0; }
+  .reveal .line b{ color:var(--accent-hi); }
+  .bar{ display:flex; gap:12px; justify-content:center; margin-top:18px; }
+  .btn{ border:0; border-radius:999px; padding:13px 26px; font-size:14px; font-weight:800; letter-spacing:.08em; text-transform:uppercase;
+    cursor:pointer; background:rgba(255,255,255,.94); color:#0b2547; min-width:130px; box-shadow:0 4px 18px rgba(6,30,70,.35); }
+  .btn.ghost{ background:rgba(9,36,80,.55); color:#fff; }
+  .btn:disabled{ opacity:.35; cursor:default; }
+  .btn:focus-visible, .toggle button:focus-visible, .sbtn:focus-visible{ outline:2px solid var(--gold); outline-offset:2px; }
+  .foot{ text-align:center; font-size:11px; letter-spacing:.16em; text-transform:uppercase; color:var(--ink-quiet); margin-top:16px; font-weight:700; }
+  .done-view{ display:none; text-align:center; padding:30px 0; }
+  .done-view.on{ display:block; }
+  .done-view .big{ font-size:32px; font-weight:200; letter-spacing:.05em; }
+  .done-view .streak{ margin-top:20px; font-size:13px; letter-spacing:.16em; text-transform:uppercase; color:var(--accent-hi); font-weight:800; }
+  @media (max-width:520px){ .twocol{ grid-template-columns:1fr 1fr; } }
+  @media (prefers-reduced-motion: reduce){ *{ transition:none!important; } }
+</style>
+<style>
+  #weeks, #log, #space, #drill{ display:none; }
+  .toggle button{ padding:8px 8px; letter-spacing:.04em; font-size:11px; }
+  .topbar{ flex-wrap:wrap; }
+  .wk-hd{ display:flex; justify-content:space-between; align-items:baseline; gap:10px; }
+  .wk-n{ font-size:11px; letter-spacing:.16em; text-transform:uppercase; font-weight:800; color:var(--violet); }
+  .wk-d{ font-size:12px; color:var(--ink-quiet); }
+  .tick{ display:flex; gap:10px; align-items:flex-start; font-size:14.5px; line-height:1.5; margin:10px 0; cursor:pointer; }
+  .tick .tb{ flex:0 0 24px; height:24px; border-radius:7px; border:1px solid var(--line); background:rgba(5,22,52,.5);
+    display:flex; align-items:center; justify-content:center; font-size:13px; font-weight:800; color:transparent; margin-top:1px; }
+  .tick.done .tb{ background:rgba(63,208,192,.25); color:#8ff0e4; border-color:rgba(63,208,192,.5); }
+  .tick .tx b{ color:var(--accent-hi); }
+  .tick .tc{ display:block; font-size:11.5px; color:var(--ink-quiet); margin-top:2px; }
+  .wcard.locked{ opacity:.55; }
+  .wcard .p-name{ font-size:17px; }
+  .lockline{ font-size:12.5px; color:var(--ink-quiet); margin-top:4px; }
+  .glass{ display:flex; flex-direction:column; align-items:center; margin:8px 0 4px; }
+  .glass svg{ width:220px; height:auto; }
+  .ph-name{ font-size:22px; font-weight:300; text-align:center; margin-top:6px; }
+  .ph-cue{ font-size:15px; line-height:1.55; color:var(--ink-dim); text-align:center; max-width:460px; margin:6px auto 0; min-height:70px; }
+  .ph-time{ font-size:13px; color:var(--ink-quiet); text-align:center; margin-top:6px; letter-spacing:.08em; }
+  .bigbtn{ display:block; margin:14px auto 0; padding:13px 28px; border-radius:999px; border:none; background:var(--accent); color:#06264f; font-weight:800; letter-spacing:.08em; text-transform:uppercase; font-size:13px; cursor:pointer; font-family:inherit; }
+  textarea.logbox{ width:100%; min-height:90px; border-radius:12px; border:1px solid var(--line); background:rgba(5,22,52,.5); color:var(--ink); padding:10px 12px; font:inherit; font-size:15px; line-height:1.5; }
+  .dopt{ display:block; width:100%; text-align:left; margin:7px 0; padding:11px 13px; border-radius:11px; border:1px solid var(--line); background:rgba(9,36,80,.5); color:var(--ink); font:inherit; font-size:14.5px; cursor:pointer; }
+  .dopt.right{ background:rgba(63,208,192,.22); border-color:rgba(63,208,192,.6); }
+  .dopt.wrong{ background:rgba(255,138,138,.18); border-color:rgba(255,138,138,.55); }
+  .dprompt{ font-size:17px; line-height:1.55; margin:6px 0 10px; }
+  .dexp{ font-size:14px; line-height:1.55; color:var(--ink-dim); margin-top:8px; display:none; }
+  .dexp.on{ display:block; }
+  .score{ font-size:12px; letter-spacing:.14em; text-transform:uppercase; font-weight:800; color:var(--ink-quiet); }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="topbar">
+    <a href="./protocols.html" class="back">&larr; Protocols</a>
+    <div class="toggle">
+      <button id="tab-week" class="on" onclick="setMode('week')">This week</button>
+      <button id="tab-weeks" onclick="setMode('weeks')">All weeks</button>
+      <button id="tab-log" onclick="setMode('log')">Log</button>
+      <button id="tab-space" onclick="setMode('space')">Breathe</button>
+      <button id="tab-drill" onclick="setMode('drill')">Drill</button>
+    </div>
+  </div>
+
+  <!-- ===================== THIS WEEK ===================== -->
+  <div id="week">
+    <h1>Off Autopilot</h1>
+    <div class="sub">A self-guided version of MBCT (mindfulness-based cognitive therapy), eight weeks, Dec 3 to Jan 30. The course was built to keep depression from coming back. The skill under all of it: notice where your mind has gone, before it takes you somewhere you did not choose.</div>
+
+    <div class="photo" id="photo" onclick="pickPhoto()">
+      <div class="ph-hint">Tap to add an image</div>
+      <div class="ph-edit">Change</div>
+    </div>
+    <input type="file" id="photo-input" accept="image/*" style="display:none">
+
+    <div class="card violet" id="thisweek"></div>
+
+    <div class="card">
+      <div class="p-head"><div class="p-name">Today&rsquo;s practice</div></div>
+      <div class="p-ess">Tick what you did. Fit it in where you can; some is far better than none.</div>
+      <div id="ticks"></div>
+      <div class="saved note" id="wkcount"></div>
+    </div>
+
+    <div class="band" id="sunday"></div>
+  </div>
+
+  <!-- ===================== ALL WEEKS ===================== -->
+  <div id="weeks">
+    <h1>The eight weeks</h1>
+    <div class="sub">Each week opens on its Sunday. Week 1 runs ten days so the body scan gets time to settle.</div>
+    <div id="weeklist"></div>
+
+    <div class="section-k">What this rests on</div>
+    <div class="card">
+      <div class="p-head"><div class="p-name">MBCT prevents relapse</div><span class="ev a">A</span></div>
+      <div class="para">Kuyken et al., <i>JAMA Psychiatry</i> 2016, pooled patient data from 9 trials: people who took MBCT had a lower risk of depression returning over 60 weeks than those on usual care (hazard ratio 0.69). The benefit showed up mainly in people with three or more past episodes.</div>
+    </div>
+    <div class="card">
+      <div class="p-head"><div class="p-name">Doing it on your own</div><span class="ev b">B</span></div>
+      <div class="para">Self-guided and online versions have trial support, but less than the group course. Expect less than the course delivers, with the amount unknown. Shorter daily practice than the course&rsquo;s 30&ndash;45 minutes is a real trade-off, not a free one.</div>
+    </div>
+    <div class="band warn"><b>Two cautions.</b> If you are in an amber stretch on Early Warning, keep practices short and gentle; occasionally meditation brings up hard feelings. And let your psychiatrist know you are doing this. MBCT works alongside treatment, never instead of it.</div>
+    <div class="note">Practice scripts on this page and in the weekly Speechify files are written fresh in MBCT&rsquo;s style, not copied from the course materials. The course itself is Segal, Williams and Teasdale&rsquo;s; their self-help version is <i>The Mindful Way Workbook</i>.</div>
+  </div>
+
+  <!-- ===================== LOG ===================== -->
+  <div id="log">
+    <h1>Log</h1>
+    <div class="sub">A line or two about what came up: where the mind went, what you noticed in your body, a moment you caught yourself on autopilot. Bring it to Sunday.</div>
+    <div class="card">
+      <textarea class="logbox" id="logtext" placeholder="What came up today?"></textarea>
+      <div class="toolbar"><button class="sbtn" onclick="saveLog()">Save</button></div>
+      <div class="saved" id="logmsg"></div>
+    </div>
+    <div class="hist"><div class="hist-k">This week&rsquo;s entries</div><div id="loglist"></div></div>
+    <div class="hist"><div class="hist-k">Earlier</div><div id="logold"></div></div>
+  </div>
+
+  <!-- ===================== BREATHING SPACE ===================== -->
+  <div id="space">
+    <h1>Three-minute breathing space</h1>
+    <div class="sub">Shaped like an hourglass: wide, then narrow, then wide again. Use it at a set time each day, and whenever things get hard.</div>
+    <div class="band vio" id="spacelock"></div>
+    <div class="card">
+      <div class="glass" id="glass"></div>
+      <div class="ph-name" id="phname">Ready when you are</div>
+      <div class="ph-cue" id="phcue">Three minutes, three steps. Sit up a little, close your eyes if you like, and press start.</div>
+      <div class="ph-time" id="phtime"></div>
+      <button class="bigbtn" id="spacebtn" onclick="toggleSpace()">Start</button>
+      <div class="toolbar" style="justify-content:center"><button class="sbtn ghost" id="soundbtn" onclick="toggleSound()">Chime: on</button></div>
+    </div>
+    <div class="card">
+      <div class="p-head"><div class="p-name">The three steps</div></div>
+      <div class="move"><b>Wide: what is here?</b> Thoughts, feelings, body sensations. Name them; don&rsquo;t change them.</div>
+      <div class="move"><b>Narrow: the breath.</b> Gather your attention onto the breath, low in the belly.</div>
+      <div class="move"><b>Wide again: the whole body.</b> Posture, face, the space you are in. Then carry that wider attention into what comes next.</div>
+      <div class="note">When you use it in a hard moment, after the third step ask: what is the most useful thing to do next? From week 6 the page adds the question &ldquo;Am I treating a thought as a fact?&rdquo;</div>
+    </div>
+  </div>
+
+  <!-- ===================== DRILL ===================== -->
+  <div id="drill">
+    <h1>Drill</h1>
+    <div class="sub">A situation, then you name what fits. Up to ten per round. Questions use only the weeks you have reached, plus everything earlier.</div>
+    <div class="card" id="drillcard"></div>
+    <div class="note" id="drillbest"></div>
+  </div>
+
+  <div class="foot">Forge OS &middot; Off Autopilot &middot; MBCT</div>
+</div>
+
+<script>
+/* ---------------- dates ---------------- */
+function pad(n){ return (n<10?'0':'')+n; }
+function ymd(d){ return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate()); }
+function todayKey(){ return ymd(new Date()); }
+function addDays(key,n){ var p=key.split('-'); var d=new Date(+p[0],+p[1]-1,+p[2]); d.setDate(d.getDate()+n); return ymd(d); }
+function daysBetween(a,b){ var pa=a.split('-'), pb=b.split('-'); return Math.round((new Date(+pb[0],+pb[1]-1,+pb[2]) - new Date(+pa[0],+pa[1]-1,+pa[2]))/86400000); }
+function fdate(key){ var p=key.split('-'); try{ return new Date(+p[0],+p[1]-1,+p[2]).toLocaleDateString('en-CA',{month:'short',day:'numeric'}); }catch(e){ return key; } }
+function esc(t){ return String(t==null?'':t).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+
+/* ---------------- schedule ---------------- */
+var START='2026-12-03', W2='2026-12-13', END='2027-01-30';
+function weekStart(n){ return n===1 ? START : addDays(W2, 7*(n-2)); }
+function weekEnd(n){ return n===8 ? END : addDays(weekStart(n+1), -1); }
+function weekFor(key){
+  if(key<W2) return 1;
+  var n=2+Math.floor(daysBetween(W2,key)/7);
+  return n>8 ? 8 : n;
+}
+function courseDone(key){ return key>END; }
+
+/* ---------------- content ---------------- */
+var WEEKS=[
+ {n:1, t:'Off autopilot', core:'Most of the day runs on autopilot, and low moods slide in while you are not looking. This week you practise noticing: what is here right now, and when your mind has wandered off.',
+  why:'You cannot step out of a pattern you have not noticed you are in.',
+  p:[['scan','Body scan','The Week 1 Speechify track, about 10 minutes.'],
+     ['routine','One routine thing, done with full attention','Teeth, first coffee, the walk from the car. When the mind wanders, notice and come back.'],
+     ['meal','A few bites eaten slowly','Once this week is enough: taste, texture, smell.']]},
+ {n:2, t:'Living in your head', core:'Notice how much of the day is commentary on events rather than the events themselves. Each day, catch one pleasant moment and look at it closely: what happened, what you felt in your body, what you thought.',
+  why:'Depression feeds on the running commentary; this week you learn to tell the commentary from the moment.',
+  p:[['scan','Body scan','Keep going with the track. Notice what gets in the way of doing it, without judging.'],
+     ['pleasant','One pleasant moment, noticed','What happened, body sensations, thoughts, feelings. A line in the Log.'],
+     ['routine','A new routine activity, done with attention','Pick a different one from last week.']]},
+ {n:3, t:'Gathering the scattered mind', core:'The breath is an anchor you always have with you. This week you sit with it, and you start the three-minute breathing space at a set time each day.',
+  why:'A scattered mind is easier for a low mood to pull along. The breath gathers it.',
+  p:[['sit','Sitting with the breath','About 10 minutes, the Week 3 track.'],
+     ['space','Breathing space at your set time','Three minutes, the Breathe tab. We set the time on Sunday Dec 20.'],
+     ['unpleasant','One unpleasant moment, noticed','What happened, body sensations, thoughts, feelings. A line in the Log.']]},
+ {n:4, t:'Aversion', core:'Pushing hard against bad feelings tends to make them stick. This week you notice the pushing: the tightening, the wanting it gone, the urge to get away.',
+  why:'Your signs (irritation, friends feeling like a bother, pulling away) are aversion in action. Seeing it is the first step to not being run by it.',
+  p:[['sit','Sitting practice','Breath, body, sounds, then thoughts. The Week 4 track.'],
+     ['space','Breathing space at your set time',''],
+     ['spaceHard','Breathing space when something unpleasant hits','Use it the moment you notice the push. That is what it is for.']]},
+ {n:5, t:'Letting it be', core:'Let a difficult feeling be there without fixing it or obeying it. Bring a small difficulty to mind, find where it lives in your body, and let it be there while you breathe with it.',
+  why:'Allowing is not giving in. It removes the fight that keeps the feeling going.',
+  p:[['sit','Sitting with a difficulty','The Week 5 track. Start with something small.'],
+     ['space','Breathing space at your set time',''],
+     ['spaceHard','Breathing space when it gets hard','Then notice: can I let this be here for now?']]},
+ {n:6, t:'Thoughts are not facts', core:'"Everything is too hard." "Nobody gets how much I am carrying." These are thoughts, events in the mind, not reports on reality, even when they feel true.',
+  why:'Low mood makes its own thoughts feel like facts. Seeing them as thoughts takes away their pull.',
+  p:[['sit','Sitting with thoughts','Watching thoughts come and go. The Week 6 track.'],
+     ['space','Breathing space, then one question','Am I treating a thought as a fact?'],
+     ['catch','Catch one thought from your signs list','Write it in the Log as a thought: &ldquo;I had the thought that&hellip;&rdquo;']]},
+ {n:7, t:'Taking care of yourself', core:'Some things in your day fill you up and some drain you. This week you sort them, add one more of the first kind, and connect it to your Early Warning plan.',
+  why:'When mood drops, the filling things are the first to go. Planning them in advance is how you keep them.',
+  p:[['sit','Sitting practice of your choice','Any track from weeks 1 to 6.'],
+     ['space','Breathing space, then a choice','After it, ask: what would take care of me right now?'],
+     ['nourish','One filling thing, done on purpose','Something that gives you mastery or pleasure. Note it in the Log.']]},
+ {n:8, t:'Keeping it going', core:'What will you keep doing after Jan 30? Pick the practice you will actually do, write down why it matters to you, and plan for the week it lapses.',
+  why:'The skill lasts only if some practice lasts. A small practice you keep beats a big one you drop.',
+  p:[['sit','The practice you choose to keep',''],
+     ['space','Breathing space at your set time',''],
+     ['plan','Write your keep-going plan','Which practice, when, why it matters, and what you do when it lapses. In the Log.']]}
+];
+
+var DRILL=[
+ {w:1, q:'You get to school and realise you cannot remember any of the drive.', a:'Autopilot, noticed', o:['Autopilot, noticed','Aversion','Thoughts are not facts','Letting it be'], e:'That moment of realising is the practice. Notice it, come back to now, no scolding.'},
+ {w:1, q:'Halfway through the body scan you are planning tomorrow&rsquo;s lesson.', a:'Notice &ldquo;thinking&rdquo; and come back', o:['Notice &ldquo;thinking&rdquo; and come back','Stop; you are doing it wrong','Push the thoughts away','Start the track again'], e:'Wandering is not failure. Each return is one rep.'},
+ {w:1, q:'You feel nothing at all in your left foot during the scan.', a:'Notice that; it counts', o:['Notice that; it counts','Wiggle the toes until you feel something','Skip to the next part','You are not concentrating hard enough'], e:'&ldquo;Nothing&rdquo; is something to notice. There is no right sensation.'},
+ {w:2, q:'Kayla scores in a ringette game and you feel a lift in your chest.', a:'A pleasant moment: look at it closely', o:['A pleasant moment: look at it closely','Move on quickly','Aversion','Thoughts are not facts'], e:'What happened, what your body felt, what you thought. That is the week 2 practice.'},
+ {w:2, q:'Driving home, you replay a student&rsquo;s comment and draft replies in your head.', a:'Living in your head: commentary, not the moment', o:['Living in your head: commentary, not the moment','A pleasant moment','Letting it be','Taking care of yourself'], e:'Notice you are in the commentary, then come back to the road, your hands, the car.'},
+ {w:3, q:'You notice your mind jumping between six unfinished jobs.', a:'Gather it with the breath', o:['Gather it with the breath','Make a list right now','Push through until it stops','Thoughts are not facts'], e:'A scattered mind is the cue for the breath as an anchor.'},
+ {w:3, q:'It&rsquo;s your set time for the breathing space and you feel fine.', a:'Do it anyway', o:['Do it anyway','Skip it; save it for bad days','Do it twice tomorrow','Only do the breathing part'], e:'Regular practice when things are fine is what makes it available when they are not.'},
+ {w:3, q:'Something annoying happens at work and you notice your shoulders lifting and your jaw tightening.', a:'An unpleasant moment: note it in the body', o:['An unpleasant moment: note it in the body','Ignore it and keep going','A pleasant moment','Letting it be'], e:'Week 3 logs unpleasant moments the same way: event, body, thoughts, feelings.'},
+ {w:4, q:'A friend&rsquo;s text arrives and you feel an instant &ldquo;not now, leave me alone.&rdquo;', a:'Aversion: notice the pushing', o:['Aversion: notice the pushing','Thoughts are not facts','A pleasant moment','Autopilot'], e:'That push away is aversion, and it is one of your early signs. Noticing it is the move.'},
+ {w:4, q:'You are irritated and want the feeling gone right now.', a:'Breathing space when something unpleasant hits', o:['Breathing space when something unpleasant hits','Distract yourself until it passes','Argue it out','Go and be alone for the evening'], e:'The wanting-it-gone is aversion. Three minutes of breathing space instead of a reaction.'},
+ {w:4, q:'Someone cuts in front of you and you feel the urge to lean on the horn.', a:'Aversion: notice the urge, then breathe', o:['Aversion: notice the urge, then breathe','A pleasant moment','Taking care of yourself','Autopilot, noticed'], e:'Feel it in the body, let the urge pass without acting on it.'},
+ {w:5, q:'A heavy, flat feeling has sat in your chest all afternoon.', a:'Let it be: find it, breathe with it', o:['Let it be: find it, breathe with it','Fix it with a plan','Push through and ignore it','Decide what it means'], e:'Where is it, what is it like, can it be here for now? Allowing takes away the fight.'},
+ {w:5, q:'You catch yourself thinking, &ldquo;I shouldn&rsquo;t feel like this.&rdquo;', a:'Letting it be', o:['Letting it be','Aversion is fine here','Taking care of yourself','A pleasant moment'], e:'&ldquo;Shouldn&rsquo;t&rdquo; is the fight. Let the feeling be here without the verdict.'},
+ {w:6, q:'&ldquo;Everything is too hard right now.&rdquo;', a:'Thoughts are not facts', o:['Thoughts are not facts','Letting it be','A pleasant moment','Autopilot'], e:'It is a thought, and one of your early signs. Say: &ldquo;I am having the thought that everything is too hard.&rdquo;'},
+ {w:6, q:'&ldquo;They only call when they want something.&rdquo;', a:'Thoughts are not facts', o:['Thoughts are not facts','Aversion','Taking care of yourself','Letting it be'], e:'Low mood writes this kind of thought. Treat it as an event in the mind, then check it against what you know.'},
+ {w:6, q:'You are certain the meeting will go badly.', a:'Breathing space, then: am I treating a thought as a fact?', o:['Breathing space, then: am I treating a thought as a fact?','Prepare for the worst','Cancel it','A pleasant moment'], e:'Certainty about the future is a thought. Notice it and see it as one.'},
+ {w:7, q:'It&rsquo;s Saturday and you have spent the whole morning marking.', a:'Taking care of yourself: plan one filling thing', o:['Taking care of yourself: plan one filling thing','Finish everything first','Letting it be','Aversion'], e:'Week 7: sort filling from draining, and put one filling thing in on purpose.'},
+ {w:7, q:'Early Warning has just turned amber.', a:'Breathing space, then: what would take care of me now?', o:['Breathing space, then: what would take care of me now?','Wait and see','Work harder to catch up','Ignore it until the weekend'], e:'This is where the course and your plan meet. Then follow the amber list.'},
+ {w:7, q:'The first day of winter break, and you suddenly feel flat.', a:'Breathing space, then your Early Warning check', o:['Breathing space, then your Early Warning check','Start a big project to stay busy','Push through it','Letting it be is enough'], e:'This is the moment your pattern shows itself. Notice, then do the check.'},
+ {w:8, q:'You have missed your practice for a week.', a:'Start again with one breathing space today', o:['Start again with one breathing space today','Wait until you can do it properly','Start the course over','Give up; it didn&rsquo;t take'], e:'Lapses are expected. Your keep-going plan says what to do: start small, today.'}
+];
+
+/* ---------------- store ---------------- */
+var SKEY='forge-off-autopilot';
+function blank(){ return {ticks:{}, log:[], drillBest:0, sound:true}; }
+function load(){ try{ var v=JSON.parse(localStorage.getItem(SKEY)||'null'); if(!v||typeof v!=='object'||Array.isArray(v)) return blank();
+  var b=blank(); for(var k in b) if(k in v) b[k]=v[k]; if(!Array.isArray(b.log)) b.log=[]; if(!b.ticks||typeof b.ticks!=='object') b.ticks={}; return b; }catch(e){ return blank(); } }
+function save(s){ try{ localStorage.setItem(SKEY, JSON.stringify(s)); return true; }catch(e){ alert('Could not save on this device. Nothing was stored.'); return false; } }
+
+/* ---------------- mode ---------------- */
+var MODES=['week','weeks','log','space','drill'];
+function setMode(m){
+  for(var i=0;i<MODES.length;i++){
+    document.getElementById(MODES[i]).style.display = (MODES[i]===m) ? 'block' : 'none';
+    document.getElementById('tab-'+MODES[i]).className = (MODES[i]===m) ? 'on' : '';
+  }
+  if(m==='week') renderWeek(); if(m==='weeks') renderWeeks(); if(m==='log') renderLog();
+  if(m==='space') renderSpace(); if(m==='drill') startRound();
+  window.scrollTo(0,0);
+}
+
+/* ---------------- photo ---------------- */
+var PKEY='forge-img-off-autopilot';
+function loadPhoto(){ var v=''; try{ v=localStorage.getItem(PKEY)||''; }catch(e){}
+  var el=document.getElementById('photo'); if(v){ el.style.backgroundImage='url('+v+')'; el.className='photo set'; } else { el.style.backgroundImage=''; el.className='photo'; } }
+function pickPhoto(){ document.getElementById('photo-input').click(); }
+document.getElementById('photo-input').addEventListener('change', function(e){ var f=e.target.files&&e.target.files[0]; if(!f) return;
+  var r=new FileReader(); r.onload=function(){ try{ localStorage.setItem(PKEY, r.result); }catch(err){ alert('Image too large to store on this device.'); } loadPhoto(); }; r.readAsDataURL(f); });
+var lpTimer=null;
+document.getElementById('photo').addEventListener('touchstart', function(){ lpTimer=setTimeout(function(){ if(confirm('Remove this image?')){ try{ localStorage.removeItem(PKEY); }catch(e){} loadPhoto(); } }, 650); });
+document.getElementById('photo').addEventListener('touchend', function(){ if(lpTimer) clearTimeout(lpTimer); });
+
+/* ---------------- this week ---------------- */
+function scriptName(n){ return 'Off Autopilot - MBCT Week '+n; }
+function renderWeek(){
+  var t=todayKey(), n=weekFor(t), W=WEEKS[n-1], s=load();
+  var h='<div class="wk-hd"><span class="wk-n">Week '+n+' of 8</span><span class="wk-d">'+fdate(weekStart(n))+' &ndash; '+fdate(weekEnd(n))+'</span></div>'+
+        '<div class="p-name" style="font-size:22px;margin:6px 0">'+W.t+'</div><div class="para">'+W.core+'</div>'+
+        '<div class="note">Why it matters: '+W.why+'</div><div class="note">Speechify track: &ldquo;'+scriptName(n)+'&rdquo;</div>';
+  if(courseDone(t)) h='<div class="wk-n">Course complete</div><div class="para">The eight weeks ended on '+fdate(END)+'. Keep the practice in your week 8 plan, and keep using the breathing space.</div>'+h;
+  document.getElementById('thisweek').innerHTML=h;
+  var d=s.ticks[t]||{}, th='';
+  for(var i=0;i<W.p.length;i++){ var p=W.p[i];
+    th+='<div class="tick'+(d[p[0]]?' done':'')+'" onclick="tick(\''+p[0]+'\')"><div class="tb">✓</div><div class="tx"><b>'+p[1]+'</b>'+(p[2]?'<span class="tc">'+p[2]+'</span>':'')+'</div></div>'; }
+  document.getElementById('ticks').innerHTML=th;
+  var days=0, from=weekStart(n), span=daysBetween(from,t)+1;
+  for(var k=0;k<span;k++){ var dd=s.ticks[addDays(from,k)]; if(dd){ for(var x in dd) if(dd[x]){ days++; break; } } }
+  document.getElementById('wkcount').textContent='Practised on '+days+' of '+span+' day'+(span===1?'':'s')+' so far this week.';
+  var nextSun=t; while(new Date(nextSun.replace(/-/g,'/')).getDay()!==0) nextSun=addDays(nextSun,1);
+  document.getElementById('sunday').innerHTML='<b>Sunday check-in, '+(nextSun===t?'today':fdate(nextSun))+'.</b> Bring your Log to Claude alongside your weekly Early Warning check: what you practised, what came up, what got in the way. The next week&rsquo;s track comes from that conversation.';
+}
+function tick(k){ var s=load(), t=todayKey(); var d=s.ticks[t]||{}; d[k]=!d[k]; s.ticks[t]=d; if(save(s)) renderWeek(); }
+
+/* ---------------- all weeks ---------------- */
+function renderWeeks(){
+  var t=todayKey(), cur=weekFor(t), h='';
+  for(var i=0;i<8;i++){ var W=WEEKS[i], open = W.n<=cur;
+    h+='<div class="card wcard'+(open?(W.n===cur?' violet':''):' locked')+'"><div class="wk-hd"><span class="wk-n">Week '+W.n+(W.n===cur&&!courseDone(t)?' &middot; now':'')+'</span><span class="wk-d">'+fdate(weekStart(W.n))+' &ndash; '+fdate(weekEnd(W.n))+'</span></div>'+
+       '<div class="p-name">'+W.t+'</div>';
+    if(open){ h+='<div class="para">'+W.core+'</div>'; for(var j=0;j<W.p.length;j++) h+='<div class="move"><b>'+W.p[j][1]+'</b>'+(W.p[j][2]?' &middot; '+W.p[j][2]:'')+'</div>'; }
+    else h+='<div class="lockline">Opens Sunday '+fdate(weekStart(W.n))+'.</div>';
+    h+='</div>'; }
+  document.getElementById('weeklist').innerHTML=h;
+}
+
+/* ---------------- log ---------------- */
+function saveLog(){ var el=document.getElementById('logtext'), v=el.value.trim(); if(!v){ document.getElementById('logmsg').textContent='Nothing to save yet.'; return; }
+  var s=load(); s.log.push({d:todayKey(), ts:Date.now(), w:weekFor(todayKey()), text:v});
+  if(save(s)){ el.value=''; document.getElementById('logmsg').textContent='Saved.'; renderLog(); } }
+function delLog(ts){ if(!confirm('Delete this entry?')) return; var s=load(); s.log=s.log.filter(function(e){ return e.ts!==ts; }); save(s); renderLog(); }
+function renderLog(){
+  var s=load(), n=weekFor(todayKey()), L=s.log.slice().sort(function(a,b){ return b.ts-a.ts; }), cur='', old='';
+  for(var i=0;i<L.length;i++){ var e=L[i];
+    var row='<div class="entry"><div class="edate"><span>'+fdate(e.d)+' &middot; week '+e.w+'</span><span class="del" onclick="delLog('+e.ts+')">&times;</span></div><div class="erow">'+esc(e.text)+'</div></div>';
+    if(e.w===n) cur+=row; else old+=row; }
+  document.getElementById('loglist').innerHTML=cur||'<div class="empty">Nothing yet this week.</div>';
+  document.getElementById('logold').innerHTML=old||'<div class="empty">Nothing earlier.</div>';
+}
+
+/* ---------------- breathing space ---------------- */
+var PHASES=[
+  ['Wide: what is here?','Notice what is here right now. Thoughts: what is going through your mind? Feelings: any mood or emotion? Body: any tightness, heaviness, restlessness? Name them. Don&rsquo;t change them.'],
+  ['Narrow: the breath','Gather your attention onto the breath. Low in the belly: rising on the in-breath, falling on the out-breath. When the mind wanders, come back.'],
+  ['Wide again: the whole body','Let your attention widen to the whole body. Posture, face, shoulders, hands. The room around you. Breathing as one whole body.']
+];
+var PH_SEC=60, spaceTimer=null, spaceT0=0, actx=null;
+function phaseAt(sec){ if(sec>=PH_SEC*3) return 3; return Math.floor(sec/PH_SEC); }
+function spaceOpen(){ return weekFor(todayKey())>=3; }
+function glassSVG(phase, frac){
+  /* hourglass: top bowl (wide), neck (narrow), bottom bowl (wide). Highlight the active part. */
+  var on='#b48cff', off='rgba(180,140,255,.22)';
+  var c0=phase===0?on:off, c1=phase===1?on:off, c2=phase===2?on:off;
+  return '<svg viewBox="0 0 220 230" aria-hidden="true">'+
+    '<path d="M20 10 H200 L120 105 H100 Z" fill="'+c0+'" opacity="'+(phase===0?0.9:1)+'"/>'+
+    '<rect x="100" y="105" width="20" height="20" rx="4" fill="'+c1+'"/>'+
+    '<path d="M100 125 H120 L200 220 H20 Z" fill="'+c2+'"/>'+
+    (phase>=0&&phase<3?'<rect x="20" y="226" width="'+(180*frac).toFixed(1)+'" height="4" rx="2" fill="#7fbfff"/>':'')+
+    '</svg>';
+}
+function renderSpace(){
+  var lk=document.getElementById('spacelock');
+  if(spaceOpen()){ lk.style.display='none'; }
+  else { lk.style.display='block'; lk.innerHTML='<b>This opens in week 3, Sunday '+fdate(weekStart(3))+'.</b> You can try it now if you are curious; the course just builds up to it.'; }
+  if(!spaceTimer) document.getElementById('glass').innerHTML=glassSVG(-1,0);
+  document.getElementById('soundbtn').textContent='Chime: '+(load().sound?'on':'off');
+}
+function chime(){ if(!load().sound) return; try{
+  if(!actx) actx=new (window.AudioContext||window.webkitAudioContext)();
+  var o=actx.createOscillator(), g=actx.createGain(); o.type='sine'; o.frequency.value=528;
+  g.gain.setValueAtTime(0.0001,actx.currentTime); g.gain.exponentialRampToValueAtTime(0.25,actx.currentTime+0.02); g.gain.exponentialRampToValueAtTime(0.0001,actx.currentTime+2.2);
+  o.connect(g); g.connect(actx.destination); o.start(); o.stop(actx.currentTime+2.3); }catch(e){} }
+function toggleSound(){ var s=load(); s.sound=!s.sound; save(s); renderSpace(); }
+var lastPhase=-1;
+function stepSpace(){
+  var sec=(Date.now()-spaceT0)/1000, ph=phaseAt(sec);
+  if(ph>=3){ stopSpace(true); return; }
+  if(ph!==lastPhase){ lastPhase=ph; chime(); document.getElementById('phname').textContent=PHASES[ph][0]; document.getElementById('phcue').innerHTML=PHASES[ph][1]; }
+  var left=Math.ceil(PH_SEC*3-sec); document.getElementById('phtime').textContent=Math.floor(left/60)+':'+pad(left%60)+' left';
+  document.getElementById('glass').innerHTML=glassSVG(ph,(sec-ph*PH_SEC)/PH_SEC);
+}
+function toggleSpace(){ if(spaceTimer) stopSpace(false); else startSpace(); }
+function startSpace(){ if(actx&&actx.state==='suspended'){ try{ actx.resume(); }catch(e){} }
+  spaceT0=Date.now(); lastPhase=-1; spaceTimer=setInterval(stepSpace,250); stepSpace(); document.getElementById('spacebtn').textContent='Stop'; }
+function stopSpace(finished){
+  clearInterval(spaceTimer); spaceTimer=null; document.getElementById('spacebtn').textContent='Start';
+  document.getElementById('glass').innerHTML=glassSVG(-1,0); document.getElementById('phtime').textContent='';
+  if(finished){ chime(); document.getElementById('phname').textContent='Done';
+    var extra = weekFor(todayKey())>=6 ? ' Then ask: am I treating a thought as a fact?' : '';
+    document.getElementById('phcue').innerHTML='Before you move on: what is the most useful thing to do next?'+extra;
+    var s=load(), t=todayKey(), d=s.ticks[t]||{}; if(weekFor(t)>=3){ d.space=true; s.ticks[t]=d; save(s); } }
+  else { document.getElementById('phname').textContent='Stopped'; document.getElementById('phcue').innerHTML='Start again whenever you like.'; }
+}
+
+/* ---------------- drill ---------------- */
+var round=[], ri=0, rscore=0, answered=false;
+function shuffle(a){ a=a.slice(); for(var i=a.length-1;i>0;i--){ var j=Math.floor(Math.random()*(i+1)); var x=a[i]; a[i]=a[j]; a[j]=x; } return a; }
+function poolFor(n){ return DRILL.filter(function(d){ return d.w<=n; }); }
+function startRound(){ var pool=poolFor(weekFor(todayKey())); round=shuffle(pool).slice(0,Math.min(10,pool.length)); ri=0; rscore=0; showQ(); }
+function showQ(){
+  var c=document.getElementById('drillcard');
+  if(ri>=round.length){ var s=load(); if(rscore>s.drillBest){ s.drillBest=rscore; save(s); }
+    c.innerHTML='<div class="score">Round done</div><div class="dprompt">'+rscore+' of '+round.length+'</div><div class="toolbar"><button class="sbtn" onclick="startRound()">New round</button></div>';
+    document.getElementById('drillbest').textContent='Best round: '+load().drillBest+'. More questions open as you reach each week.'; return; }
+  var d=round[ri]; answered=false;
+  var h='<div class="score">'+(ri+1)+' of '+round.length+' &middot; '+rscore+' right</div><div class="dprompt">'+d.q+'</div>';
+  var opts=shuffle(d.o); for(var i=0;i<opts.length;i++) h+='<button class="dopt" data-o="'+i+'" onclick="answer(this)">'+opts[i]+'</button>';
+  h+='<div class="dexp" id="dexp"></div>';
+  c.innerHTML=h; c._opts=opts;
+  document.getElementById('drillbest').textContent='Best round: '+load().drillBest+'.';
+}
+function answer(btn){ if(answered) return; answered=true;
+  var d=round[ri], c=document.getElementById('drillcard'), opts=c._opts, pick=opts[+btn.getAttribute('data-o')];
+  var right = pick===d.a; if(right) rscore++;
+  var bs=c.querySelectorAll('.dopt'); for(var i=0;i<bs.length;i++){ if(opts[i]===d.a) bs[i].className='dopt right'; else if(bs[i]===btn) bs[i].className='dopt wrong'; }
+  var ex=document.getElementById('dexp'); ex.innerHTML=(right?'<b>Right.</b> ':'<b>Not quite.</b> ')+d.e+'<div class="toolbar"><button class="sbtn" onclick="ri++;showQ()">Next</button></div>'; ex.className='dexp on';
+}
+
+/* ---------------- init ---------------- */
+loadPhoto(); renderWeek();
+</script>
+</body>
+</html>
