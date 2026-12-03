@@ -1,0 +1,873 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Early Warning</title>
+<style>
+  :root{
+    --bg-deep:#061c40; --bg-mid:#0d3572; --accent:#4a9de8; --accent-hi:#7fbfff;
+    --ink:#eaf4ff; --ink-dim:rgba(234,244,255,.78); --ink-quiet:rgba(234,244,255,.5);
+    --gold:#f5d76e; --panel:rgba(74,157,232,.10); --line:rgba(122,175,255,.22);
+    --teal:#3fd0c0; --red:#ff8a8a; --violet:#b48cff;
+    --s-left:#f5d76e; --s-right:#4a9de8;
+  }
+  *{ margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  html,body{ min-height:100%; font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    background:radial-gradient(ellipse at 50% -8%, #1e5aa8 0%, var(--bg-mid) 42%, var(--bg-deep) 100%);
+    background-attachment:fixed; color:var(--ink); }
+  .wrap{ max-width:680px; margin:0 auto; padding:20px 16px calc(40px + env(safe-area-inset-bottom)); }
+  .topbar{ display:flex; align-items:center; justify-content:space-between; gap:10px; margin-bottom:14px; }
+  a.back{ color:var(--ink-quiet); text-decoration:none; font-size:12px; letter-spacing:.16em; text-transform:uppercase; font-weight:700; }
+  .toggle{ display:flex; gap:4px; background:rgba(9,36,80,.5); border:1px solid var(--line); border-radius:999px; padding:3px; }
+  .toggle button{ border:0; background:transparent; color:var(--ink-dim); font-size:12.5px; font-weight:800; letter-spacing:.1em; text-transform:uppercase;
+    padding:8px 13px; border-radius:999px; cursor:pointer; }
+  .toggle button.on{ background:var(--accent); color:#06264f; }
+  h1{ font-size:26px; font-weight:300; letter-spacing:-.01em; margin:2px 0 2px; }
+  .sub{ font-size:13px; color:var(--ink-dim); margin-bottom:16px; line-height:1.5; }
+  a.inl{ color:var(--accent-hi); }
+
+  /* photo slot */
+  .photo{ position:relative; width:100%; height:170px; border-radius:16px; overflow:hidden; margin-bottom:20px;
+    border:1px dashed var(--line); background:rgba(9,36,80,.35); display:flex; align-items:center; justify-content:center;
+    background-size:cover; background-position:center; cursor:pointer; }
+  .photo.set{ border-style:solid; }
+  .photo .ph-hint{ font-size:12.5px; letter-spacing:.16em; text-transform:uppercase; color:var(--ink-quiet); font-weight:700; text-align:center; padding:0 20px; }
+  .photo .ph-edit{ position:absolute; right:10px; bottom:10px; background:rgba(6,30,70,.72); color:#fff; font-size:11px; letter-spacing:.12em;
+    text-transform:uppercase; font-weight:800; padding:7px 12px; border-radius:999px; display:none; }
+  .photo.set .ph-edit{ display:block; }
+  .photo.set .ph-hint{ display:none; }
+
+  /* cards */
+  .card{ background:var(--panel); border:1px solid var(--line); border-left:4px solid var(--accent); border-radius:14px; padding:15px 16px; margin-bottom:13px; }
+  .card.teal{ border-left-color:var(--teal); background:rgba(63,208,192,.08); }
+  .card.gold{ border-left-color:var(--gold); background:rgba(245,215,110,.08); }
+  .card.red{ border-left-color:var(--red); background:rgba(255,138,138,.08); }
+  .card.violet{ border-left-color:var(--violet); background:rgba(180,140,255,.09); }
+  .p-head{ display:flex; align-items:baseline; gap:9px; margin-bottom:4px; flex-wrap:wrap; }
+  .p-num{ font-size:12px; font-weight:800; color:var(--accent-hi); letter-spacing:.1em; }
+  .p-name{ font-size:18px; font-weight:700; }
+  .p-ess{ font-size:13.5px; color:var(--ink-dim); font-style:italic; line-height:1.5; margin-bottom:10px; }
+  .trig{ font-size:13px; line-height:1.5; margin:4px 0 8px; color:var(--ink-dim); }
+  .trig b{ color:var(--gold); font-weight:800; letter-spacing:.04em; }
+  .move{ font-size:14px; line-height:1.55; margin:7px 0; padding-left:15px; position:relative; }
+  .move:before{ content:'\2192'; position:absolute; left:0; color:var(--accent); font-weight:700; }
+  .move b{ color:var(--accent-hi); font-weight:700; }
+  .card.teal .move b{ color:#8ff0e4; } .card.teal .move:before{ color:var(--teal); }
+  .card.gold .move b{ color:var(--gold); } .card.gold .move:before{ color:var(--gold); }
+  .card.red .move b{ color:#ffc0c0; } .card.red .move:before{ color:var(--red); }
+  .card.violet .move b{ color:#d4bcff; } .card.violet .move:before{ color:var(--violet); }
+  .ex{ margin-top:11px; padding-top:10px; border-top:1px solid var(--line); }
+  .ex-row{ font-size:13.5px; line-height:1.55; margin:6px 0; }
+  .ex-row .tag{ display:inline-block; min-width:78px; font-size:10.5px; font-weight:800; letter-spacing:.12em; text-transform:uppercase; color:var(--teal); }
+  .note{ font-size:12.5px; color:var(--ink-quiet); line-height:1.5; margin-top:9px; }
+  .section-k{ font-size:11px; letter-spacing:.24em; text-transform:uppercase; color:var(--accent); font-weight:800; margin:22px 0 10px; }
+  .group-k{ font-size:12.5px; letter-spacing:.1em; text-transform:uppercase; color:var(--teal); font-weight:800; margin:16px 0 6px; }
+  .band{ background:rgba(245,215,110,.10); border-left:4px solid var(--gold); border-radius:12px; padding:13px 15px; font-size:14px; line-height:1.6; margin-bottom:13px; }
+  .band b{ color:var(--gold); }
+  .band.warn{ background:rgba(255,138,138,.10); border-left-color:var(--red); }
+  .band.warn b{ color:var(--red); }
+  .band.vio{ background:rgba(180,140,255,.11); border-left-color:var(--violet); }
+  .band.vio b{ color:#d4bcff; }
+  .para{ font-size:14px; line-height:1.6; margin:7px 0; }
+  .para b{ color:var(--accent-hi); }
+  .card.teal .para b{ color:#8ff0e4; }
+  .card.gold .para b{ color:var(--gold); }
+  .card.red .para b{ color:#ffc0c0; }
+  .q{ font-size:14px; line-height:1.55; margin:6px 0 6px 4px; padding-left:12px; border-left:2px solid var(--gold); }
+  .step{ display:flex; gap:11px; font-size:14px; line-height:1.55; margin:9px 0; }
+  .step .n{ flex:0 0 22px; height:22px; border-radius:50%; background:rgba(74,157,232,.22); border:1px solid var(--line);
+    display:flex; align-items:center; justify-content:center; font-size:11.5px; font-weight:800; color:var(--accent-hi); margin-top:1px; }
+  .step b{ color:var(--accent-hi); }
+
+  /* session table */
+  .wk{ width:100%; border-collapse:collapse; margin:10px 0 4px; font-size:13.5px; }
+  .wk th{ text-align:left; font-size:10px; letter-spacing:.12em; text-transform:uppercase; color:var(--ink-quiet); font-weight:800; padding:6px 8px 6px 0; border-bottom:1px solid var(--line); }
+  .wk td{ padding:7px 8px 7px 0; border-bottom:1px solid rgba(122,175,255,.1); line-height:1.45; vertical-align:top; }
+  .wk td:first-child{ color:var(--accent-hi); font-weight:700; white-space:nowrap; }
+
+  /* evidence pills */
+  .ev{ display:inline-block; font-size:10px; font-weight:800; letter-spacing:.1em; padding:2px 7px; border-radius:999px;
+    border:1px solid var(--line); color:var(--ink-quiet); vertical-align:middle; }
+  .ev.a{ background:rgba(74,157,232,.26); color:#cfe6ff; border-color:rgba(122,175,255,.5); }
+  .ev.b{ background:rgba(74,157,232,.14); color:#b7d8ff; }
+  .ev.c{ background:rgba(245,215,110,.14); color:#f0dc9a; border-color:rgba(245,215,110,.35); }
+  .ev.d{ background:rgba(255,255,255,.06); color:var(--ink-quiet); }
+  .key{ font-size:12px; color:var(--ink-quiet); line-height:1.7; }
+  .key b{ color:var(--ink-dim); }
+
+  /* ---------- WORK tab ---------- */
+  #work{ display:none; }
+  #drill{ display:none; }
+  .tool{ background:var(--panel); border:1px solid var(--line); border-left:4px solid var(--accent); border-radius:14px; margin-bottom:13px; overflow:hidden; }
+  .tool.teal{ border-left-color:var(--teal); background:rgba(63,208,192,.07); }
+  .tool.gold{ border-left-color:var(--gold); background:rgba(245,215,110,.07); }
+  .tool-head{ display:flex; align-items:center; gap:10px; padding:14px 16px; cursor:pointer; }
+  .tool-head .tn{ flex:0 0 24px; height:24px; border-radius:50%; background:rgba(74,157,232,.22); border:1px solid var(--line);
+    display:flex; align-items:center; justify-content:center; font-size:11.5px; font-weight:800; color:var(--accent-hi); }
+  .tool-head .tt{ flex:1; font-size:16px; font-weight:700; line-height:1.3; }
+  .tool-head .cnt{ font-size:10.5px; font-weight:800; letter-spacing:.1em; color:var(--ink-quiet); }
+  .tool-head .chev{ color:var(--ink-quiet); font-size:15px; transition:transform .25s; }
+  .tool.open .tool-head .chev{ transform:rotate(90deg); }
+  .tool-body{ display:none; padding:0 16px 16px; }
+  .tool.open .tool-body{ display:block; }
+  .why{ font-size:13px; line-height:1.55; color:var(--ink-dim); border-top:1px solid var(--line); padding-top:11px; margin-bottom:12px; }
+  .why b{ color:var(--gold); }
+  .fl{ margin-bottom:11px; }
+  .fl label{ display:block; font-size:11px; letter-spacing:.14em; text-transform:uppercase; font-weight:800; color:var(--accent-hi); margin-bottom:5px; }
+  .fl .hintline{ font-size:12px; color:var(--ink-quiet); line-height:1.45; margin-bottom:6px; }
+  textarea, input[type=text], input[type=number], select{ width:100%; background:rgba(5,22,52,.55); border:1px solid var(--line); border-radius:10px;
+    color:var(--ink); font-size:14.5px; line-height:1.5; padding:10px 12px; font-family:inherit; resize:vertical; }
+  textarea:focus, input:focus, select:focus{ outline:2px solid var(--accent); outline-offset:0; border-color:transparent; }
+  textarea::placeholder, input::placeholder{ color:rgba(234,244,255,.3); }
+  input[type=number]{ -moz-appearance:textfield; }
+  input[type=number]::-webkit-outer-spin-button, input[type=number]::-webkit-inner-spin-button{ -webkit-appearance:none; margin:0; }
+  select{ appearance:none; -webkit-appearance:none; background-image:linear-gradient(45deg,transparent 50%,var(--accent-hi) 50%),linear-gradient(135deg,var(--accent-hi) 50%,transparent 50%);
+    background-position:calc(100% - 17px) 18px, calc(100% - 12px) 18px; background-size:5px 5px,5px 5px; background-repeat:no-repeat; padding-right:34px; }
+  select option{ background:#0b2547; color:#eaf4ff; }
+  .twocol{ display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+  .colhd{ font-size:10.5px; letter-spacing:.12em; text-transform:uppercase; font-weight:800; margin-bottom:5px; }
+  .colhd.l{ color:var(--gold); } .colhd.r{ color:var(--accent-hi); }
+  .toolbar{ display:flex; gap:9px; margin-top:13px; flex-wrap:wrap; }
+  .sbtn{ border:0; border-radius:999px; padding:11px 20px; font-size:13px; font-weight:800; letter-spacing:.08em; text-transform:uppercase;
+    cursor:pointer; background:rgba(255,255,255,.94); color:#0b2547; }
+  .sbtn.ghost{ background:rgba(9,36,80,.6); color:#fff; border:1px solid var(--line); }
+  .sbtn:disabled{ opacity:.35; cursor:default; }
+  .analysis{ display:none; margin-top:13px; background:rgba(245,215,110,.09); border-left:4px solid var(--gold); border-radius:12px; padding:13px 15px; }
+  .analysis.on{ display:block; }
+  .analysis .ah{ font-size:10.5px; letter-spacing:.16em; text-transform:uppercase; font-weight:800; color:var(--gold); margin-bottom:8px; }
+  .analysis .aq{ font-size:14px; line-height:1.55; margin:8px 0; padding-left:14px; position:relative; }
+  .analysis .aq:before{ content:'\2192'; position:absolute; left:0; color:var(--gold); font-weight:700; }
+  .analysis .aq b{ color:var(--gold); }
+  .flag{ font-size:13.5px; line-height:1.55; margin:8px 0; padding:9px 11px; border-radius:9px; background:rgba(255,138,138,.12); border-left:3px solid var(--red); }
+  .flag b{ color:#ffc0c0; }
+  .flag.ok{ background:rgba(63,208,192,.11); border-left-color:var(--teal); }
+  .flag.ok b{ color:#8ff0e4; }
+  .hist{ margin-top:14px; border-top:1px solid var(--line); padding-top:11px; }
+  .hist-k{ font-size:10.5px; letter-spacing:.16em; text-transform:uppercase; font-weight:800; color:var(--ink-quiet); margin-bottom:8px; }
+  .entry{ background:rgba(5,22,52,.4); border:1px solid var(--line); border-radius:10px; padding:10px 12px; margin-bottom:8px; }
+  .entry .edate{ font-size:10.5px; letter-spacing:.12em; text-transform:uppercase; font-weight:800; color:var(--accent-hi); margin-bottom:5px;
+    display:flex; justify-content:space-between; align-items:center; gap:8px; }
+  .entry .edate .del{ color:var(--ink-quiet); cursor:pointer; font-size:15px; line-height:1; padding:0 4px; }
+  .entry .erow{ font-size:13px; line-height:1.5; color:var(--ink-dim); margin:4px 0; }
+  .entry .erow .el{ font-size:10px; letter-spacing:.1em; text-transform:uppercase; font-weight:800; color:var(--ink-quiet); display:inline-block; min-width:118px; }
+  .empty{ font-size:12.5px; color:var(--ink-quiet); font-style:italic; }
+
+  /* phase / gates */
+  .phase{ background:rgba(63,208,192,.09); border-left:4px solid var(--teal); border-radius:12px; padding:13px 15px; margin-bottom:13px; }
+  .phase .ph-k{ font-size:10.5px; letter-spacing:.16em; text-transform:uppercase; font-weight:800; color:#8ff0e4; margin-bottom:6px; }
+  .phase .ph-t{ font-size:18px; font-weight:700; margin-bottom:3px; }
+  .phase .ph-s{ font-size:13px; color:var(--ink-dim); line-height:1.5; }
+  .gate{ display:flex; align-items:flex-start; gap:10px; font-size:13.5px; line-height:1.5; margin:8px 0; }
+  .gate .gm{ flex:0 0 19px; height:19px; border-radius:50%; display:flex; align-items:center; justify-content:center;
+    font-size:11px; font-weight:800; margin-top:1px; background:rgba(255,255,255,.08); color:var(--ink-quiet); border:1px solid var(--line); }
+  .gate.met .gm{ background:rgba(63,208,192,.22); color:#8ff0e4; border-color:rgba(63,208,192,.5); }
+  .gate .gt b{ color:var(--accent-hi); }
+  .gate.met .gt b{ color:#8ff0e4; }
+  .gate .gv{ color:var(--ink-quiet); font-size:12.5px; }
+
+  /* charts */
+  .chartbox{ background:rgba(5,22,52,.35); border:1px solid var(--line); border-radius:12px; padding:12px 12px 8px; margin-bottom:11px; }
+  .ch-t{ font-size:13.5px; font-weight:700; margin-bottom:1px; }
+  .ch-s{ font-size:11.5px; color:var(--ink-quiet); margin-bottom:8px; line-height:1.4; }
+  .legend{ display:flex; gap:14px; flex-wrap:wrap; margin-bottom:6px; }
+  .lg{ display:flex; align-items:center; gap:6px; font-size:11.5px; color:var(--ink-dim); font-weight:700; }
+  .lg i{ width:13px; height:3px; border-radius:2px; display:inline-block; }
+  .ch-wrap{ position:relative; }
+  .ch-wrap svg{ display:block; width:100%; height:auto; touch-action:pan-y; }
+  .tip{ position:absolute; pointer-events:none; opacity:0; transition:opacity .12s; background:rgba(5,22,52,.95);
+    border:1px solid var(--line); border-radius:9px; padding:7px 10px; font-size:12px; line-height:1.5; color:var(--ink);
+    white-space:nowrap; transform:translate(-50%,-115%); z-index:5; }
+  .tip.on{ opacity:1; }
+  .tip .td{ font-size:10px; letter-spacing:.1em; text-transform:uppercase; color:var(--ink-quiet); font-weight:800; margin-bottom:3px; }
+  .tip .tr{ display:flex; align-items:center; gap:6px; }
+  .tip .tr i{ width:9px; height:3px; border-radius:2px; }
+
+  /* drill */
+  .progress{ display:flex; gap:5px; justify-content:center; margin:14px 0 8px; }
+  .dot{ height:3px; flex:1; max-width:40px; background:rgba(255,255,255,.15); border-radius:2px; transition:background .3s; }
+  .dot.on{ background:var(--accent); } .dot.done{ background:var(--accent-hi); }
+  .stage{ display:flex; flex-direction:column; align-items:center; text-align:center; padding:22px 4px 8px; }
+  .prompt{ font-size:clamp(19px,5vw,26px); font-weight:300; line-height:1.4; max-width:600px; }
+  .prompt b{ font-weight:700; color:var(--accent-hi); }
+  .hint{ font-size:12px; letter-spacing:.14em; text-transform:uppercase; color:var(--ink-quiet); margin-top:18px; font-weight:700; }
+  .reveal-wrap{ margin-top:0; width:100%; max-width:600px; opacity:0; transform:translateY(6px); max-height:0; overflow:hidden;
+    transition:opacity .35s ease, transform .35s ease, max-height .4s ease, margin-top .35s ease; pointer-events:none; }
+  .reveal-wrap.on{ opacity:1; transform:translateY(0); pointer-events:auto; max-height:60vh; overflow:auto; margin-top:18px; }
+  .reveal{ background:rgba(74,157,232,.14); border-left:4px solid var(--accent); border-radius:12px; padding:15px 17px; text-align:left; }
+  .reveal .line{ font-size:15.5px; line-height:1.55; margin-bottom:6px; } .reveal .line:last-child{ margin-bottom:0; }
+  .reveal .line b{ color:var(--accent-hi); }
+  .bar{ display:flex; gap:12px; justify-content:center; margin-top:18px; }
+  .btn{ border:0; border-radius:999px; padding:13px 26px; font-size:14px; font-weight:800; letter-spacing:.08em; text-transform:uppercase;
+    cursor:pointer; background:rgba(255,255,255,.94); color:#0b2547; min-width:130px; box-shadow:0 4px 18px rgba(6,30,70,.35); }
+  .btn.ghost{ background:rgba(9,36,80,.55); color:#fff; }
+  .btn:disabled{ opacity:.35; cursor:default; }
+  .btn:focus-visible, .toggle button:focus-visible, .sbtn:focus-visible{ outline:2px solid var(--gold); outline-offset:2px; }
+  .foot{ text-align:center; font-size:11px; letter-spacing:.16em; text-transform:uppercase; color:var(--ink-quiet); margin-top:16px; font-weight:700; }
+  .done-view{ display:none; text-align:center; padding:30px 0; }
+  .done-view.on{ display:block; }
+  .done-view .big{ font-size:32px; font-weight:200; letter-spacing:.05em; }
+  .done-view .streak{ margin-top:20px; font-size:13px; letter-spacing:.16em; text-transform:uppercase; color:var(--accent-hi); font-weight:800; }
+  @media (max-width:520px){ .twocol{ grid-template-columns:1fr 1fr; } }
+  @media (prefers-reduced-motion: reduce){ *{ transition:none!important; } }
+</style>
+<style>
+  #check, #plan, #trend{ display:none; }
+  .toggle button{ padding:8px 9px; letter-spacing:.05em; font-size:11.5px; }
+  .topbar{ flex-wrap:wrap; }
+  .light{ border-radius:16px; padding:18px 18px 14px; margin-bottom:14px; border:1px solid var(--line); }
+  .light.green{ background:rgba(63,208,192,.13); border-left:6px solid var(--teal); }
+  .light.amber{ background:rgba(245,215,110,.13); border-left:6px solid var(--gold); }
+  .light.red{ background:rgba(255,138,138,.16); border-left:6px solid var(--red); }
+  .light.none{ background:rgba(74,157,232,.10); border-left:6px solid var(--accent); }
+  .light .lk{ font-size:10.5px; letter-spacing:.18em; text-transform:uppercase; font-weight:800; color:var(--ink-quiet); margin-bottom:4px; }
+  .light .lt{ font-size:26px; font-weight:300; margin-bottom:6px; }
+  .light.green .lt b{ color:#8ff0e4; } .light.amber .lt b{ color:var(--gold); } .light.red .lt b{ color:var(--red); } .light.none .lt b{ color:var(--accent-hi); }
+  .light .lr{ font-size:13.5px; line-height:1.55; color:var(--ink-dim); margin:4px 0; padding-left:14px; position:relative; }
+  .light .lr:before{ content:'\2022'; position:absolute; left:2px; color:var(--ink-quiet); }
+  .taps{ display:grid; grid-template-columns:repeat(5,1fr); gap:7px; margin:8px 0 4px; }
+  .tap{ border:1px solid var(--line); background:rgba(5,22,52,.45); color:var(--ink); border-radius:12px; padding:12px 2px 9px; cursor:pointer; text-align:center; font-family:inherit; }
+  .tap .tn{ font-size:22px; font-weight:700; display:block; }
+  .tap .tl{ font-size:9.5px; letter-spacing:.08em; text-transform:uppercase; font-weight:800; color:var(--ink-quiet); display:block; margin-top:3px; }
+  .tap.on{ background:var(--accent); border-color:var(--accent); color:#06264f; }
+  .tap.on .tl{ color:#06264f; }
+  .saved{ font-size:12px; color:var(--ink-quiet); min-height:18px; }
+  .q9{ margin:12px 0; padding:11px 12px; background:rgba(5,22,52,.35); border:1px solid var(--line); border-radius:12px; }
+  .q9 .qt{ font-size:14.5px; line-height:1.5; margin-bottom:8px; }
+  .q9 .qt .qn{ font-weight:800; color:var(--accent-hi); margin-right:6px; }
+  .opts{ display:grid; grid-template-columns:repeat(4,1fr); gap:6px; }
+  .opt{ border:1px solid var(--line); background:rgba(9,36,80,.5); color:var(--ink-dim); border-radius:9px; padding:8px 3px; font-size:11.5px; line-height:1.3; font-weight:700; cursor:pointer; font-family:inherit; }
+  .opt.on{ background:var(--accent); color:#06264f; border-color:var(--accent); }
+  .q9.sig .opt.on{ background:var(--violet); border-color:var(--violet); color:#1c0c3d; }
+  .tick{ display:flex; gap:10px; align-items:flex-start; font-size:14px; line-height:1.5; margin:9px 0; cursor:pointer; }
+  .tick .tb{ flex:0 0 22px; height:22px; border-radius:6px; border:1px solid var(--line); background:rgba(5,22,52,.5);
+    display:flex; align-items:center; justify-content:center; font-size:13px; font-weight:800; color:transparent; margin-top:1px; }
+  .tick.done .tb{ background:rgba(63,208,192,.25); color:#8ff0e4; border-color:rgba(63,208,192,.5); }
+  .tick.done .tx{ color:var(--ink-dim); }
+  .tick .tx b{ color:var(--gold); }
+  a.call{ display:inline-block; margin:6px 8px 2px 0; padding:11px 18px; border-radius:999px; background:#fff; color:#7a1010; font-weight:800; font-size:13px; letter-spacing:.06em; text-transform:uppercase; text-decoration:none; }
+  .level{ border-radius:14px; padding:14px 16px; margin-bottom:12px; border:1px solid var(--line); }
+  .level.green{ background:rgba(63,208,192,.09); border-left:5px solid var(--teal); }
+  .level.amber{ background:rgba(245,215,110,.09); border-left:5px solid var(--gold); }
+  .level.red{ background:rgba(255,138,138,.11); border-left:5px solid var(--red); }
+  .level .lvh{ font-size:18px; font-weight:700; margin-bottom:6px; }
+  .level.green .lvh{ color:#8ff0e4; } .level.amber .lvh{ color:var(--gold); } .level.red .lvh{ color:#ffb0b0; }
+  .level.green .move b{ color:#8ff0e4; } .level.green .move:before{ color:var(--teal); }
+  .level.amber .move b{ color:var(--gold); } .level.amber .move:before{ color:var(--gold); }
+  .level.red .move b{ color:#ffc0c0; } .level.red .move:before{ color:var(--red); }
+  .level .sub2{ font-size:11px; letter-spacing:.14em; text-transform:uppercase; font-weight:800; color:var(--ink-quiet); margin:10px 0 2px; }
+  .sigrow{ display:flex; gap:10px; font-size:14.5px; line-height:1.5; margin:7px 0; }
+  .sigrow .sn{ flex:0 0 22px; height:22px; border-radius:50%; background:rgba(180,140,255,.22); border:1px solid rgba(180,140,255,.45);
+    display:flex; align-items:center; justify-content:center; font-size:11.5px; font-weight:800; color:#d4bcff; margin-top:1px; }
+  .result{ margin-top:14px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="topbar">
+    <a href="./protocols.html" class="back">&larr; Protocols</a>
+    <div class="toggle">
+      <button id="tab-today" class="on" onclick="setMode('today')">Today</button>
+      <button id="tab-check" onclick="setMode('check')">Check</button>
+      <button id="tab-plan" onclick="setMode('plan')">Plan</button>
+      <button id="tab-trend" onclick="setMode('trend')">Trend</button>
+    </div>
+  </div>
+
+  <!-- ===================== TODAY ===================== -->
+  <div id="today">
+    <h1>Early Warning</h1>
+    <div class="sub">Catch it while it is still small. One tap a day, one check a week, and a plan decided now while you can think clearly, so that on a bad week you follow it rather than argue with it. Everything stays on this phone.</div>
+
+    <div class="photo" id="photo" onclick="pickPhoto()">
+      <div class="ph-hint">Tap to add an image</div>
+      <div class="ph-edit">Change</div>
+    </div>
+    <input type="file" id="photo-input" accept="image/*" style="display:none">
+
+    <div id="light" class="light none"></div>
+
+    <div id="redbox" style="display:none" class="band warn">
+      <b>Red: act today.</b> Contact your psychiatrist today. If you are thinking about being better off dead or about hurting yourself, call or text 9-8-8 now, any hour. If you are in immediate danger, call 9-1-1. Tell your wife where things are. Do not change your medication on your own.
+      <div><a class="call" href="tel:988">Call 9-8-8</a><a class="call" href="sms:988">Text 9-8-8</a></div>
+    </div>
+
+    <div id="breakbox" style="display:none" class="band vio"></div>
+    <div id="crunchbox" style="display:none" class="band"></div>
+    <div id="calbox" style="display:none" class="band warn"></div>
+
+    <div class="card">
+      <div class="p-head"><div class="p-name">How was today?</div></div>
+      <div class="p-ess">One tap. Change it any time today; the last tap counts.</div>
+      <div class="taps" id="taps"></div>
+      <div class="saved" id="tap-saved"></div>
+    </div>
+
+    <div class="card" id="sleepcard">
+      <div class="p-head"><div class="p-name">Last night</div></div>
+      <div class="para" id="sleepline">Reading the brief&rsquo;s sleep data&hellip;</div>
+      <div class="note">From the Morning OS sleep feed. The page keeps each night it sees, so the comparison sharpens the more days you open it. It sees how long you slept, not when you woke.</div>
+    </div>
+
+    <div class="card gold" id="ambercard" style="display:none">
+      <div class="p-head"><div class="p-name">Amber: today&rsquo;s six</div></div>
+      <div class="p-ess">Decided in advance. Tick what you have done today; nothing carries over.</div>
+      <div id="amberticks"></div>
+    </div>
+
+    <div class="card" id="duecard">
+      <div class="p-head"><div class="p-name">Weekly check</div></div>
+      <div class="para" id="dueline"></div>
+      <div class="toolbar"><button class="sbtn" onclick="setMode('check')">Open the check</button></div>
+    </div>
+  </div>
+
+  <!-- ===================== CHECK ===================== -->
+  <div id="check">
+    <h1>Weekly check</h1>
+    <div class="sub">About three minutes, once a week. Part one is the PHQ-9, the standard depression questionnaire, worded exactly as published. Part two is your own five signs, which the PHQ-9 mostly misses. Part three asks about workload, because for you depression comes in under overwork.</div>
+
+    <div class="section-k">Part one &middot; PHQ-9</div>
+    <div class="para">Over the <b>last 2 weeks</b>, how often have you been bothered by any of the following problems?</div>
+    <div id="phq"></div>
+
+    <div class="section-k">Part two &middot; Your signs</div>
+    <div class="para">Over the <b>last week</b>, compared with your usual self:</div>
+    <div id="sig"></div>
+
+    <div class="section-k">Part three &middot; Workload</div>
+    <div class="para">Over the <b>last week</b>, compared with your usual:</div>
+    <div id="loadq"></div>
+
+    <div class="toolbar">
+      <button class="sbtn" onclick="saveCheck()">Save this check</button>
+      <button class="sbtn ghost" onclick="clearCheck()">Clear</button>
+    </div>
+    <div class="analysis result" id="checkresult"></div>
+
+    <div class="hist">
+      <div class="hist-k">Past checks</div>
+      <div id="checklist"></div>
+    </div>
+  </div>
+
+  <!-- ===================== PLAN ===================== -->
+  <div id="plan">
+    <h1>The plan</h1>
+    <div class="sub">Written while you are well. When the light changes, you follow this page instead of deciding from inside the slide. Also printed as a one-page PDF.</div>
+
+    <div class="band vio"><b>Why it exists.</b> Depression wears down the judgment you would need to notice it and the drive you would need to act on it. Looking back, you could see you had been depressed only after your psychiatrist named it and raised your medication. So this plan runs on numbers and rules you set in advance, not on how things feel in the moment.</div>
+
+    <div class="section-k">Your pattern</div>
+    <div class="card gold">
+      <div class="para">For you, depression comes in with <b>overwork</b>. You get buried, the busyness hides the signs, and you only see it once a break arrives. So the plan watches three extra things:</div>
+      <div class="move"><b>The workload question</b> in every weekly check. Clearly up two checks running turns the light amber on its own, even if everything else looks quiet.</div>
+      <div class="move"><b>Crunch weeks</b>, loaded in advance: <span id="planCrunch"></span>. The Today tab warns you while you are in one.</div>
+      <div class="move"><b>The first day of every break</b>: <span id="planBreaks"></span>. The page asks for a full check that day, because that is when it has surfaced before.</div>
+      <div class="note">Dates loaded Dec 3 2026 from the district reporting timeline and the SD38 calendar. They run out on Jul 1 2027; the page will tell you when.</div>
+    </div>
+
+    <div class="section-k">Your signs</div>
+    <div class="card violet">
+      <div class="p-ess">What comes first for you, in your words. These five are Part two of the weekly check.</div>
+      <div id="planSigs"></div>
+      <div class="note">Notice what is missing: low mood is not on the list. For you, the first change shows up as irritation and pulling away, not sadness, which is why it is easy to miss.</div>
+    </div>
+
+    <div class="section-k">The three levels</div>
+
+    <div class="level green">
+      <div class="lvh">Green: keep the basics</div>
+      <div class="move">Tap your day, every day. The weekly check on Sunday.</div>
+      <div class="move">Train, keep a fixed wake time, take your medication as prescribed.</div>
+      <div class="move">Keep your appointments with your psychiatrist even when you feel fine.</div>
+    </div>
+
+    <div class="level amber">
+      <div class="sub2">It turns amber when any one of these is true</div>
+      <div class="move">Two or more of your signs rated <b>clearly more</b> or <b>much more</b> than usual in the weekly check.</div>
+      <div class="move">PHQ-9 of <b>10 or more</b>.</div>
+      <div class="move">Your daily average <b>falling two weeks running</b> (each of the last two weeks lower than the one before, down at least half a point in total).</div>
+      <div class="move">Your sleep running <b>an hour or more</b> away from your usual on most of the last seven nights, longer or shorter.</div>
+      <div class="move">Work <b>clearly spilling over</b> in two weekly checks running.</div>
+      <div class="lvh" style="margin-top:12px">Amber: today&rsquo;s six</div>
+      <div id="planAmber"></div>
+      <div class="sub2">Once, as soon as it turns amber</div>
+      <div class="move"><b>Book with your psychiatrist now.</b> Don&rsquo;t wait for red. Bring this page.</div>
+      <div class="move"><b>Tell your wife</b> it is amber. One sentence is enough.</div>
+      <div class="move"><b>Cut back alcohol</b> while it is amber. It worsens mood and sleep.</div>
+    </div>
+
+    <div class="level red">
+      <div class="sub2">It turns red when either is true</div>
+      <div class="move">PHQ-9 of <b>15 or more</b>.</div>
+      <div class="move">Any answer other than &ldquo;not at all&rdquo; on <b>question 9</b>, about being better off dead or hurting yourself.</div>
+      <div class="lvh" style="margin-top:12px">Red: act today</div>
+      <div class="move"><b>Contact your psychiatrist today.</b></div>
+      <div class="move"><b>Thoughts of being better off dead or of hurting yourself:</b> call or text <b>9-8-8</b> now, 24 hours a day. In immediate danger, <b>9-1-1</b>.</div>
+      <div class="move"><b>Tell your wife</b> where things are.</div>
+      <div class="move"><b>Medication changes go through your psychiatrist</b>, never on your own.</div>
+      <div><a class="call" href="tel:988">Call 9-8-8</a><a class="call" href="sms:988">Text 9-8-8</a></div>
+    </div>
+
+    <div class="section-k">Your wife&rsquo;s part</div>
+    <div class="card teal">
+      <div class="para">She has a card listing your five signs. Her whole job is <b>one sentence</b>, and only if she notices two or more of them for about a week:</div>
+      <div class="q">&ldquo;I&rsquo;m seeing some of your signs.&rdquo;</div>
+      <div class="para">Your whole reply, agreed now so it can&rsquo;t turn into an argument on a bad week:</div>
+      <div class="q">&ldquo;Thanks. I&rsquo;ll do my check tonight.&rdquo;</div>
+      <div class="para">Then do the check. Her job is not to fix anything or keep checking on you. She has low stretches of her own, so when she is in one, she is off duty and <b>your daily taps and weekly check carry the system</b>. Her eyes are a bonus, not the backbone.</div>
+      <div class="note">If you are irritable when she says it, that is one of your signs showing, not a reason to argue the point.</div>
+    </div>
+
+    <div class="section-k">What this rests on</div>
+    <div class="card">
+      <div class="p-head"><div class="p-name">The PHQ-9 and its cut-offs</div><span class="ev a">A</span></div>
+      <div class="para">Kroenke, Spitzer &amp; Williams (2001) and many studies since: 5, 10, 15 and 20 mark mild, moderate, moderately severe and severe. A score of <b>10 or more</b> is the standard point to take it seriously. It is a screening and tracking tool, not a diagnosis; your psychiatrist decides what a score means for you.</div>
+      <div class="note">The PHQ-9 asks about two weeks. Taking it weekly overlaps the windows; that is common in clinical tracking and fine for watching a trend.</div>
+    </div>
+    <div class="card">
+      <div class="p-head"><div class="p-name">Doing things on purpose (behavioural activation)</div><span class="ev a">A</span></div>
+      <div class="para">COBRA (Richards et al., <i>Lancet</i> 2016), 440 adults with depression: scheduling activity and contact on purpose worked <b>as well as full CBT</b> at 12 months (PHQ-9 8.4 in both groups) and cost less. That is what the amber list is: act first, so mood can follow.</div>
+    </div>
+    <div class="card">
+      <div class="p-head"><div class="p-name">Exercise</div><span class="ev b">B</span></div>
+      <div class="para">Noetel et al., <i>BMJ</i> 2024, a network meta-analysis of randomised trials: exercise treats depression, with walking or jogging, yoga and strength training doing best, especially at higher intensity. Certainty in the individual estimates was mostly low to moderate.</div>
+    </div>
+    <div class="card">
+      <div class="p-head"><div class="p-name">Mindfulness-based cognitive therapy, for later</div><span class="ev a">A</span></div>
+      <div class="para">Kuyken et al., <i>JAMA Psychiatry</i> 2016, pooled patient data from 9 trials: an 8-week MBCT course cut the risk of relapse over 60 weeks (hazard ratio <b>0.69</b>). It is something to do while well, not a fix for a bad week. Worth asking your psychiatrist about.</div>
+    </div>
+    <div class="card">
+      <div class="p-head"><div class="p-name">Warning signs plus decided responses</div><span class="ev c">C</span></div>
+      <div class="para">Spotting personal early-warning signs and setting responses in advance is a standard part of CBT relapse prevention. The exact thresholds on this page (two signs, half a point, an hour of sleep, two weeks of overload) are <b>reasoned starting points, not tested numbers</b>. Show them to your psychiatrist and change them if they say so.</div>
+    </div>
+
+    <div class="band"><b>What this is not.</b> A tracker, not a clinician. A green light means none of the instrumented signs has moved; it is not an all-clear. If something feels wrong and the light says green, trust the feeling and call anyway.</div>
+  </div>
+
+  <!-- ===================== TREND ===================== -->
+  <div id="trend">
+    <h1>Trend</h1>
+    <div class="sub">Eight weeks at a glance. Look for direction, not single days.</div>
+
+    <div class="chartbox">
+      <div class="ch-t">Daily rating</div>
+      <div class="ch-s">Dots are days (1 very low to 5 very good); the line is the 7-day average.</div>
+      <div class="ch-wrap" id="ch-mood"></div>
+    </div>
+    <div class="chartbox">
+      <div class="ch-t">PHQ-9</div>
+      <div class="ch-s">Lower is better. Dashed lines at 10 (amber) and 15 (red).</div>
+      <div class="ch-wrap" id="ch-phq"></div>
+    </div>
+    <div class="chartbox">
+      <div class="ch-t">Sleep</div>
+      <div class="ch-s">Hours per night, as the brief recorded them. The band is your usual, plus or minus an hour.</div>
+      <div class="ch-wrap" id="ch-sleep"></div>
+    </div>
+
+    <div class="section-k">Backup</div>
+    <div class="card">
+      <div class="para">Your data lives only in this browser on this phone. Clearing Safari&rsquo;s website data wipes it. Export a copy now and then and keep it somewhere private, such as Notes or Files.</div>
+      <div class="toolbar">
+        <button class="sbtn" onclick="exportData()">Export</button>
+        <button class="sbtn ghost" onclick="document.getElementById('imp').click()">Import</button>
+      </div>
+      <input type="file" id="imp" accept="application/json,.json" style="display:none">
+      <div class="saved" id="bk-msg"></div>
+    </div>
+  </div>
+
+  <div class="foot">Forge OS &middot; Early Warning</div>
+</div>
+
+<script>
+/* ---------------- content ---------------- */
+var SIGNS=[
+  'Everything feels hard',
+  'Irritable',
+  'Messages from friends feel like a bother',
+  'Picking fights I don’t need to',
+  'Pulling away to be quiet and alone'
+];
+var PHQ=[
+  'Little interest or pleasure in doing things',
+  'Feeling down, depressed, or hopeless',
+  'Trouble falling or staying asleep, or sleeping too much',
+  'Feeling tired or having little energy',
+  'Poor appetite or overeating',
+  'Feeling bad about yourself — or that you are a failure or have let yourself or your family down',
+  'Trouble concentrating on things, such as reading the newspaper or watching television',
+  'Moving or speaking so slowly that other people could have noticed? Or the opposite — being so fidgety or restless that you have been moving around a lot more than usual',
+  'Thoughts that you would be better off dead or of hurting yourself in some way'
+];
+var PHQ_OPTS=['Not at all','Several days','More than half the days','Nearly every day'];
+var SIG_OPTS=['Not more than usual','A little more','Clearly more','Much more'];
+var AMBER=[
+  ['friend','<b>Reply to one friend.</b> One line is enough. This is the sign that says not to.'],
+  ['pause','<b>Pause before any confrontation.</b> Ask: does this need saying at all? If not, let it go.'],
+  ['thing','<b>Do one planned thing</b> you used to enjoy or that matters, whether or not you feel like it.'],
+  ['train','<b>Train, and get up at your usual time.</b> Even a short session counts.'],
+  ['quiet','<b>Take your quiet time, with a limit.</b> Set an end time and come back out when it ends.'],
+  ['stop','<b>Set a hard stop time for work today, and stop at it.</b> Overwork is where this starts for you.']
+];
+var MOOD_L=['Very low','Low','Okay','Good','Very good'];
+var LOAD_Q='Work spilling past its hours (evenings, weekends, marking at home)';
+/* School-year dates, Richmond Secondary 2026\u201327. Loaded Dec 3 2026 from the district
+   reporting timeline and the SD38 "Years at a Glance" calendar. They run out on Jul 1 2027. */
+var CAL={
+  loaded:'2026-12-03', through:'2027-07-01',
+  crunch:[
+    ['2027-01-11','2027-01-29','Term 2 interims (FileMaker due Jan 29)'],
+    ['2027-02-26','2027-04-01','Term 2 comments and marks (MyEd due Apr 1)'],
+    ['2027-05-27','2027-06-23','Final reports (MyEd due Jun 23)']
+  ],
+  breaks:[
+    ['2026-12-19','Winter break'],
+    ['2027-03-12','Spring break'],
+    ['2027-07-01','Summer break']
+  ]
+};
+
+/* ---------------- dates ---------------- */
+function pad(n){ return (n<10?'0':'')+n; }
+function ymd(d){ return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate()); }
+function todayKey(){ return ymd(new Date()); }
+function addDays(key,n){ var p=key.split('-'); var d=new Date(+p[0],+p[1]-1,+p[2]); d.setDate(d.getDate()+n); return ymd(d); }
+function daysBetween(a,b){ var pa=a.split('-'), pb=b.split('-');
+  return Math.round((new Date(+pb[0],+pb[1]-1,+pb[2]) - new Date(+pa[0],+pa[1]-1,+pa[2]))/86400000); }
+function fdate(key){ var p=key.split('-'); try{ return new Date(+p[0],+p[1]-1,+p[2]).toLocaleDateString('en-CA',{month:'short',day:'numeric'}); }catch(e){ return key; } }
+
+/* ---------------- store (local only) ---------------- */
+var SKEY='forge-early-warning';
+function blank(){ return {mood:{}, checks:[], sleep:{}, amber:{}}; }
+function load(){
+  try{ var v=JSON.parse(localStorage.getItem(SKEY)||'null');
+    if(!v||typeof v!=='object'||Array.isArray(v)) return blank();
+    var b=blank(); for(var k in b){ if(v[k]&&typeof v[k]==='object') b[k]=v[k]; }
+    if(!Array.isArray(b.checks)) b.checks=[];
+    return b;
+  }catch(e){ return blank(); }
+}
+function save(s){ try{ localStorage.setItem(SKEY, JSON.stringify(s)); return true; }
+  catch(e){ alert('Could not save on this device. Nothing was stored.'); return false; } }
+function esc(t){ return String(t==null?'':t).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+
+/* ---------------- rules (pure) ---------------- */
+function phqBand(n){ return n>=20?'severe':n>=15?'moderately severe':n>=10?'moderate':n>=5?'mild':'minimal'; }
+function scoreCheck(c){
+  var phq=0; for(var i=0;i<9;i++) phq+=c.phq[i];
+  var sigHigh=0; for(var j=0;j<5;j++) if(c.sig[j]>=2) sigHigh++;
+  return {phq:phq, item9:c.phq[8], sigHigh:sigHigh, load:(typeof c.load==='number'?c.load:null)};
+}
+function weekAvg(mood, endKey){ /* 7 days ending endKey inclusive */
+  var s=0,n=0; for(var i=0;i<7;i++){ var v=mood[addDays(endKey,-i)]; if(typeof v==='number'){ s+=v; n++; } }
+  return n>=4 ? s/n : null;
+}
+function moodFalling(mood, today){
+  var w0=weekAvg(mood,today), w1=weekAvg(mood,addDays(today,-7)), w2=weekAvg(mood,addDays(today,-14));
+  if(w0===null||w1===null||w2===null) return {flag:false, w:[w0,w1,w2]};
+  return {flag:(w0<w1 && w1<w2 && (w2-w0)>=0.5), w:[w0,w1,w2]};
+}
+function median(a){ if(!a.length) return null; var b=a.slice().sort(function(x,y){return x-y;}); var m=Math.floor(b.length/2); return b.length%2?b[m]:(b[m-1]+b[m])/2; }
+function sleepBaseline(sleep, today){
+  var base=[]; for(var i=8;i<=35;i++){ var v=sleep[addDays(today,-i)]; if(typeof v==='number') base.push(v); }
+  return base.length>=10 ? median(base) : null;
+}
+function sleepShift(sleep, today){
+  var b=sleepBaseline(sleep,today); if(b===null) return {flag:false, base:null, off:0, n:0};
+  var off=0,n=0; for(var i=0;i<7;i++){ var v=sleep[addDays(today,-i)]; if(typeof v==='number'){ n++; if(Math.abs(v-b)>=60) off++; } }
+  return {flag:(n>=4 && off>=4), base:b, off:off, n:n};
+}
+function inRange(k,a,b){ return k>=a && k<=b; }
+function crunchNow(today){ for(var i=0;i<CAL.crunch.length;i++){ var c=CAL.crunch[i]; if(inRange(today,c[0],c[1]) && !onBreak(today)) return c; } return null; }
+function onBreak(today){ /* spring break sits inside the Term 2 comment window */
+  return inRange(today,'2026-12-19','2027-01-03') || inRange(today,'2027-03-12','2027-03-29') || today>='2027-07-01'; }
+function breakCheckDue(s, today){
+  for(var i=0;i<CAL.breaks.length;i++){ var b=CAL.breaks[i];
+    if(inRange(today, b[0], addDays(b[0],2))){
+      for(var j=0;j<s.checks.length;j++) if(s.checks[j].d>=b[0]) return null;
+      return b; } }
+  return null;
+}
+function calStale(today){ return today>CAL.through; }
+function overloadRun(checks, today){
+  var C=checks.slice().sort(function(a,b){ return a.d<b.d?1:-1; });
+  if(C.length<2 || daysBetween(C[0].d,today)>14) return false;
+  return typeof C[0].load==='number' && typeof C[1].load==='number' && C[0].load>=2 && C[1].load>=2;
+}
+function latestCheck(checks){ var c=null; for(var i=0;i<checks.length;i++){ if(!c||checks[i].d>c.d) c=checks[i]; } return c; }
+function evaluate(s, today){
+  var reasons=[], level='green';
+  var lc=latestCheck(s.checks);
+  var age = lc ? daysBetween(lc.d, today) : null;
+  if(lc && age<=14){
+    var sc=scoreCheck(lc);
+    if(sc.item9>0){ level='red'; reasons.push('Question 9 was answered above &ldquo;not at all&rdquo; on '+fdate(lc.d)+'.'); }
+    if(sc.phq>=15){ level='red'; reasons.push('PHQ-9 was '+sc.phq+' ('+phqBand(sc.phq)+') on '+fdate(lc.d)+'.'); }
+    else if(sc.phq>=10){ if(level!=='red') level='amber'; reasons.push('PHQ-9 was '+sc.phq+' ('+phqBand(sc.phq)+') on '+fdate(lc.d)+'.'); }
+    if(sc.sigHigh>=2){ if(level!=='red') level='amber'; reasons.push(sc.sigHigh+' of your signs were clearly up on '+fdate(lc.d)+'.'); }
+  }
+  if(overloadRun(s.checks,today)){ if(level!=='red') level='amber'; reasons.push('Work has been clearly spilling over two checks running. Your signs may be hidden under it.'); }
+  var mf=moodFalling(s.mood,today);
+  if(mf.flag){ if(level!=='red') level='amber'; reasons.push('Your daily average has fallen two weeks running ('+mf.w[2].toFixed(1)+' → '+mf.w[1].toFixed(1)+' → '+mf.w[0].toFixed(1)+').'); }
+  var ss=sleepShift(s.sleep,today);
+  if(ss.flag){ if(level!=='red') level='amber'; reasons.push('Sleep was an hour or more off your usual on '+ss.off+' of the last '+ss.n+' nights.'); }
+  var fresh = !!lc && age<=14, recentTap=false;
+  for(var r=0;r<7;r++) if(typeof s.mood[addDays(today,-r)]==='number') recentTap=true;
+  if(level==='green' && !fresh && !recentTap) level='none';
+  return {level:level, reasons:reasons, check:lc, age:age, mood:mf, sleep:ss};
+}
+
+/* ---------------- mode ---------------- */
+var MODES=['today','check','plan','trend'];
+function setMode(m){
+  for(var i=0;i<MODES.length;i++){
+    document.getElementById(MODES[i]).style.display = (MODES[i]===m) ? 'block' : 'none';
+    document.getElementById('tab-'+MODES[i]).className = (MODES[i]===m) ? 'on' : '';
+  }
+  if(m==='today') renderToday();
+  if(m==='check') renderChecks();
+  if(m==='trend') renderTrend();
+  window.scrollTo(0,0);
+}
+
+/* ---------------- photo slot (on-device only) ---------------- */
+var PKEY='forge-img-early-warning';
+function loadPhoto(){
+  var v=''; try{ v=localStorage.getItem(PKEY)||''; }catch(e){}
+  var el=document.getElementById('photo');
+  if(v){ el.style.backgroundImage='url('+v+')'; el.className='photo set'; }
+  else { el.style.backgroundImage=''; el.className='photo'; }
+}
+function pickPhoto(){ document.getElementById('photo-input').click(); }
+document.getElementById('photo-input').addEventListener('change', function(e){
+  var f=e.target.files && e.target.files[0]; if(!f) return;
+  var r=new FileReader();
+  r.onload=function(){ try{ localStorage.setItem(PKEY, r.result); }catch(err){ alert('Image too large to store on this device.'); } loadPhoto(); };
+  r.readAsDataURL(f);
+});
+var lpTimer=null;
+document.getElementById('photo').addEventListener('touchstart', function(){ lpTimer=setTimeout(function(){
+  if(confirm('Remove this image?')){ try{ localStorage.removeItem(PKEY); }catch(e){} loadPhoto(); }
+}, 650); });
+document.getElementById('photo').addEventListener('touchend', function(){ if(lpTimer) clearTimeout(lpTimer); });
+
+/* ---------------- today ---------------- */
+var LIGHT_T={green:'<b>Green</b>', amber:'<b>Amber</b>', red:'<b>Red</b>', none:'<b>Not set yet</b>'};
+function renderToday(){
+  var s=load(), t=todayKey(), ev=evaluate(s,t);
+  var L=document.getElementById('light');
+  L.className='light '+ev.level;
+  var h='<div class="lk">Where things stand</div><div class="lt">'+LIGHT_T[ev.level]+'</div>';
+  if(ev.reasons.length){ for(var i=0;i<ev.reasons.length;i++) h+='<div class="lr">'+ev.reasons[i]+'</div>'; }
+  else if(ev.level==='none'){ h+='<div class="lr">Do your first weekly check and start tapping your days. The light needs something to read.</div>'; }
+  else { h+='<div class="lr">None of the tracked signs has moved. That is not an all-clear; if something feels wrong, act anyway.</div>'; }
+  L.innerHTML=h;
+  document.getElementById('redbox').style.display = ev.level==='red' ? 'block' : 'none';
+  document.getElementById('ambercard').style.display = (ev.level==='amber'||ev.level==='red') ? 'block' : 'none';
+  var bk=breakCheckDue(s,t), bx=document.getElementById('breakbox');
+  if(bk){ bx.innerHTML='<b>'+bk[1]+' has started.</b> This is when it has surfaced before: the work stops and what was underneath shows. Do the full weekly check today, even if you did one this week. <div class="toolbar"><button class="sbtn" onclick="setMode(\'check\')">Open the check</button></div>'; bx.style.display='block'; }
+  else bx.style.display='none';
+  var cr=crunchNow(t), cx=document.getElementById('crunchbox');
+  if(cr){ cx.innerHTML='<b>Crunch: '+cr[2]+', until '+fdate(cr[1])+'.</b> Your signs may be hidden while you are this busy. Keep tapping, and rate the overload question honestly in your check.'; cx.style.display='block'; }
+  else cx.style.display='none';
+  var cs=document.getElementById('calbox');
+  if(calStale(t)){ cs.innerHTML='<b>The school-year dates on this page have run out.</b> Crunch weeks and break checks are off until next year&rsquo;s dates are loaded. Ask Claude to load the 2027&ndash;28 calendar.'; cs.style.display='block'; }
+  else cs.style.display='none';
+  renderTaps(s,t); renderAmber(s,t); renderSleep(s,t,ev); renderDue(ev);
+}
+function renderTaps(s,t){
+  var h=''; for(var i=1;i<=5;i++){
+    h+='<button class="tap'+(s.mood[t]===i?' on':'')+'" onclick="tapMood('+i+')"><span class="tn">'+i+'</span><span class="tl">'+MOOD_L[i-1]+'</span></button>';
+  }
+  document.getElementById('taps').innerHTML=h;
+  document.getElementById('tap-saved').textContent = (typeof s.mood[t]==='number') ? 'Saved for today: '+s.mood[t]+' · '+MOOD_L[s.mood[t]-1] : 'Not tapped yet today.';
+}
+function tapMood(n){ var s=load(); s.mood[todayKey()]=n; if(save(s)) renderToday(); }
+function renderAmber(s,t){
+  var done=s.amber[t]||{}, h='';
+  for(var i=0;i<AMBER.length;i++){ var k=AMBER[i][0];
+    h+='<div class="tick'+(done[k]?' done':'')+'" onclick="tickAmber(\''+k+'\')"><div class="tb">✓</div><div class="tx">'+AMBER[i][1]+'</div></div>'; }
+  document.getElementById('amberticks').innerHTML=h;
+}
+function tickAmber(k){ var s=load(), t=todayKey(); var d=s.amber[t]||{}; d[k]=!d[k]; s.amber[t]=d; if(save(s)) renderAmber(s,t); }
+function fmtMin(m){ return Math.floor(m/60)+'h '+pad(Math.round(m%60))+'m'; }
+function renderSleep(s,t,ev){
+  var el=document.getElementById('sleepline'), v=s.sleep[t];
+  if(typeof v!=='number'){ el.innerHTML = sleepStatus || 'No sleep reading for last night yet.'; return; }
+  var b=ev.sleep.base, h=fmtMin(v);
+  if(b===null) h+=' &middot; the page needs about ten more nights before it knows your usual.';
+  else { var d=v-b; h+=' &middot; usual '+fmtMin(b)+' ('+(d>=0?'+':'−')+Math.abs(Math.round(d))+' min)'; if(Math.abs(d)>=60) h+=' &middot; <b>an hour or more off</b>'; }
+  el.innerHTML=h;
+}
+function renderDue(ev){
+  var el=document.getElementById('dueline');
+  if(!ev.check){ el.innerHTML='No check yet. Do the first one now; it sets the starting point.'; return; }
+  var sc=scoreCheck(ev.check);
+  var line='Last check '+fdate(ev.check.d)+' ('+(ev.age===0?'today':ev.age===1?'yesterday':ev.age+' days ago')+'): PHQ-9 '+sc.phq+', '+sc.sigHigh+' of 5 signs up'+(sc.load!==null&&sc.load>=2?', work clearly spilling over':'')+'.';
+  if(ev.age>=14) line+=' <b>Overdue</b>, and too old to count toward the light. Do one today.';
+  else if(ev.age>=7) line+=' <b>Due.</b>';
+  el.innerHTML=line;
+}
+
+/* ---------------- sleep feed from the brief ---------------- */
+var sleepStatus='';
+function pullSleep(){
+  try{
+    fetch('./data.json?cb='+Date.now(),{cache:'no-store'}).then(function(r){ if(!r.ok) throw new Error('HTTP '+r.status); return r.json(); })
+    .then(function(d){
+      var sl=d&&d.sleep, mins=sl&&typeof sl.duration_min==='number'?sl.duration_min:null;
+      if(mins===null||!d.updated){ sleepStatus='The brief has no sleep reading for last night.'; renderToday(); return; }
+      var key=ymd(new Date(d.updated));
+      var s=load(); s.sleep[key]=mins; save(s); renderToday();
+    }).catch(function(e){ sleepStatus='Could not read the sleep feed ('+esc(e.message)+'). Daily taps and checks still work.'; renderToday(); });
+  }catch(e){ sleepStatus='Could not read the sleep feed.'; }
+}
+
+/* ---------------- check ---------------- */
+function emptyDraft(){ return {phq:[null,null,null,null,null,null,null,null,null], sig:[null,null,null,null,null], load:null}; }
+var draft=emptyDraft();
+function buildCheck(){
+  var h='';
+  for(var i=0;i<9;i++){
+    h+='<div class="q9"><div class="qt"><span class="qn">'+(i+1)+'</span>'+PHQ[i]+'</div><div class="opts">';
+    for(var o=0;o<4;o++) h+='<button class="opt'+(draft.phq[i]===o?' on':'')+'" onclick="pick(\'phq\','+i+','+o+')">'+PHQ_OPTS[o]+'</button>';
+    h+='</div></div>';
+  }
+  document.getElementById('phq').innerHTML=h;
+  h='';
+  for(var j=0;j<5;j++){
+    h+='<div class="q9 sig"><div class="qt"><span class="qn">'+(j+1)+'</span>'+SIGNS[j]+'</div><div class="opts">';
+    for(var p=0;p<4;p++) h+='<button class="opt'+(draft.sig[j]===p?' on':'')+'" onclick="pick(\'sig\','+j+','+p+')">'+SIG_OPTS[p]+'</button>';
+    h+='</div></div>';
+  }
+  document.getElementById('sig').innerHTML=h;
+  h='<div class="q9 sig"><div class="qt"><span class="qn">W</span>'+LOAD_Q+'</div><div class="opts">';
+  for(var q=0;q<4;q++) h+='<button class="opt'+(draft.load===q?' on':'')+'" onclick="pickLoad('+q+')">'+SIG_OPTS[q]+'</button>';
+  document.getElementById('loadq').innerHTML=h+'</div></div>';
+}
+function pickLoad(o){ draft.load=o; buildCheck(); }
+function pick(part,i,o){ draft[part][i]=o; buildCheck(); }
+function clearCheck(){ draft=emptyDraft(); buildCheck(); document.getElementById('checkresult').className='analysis result'; }
+function saveCheck(){
+  var miss=[]; for(var i=0;i<9;i++) if(draft.phq[i]===null) miss.push('PHQ '+(i+1));
+  for(var j=0;j<5;j++) if(draft.sig[j]===null) miss.push('sign '+(j+1));
+  if(draft.load===null) miss.push('workload');
+  if(miss.length){ alert('Answer every item first. Missing: '+miss.join(', ')); return; }
+  var s=load(), t=todayKey();
+  s.checks = s.checks.filter(function(c){ return c.d!==t; });
+  var c={d:t, phq:draft.phq.slice(), sig:draft.sig.slice(), load:draft.load};
+  s.checks.push(c);
+  if(!save(s)) return;
+  var sc=scoreCheck(c), ev=evaluate(s,t);
+  var h='<div class="ah">Saved &middot; '+fdate(t)+'</div>';
+  h+='<div class="aq">PHQ-9: <b>'+sc.phq+'</b> ('+phqBand(sc.phq)+'). Signs clearly up: <b>'+sc.sigHigh+' of 5</b>. Workload: <b>'+SIG_OPTS[sc.load].toLowerCase()+'</b>.</div>';
+  if(sc.item9>0) h+='<div class="flag"><b>Question 9 was above &ldquo;not at all&rdquo;.</b> That is red whatever the total. Contact your psychiatrist today. If the thoughts are there now, call or text 9-8-8. In immediate danger, 9-1-1.<div><a class="call" href="tel:988">Call 9-8-8</a><a class="call" href="sms:988">Text 9-8-8</a></div></div>';
+  h+='<div class="aq">The light is now <b>'+(ev.level==='none'?'not set':ev.level)+'</b>.'+(ev.level==='amber'?' The amber list is on the Today tab.':ev.level==='red'?' The red steps are on the Today tab.':'')+'</div>';
+  var r=document.getElementById('checkresult'); r.innerHTML=h; r.className='analysis result on';
+  draft=emptyDraft(); buildCheck();
+  renderChecks();
+}
+function delCheck(d){ if(!confirm('Delete the check from '+fdate(d)+'?')) return; var s=load(); s.checks=s.checks.filter(function(c){ return c.d!==d; }); save(s); renderChecks(); }
+function renderChecks(){
+  var s=load(), L=s.checks.slice().sort(function(a,b){ return a.d<b.d?1:-1; }), h='';
+  if(!L.length) h='<div class="empty">No checks yet.</div>';
+  for(var i=0;i<L.length;i++){ var sc=scoreCheck(L[i]);
+    h+='<div class="entry"><div class="edate"><span>'+fdate(L[i].d)+'</span><span class="del" onclick="delCheck(\''+L[i].d+'\')">&times;</span></div>'+
+       '<div class="erow"><span class="el">PHQ-9</span>'+sc.phq+' &middot; '+phqBand(sc.phq)+(sc.item9>0?' &middot; <b style="color:#ffc0c0">Q9 above zero</b>':'')+'</div>'+
+       '<div class="erow"><span class="el">Signs up</span>'+sc.sigHigh+' of 5</div>'+
+       (sc.load!==null?'<div class="erow"><span class="el">Workload</span>'+SIG_OPTS[sc.load]+'</div>':'')+'</div>';
+  }
+  document.getElementById('checklist').innerHTML=h;
+}
+
+/* ---------------- plan lists ---------------- */
+function buildPlan(){
+  var h=''; for(var i=0;i<SIGNS.length;i++) h+='<div class="sigrow"><div class="sn">'+(i+1)+'</div><div>'+SIGNS[i]+'</div></div>';
+  document.getElementById('planSigs').innerHTML=h;
+  h=''; for(var j=0;j<AMBER.length;j++) h+='<div class="move">'+AMBER[j][1]+'</div>';
+  document.getElementById('planAmber').innerHTML=h;
+  document.getElementById('planCrunch').innerHTML=CAL.crunch.map(function(c){ return fdate(c[0])+'&ndash;'+fdate(c[1]); }).join(', ');
+  document.getElementById('planBreaks').innerHTML=CAL.breaks.map(function(b){ return b[1].toLowerCase()+' '+fdate(b[0]); }).join(', ');
+}
+
+/* ---------------- charts ---------------- */
+var W=600, H=200, PL=34, PR=10, PT=10, PB=24;
+function axisX(start, days){ return function(key){ return PL + (daysBetween(start,key)/(days-1))*(W-PL-PR); }; }
+function axisY(min,max){ return function(v){ return PT + (1-(v-min)/(max-min))*(H-PT-PB); }; }
+function frame(ticks, y, start, days, x){
+  var g='';
+  for(var i=0;i<ticks.length;i++){ var yy=y(ticks[i]);
+    g+='<line x1="'+PL+'" x2="'+(W-PR)+'" y1="'+yy+'" y2="'+yy+'" stroke="rgba(122,175,255,.14)"/>'+
+       '<text x="'+(PL-6)+'" y="'+(yy+4)+'" text-anchor="end" font-size="11" fill="rgba(234,244,255,.55)">'+ticks[i]+'</text>'; }
+  for(var w=0;w<days;w+=14){ var k=addDays(start,w);
+    g+='<text x="'+x(k)+'" y="'+(H-6)+'" text-anchor="middle" font-size="11" fill="rgba(234,244,255,.55)">'+fdate(k)+'</text>'; }
+  return g;
+}
+function svg(inner){ return '<svg viewBox="0 0 '+W+' '+H+'" role="img">'+inner+'</svg>'; }
+function emptyChart(msg){ return '<div class="empty" style="padding:18px 4px">'+msg+'</div>'; }
+function renderTrend(){
+  var s=load(), t=todayKey(), days=56, start=addDays(t,-(days-1)), x=axisX(start,days);
+  // mood
+  var y=axisY(1,5), dots='', line='', any=false;
+  for(var i=0;i<days;i++){ var k=addDays(start,i), v=s.mood[k];
+    if(typeof v==='number'){ any=true; dots+='<circle cx="'+x(k)+'" cy="'+y(v)+'" r="3" fill="rgba(127,191,255,.55)"/>'; }
+    var a=weekAvg(s.mood,k); if(a!==null) line+=(line?' L':'M')+x(k).toFixed(1)+' '+y(a).toFixed(1); }
+  document.getElementById('ch-mood').innerHTML = any ? svg(frame([1,2,3,4,5],y,start,days,x)+dots+(line?'<path d="'+line+'" fill="none" stroke="#f5d76e" stroke-width="2.5"/>':'')) : emptyChart('No daily taps yet.');
+  // phq
+  var yp=axisY(0,27), pts=[], g='';
+  var C=s.checks.slice().sort(function(a,b){ return a.d<b.d?-1:1; });
+  for(var j=0;j<C.length;j++) if(daysBetween(start,C[j].d)>=0) pts.push([x(C[j].d), yp(scoreCheck(C[j]).phq), scoreCheck(C[j])]);
+  if(pts.length){
+    g+=frame([0,5,10,15,20,27],yp,start,days,x);
+    g+='<line x1="'+PL+'" x2="'+(W-PR)+'" y1="'+yp(10)+'" y2="'+yp(10)+'" stroke="#f5d76e" stroke-dasharray="5 4" stroke-width="1.5"/>';
+    g+='<line x1="'+PL+'" x2="'+(W-PR)+'" y1="'+yp(15)+'" y2="'+yp(15)+'" stroke="#ff8a8a" stroke-dasharray="5 4" stroke-width="1.5"/>';
+    var pl=''; for(var p=0;p<pts.length;p++) pl+=(p?' L':'M')+pts[p][0].toFixed(1)+' '+pts[p][1].toFixed(1);
+    if(pts.length>1) g+='<path d="'+pl+'" fill="none" stroke="#7fbfff" stroke-width="2"/>';
+    for(var q=0;q<pts.length;q++){ var col=pts[q][2].item9>0||pts[q][2].phq>=15?'#ff8a8a':pts[q][2].phq>=10?'#f5d76e':'#7fbfff';
+      g+='<circle cx="'+pts[q][0]+'" cy="'+pts[q][1]+'" r="4.5" fill="'+col+'"/>'; }
+    document.getElementById('ch-phq').innerHTML=svg(g);
+  } else document.getElementById('ch-phq').innerHTML=emptyChart('No weekly checks in the last eight weeks.');
+  // sleep
+  var ys=axisY(4,10), sl='', sd='', anyS=false, base=sleepBaseline(s.sleep,t); g='';
+  for(var r=0;r<days;r++){ var kk=addDays(start,r), m=s.sleep[kk];
+    if(typeof m==='number'){ anyS=true; var hrs=Math.max(4,Math.min(10,m/60)); sd+='<circle cx="'+x(kk)+'" cy="'+ys(hrs)+'" r="3" fill="#b48cff"/>'; sl+=(sl?' L':'M')+x(kk).toFixed(1)+' '+ys(hrs).toFixed(1); } }
+  if(anyS){
+    g+=frame([4,6,8,10],ys,start,days,x);
+    if(base!==null){ var hi=Math.min(10,base/60+1), lo=Math.max(4,base/60-1);
+      g+='<rect x="'+PL+'" width="'+(W-PL-PR)+'" y="'+ys(hi)+'" height="'+(ys(lo)-ys(hi))+'" fill="rgba(63,208,192,.12)"/>'; }
+    g+='<path d="'+sl+'" fill="none" stroke="rgba(180,140,255,.6)" stroke-width="1.5"/>'+sd;
+    document.getElementById('ch-sleep').innerHTML=svg(g);
+  } else document.getElementById('ch-sleep').innerHTML=emptyChart('No sleep readings yet. They arrive as you open the page each day.');
+}
+
+/* ---------------- backup ---------------- */
+function exportData(){
+  var blob=new Blob([JSON.stringify(load(),null,1)],{type:'application/json'});
+  var a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download='early-warning-backup-'+todayKey()+'.json';
+  document.body.appendChild(a); a.click(); setTimeout(function(){ URL.revokeObjectURL(a.href); a.remove(); }, 500);
+  document.getElementById('bk-msg').textContent='Exported.';
+}
+document.getElementById('imp').addEventListener('change', function(e){
+  var f=e.target.files&&e.target.files[0]; if(!f) return;
+  var r=new FileReader(); r.onload=function(){
+    try{ var v=JSON.parse(r.result); if(!v||typeof v!=='object'||!Array.isArray(v.checks)||typeof v.mood!=='object') throw new Error('not a backup');
+      var cur=load(), k;
+      for(k in v.mood) if(!(k in cur.mood)) cur.mood[k]=v.mood[k];
+      for(k in (v.sleep||{})) if(!(k in cur.sleep)) cur.sleep[k]=v.sleep[k];
+      for(k in (v.amber||{})) if(!(k in cur.amber)) cur.amber[k]=v.amber[k];
+      var have={}; cur.checks.forEach(function(c){ have[c.d]=1; });
+      v.checks.forEach(function(c){ if(!have[c.d]) cur.checks.push(c); });
+      if(save(cur)){ document.getElementById('bk-msg').textContent='Imported. Entries already on this phone were kept; only missing days were added.'; renderTrend(); }
+    }catch(err){ document.getElementById('bk-msg').textContent='That file is not an Early Warning backup. Nothing was changed.'; }
+  }; r.readAsText(f); e.target.value='';
+});
+
+/* ---------------- init ---------------- */
+loadPhoto(); buildCheck(); buildPlan(); renderToday(); pullSleep();
+</script>
+</body>
+</html>
