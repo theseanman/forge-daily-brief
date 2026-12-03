@@ -241,6 +241,13 @@
   .dexp{ font-size:14px; line-height:1.55; color:var(--ink-dim); margin-top:8px; display:none; }
   .dexp.on{ display:block; }
   .score{ font-size:12px; letter-spacing:.14em; text-transform:uppercase; font-weight:800; color:var(--ink-quiet); }
+  .lsn-ctl{ display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin:8px 0 4px; }
+  .lsn-ctl select{ background:rgba(5,22,52,.6); color:var(--ink); border:1px solid var(--line); border-radius:9px; padding:7px 8px; font:inherit; font-size:12.5px; max-width:100%; }
+  .lsn-status{ font-size:12.5px; color:var(--ink-quiet); min-height:18px; margin-top:4px; }
+  .script{ margin-top:10px; max-height:340px; overflow-y:auto; padding-right:4px; }
+  .script p{ font-size:14.5px; line-height:1.6; color:var(--ink-dim); margin:0 0 9px; padding:6px 9px; border-radius:9px; border-left:3px solid transparent; }
+  .script p.now{ background:rgba(180,140,255,.16); border-left-color:var(--violet); color:var(--ink); }
+  .script p.pz:after{ content:'\00a0\00b7 silence'; font-size:10.5px; letter-spacing:.1em; text-transform:uppercase; color:var(--ink-quiet); }
 </style>
 </head>
 <body>
@@ -269,6 +276,24 @@
     <input type="file" id="photo-input" accept="image/*" style="display:none">
 
     <div class="card violet" id="thisweek"></div>
+
+    <div class="card" id="listen">
+      <div class="p-head"><div class="p-name">Listen</div></div>
+      <div class="p-ess">The guided practice, read aloud by your phone&rsquo;s voice, with real silences where you are asked to notice something. Sit or lie down; not while driving.</div>
+      <div class="lsn-ctl">
+        <select id="lsnWeek" onchange="lsnPickWeek()"></select>
+        <button class="sbtn" id="lsnPlay" onclick="lsnToggle()">Play</button>
+        <button class="sbtn ghost" onclick="lsnStop()">From the start</button>
+      </div>
+      <div class="lsn-ctl">
+        <select id="lsnRate" onchange="lsnSet('rate',+this.value)"><option value="0.8">Speed 0.8</option><option value="0.9">Speed 0.9</option><option value="1">Speed 1.0</option></select>
+        <select id="lsnPause" onchange="lsnSet('pause',+this.value)"><option value="10">Silences 10 s</option><option value="15">Silences 15 s</option><option value="20">Silences 20 s</option></select>
+        <select id="lsnVoice" onchange="lsnSet('voice',this.value)"></select>
+      </div>
+      <div class="lsn-status" id="lsnStatus"></div>
+      <div class="script" id="lsnScript"></div>
+      <div class="note">Tip: for a more natural voice, download an &ldquo;Enhanced&rdquo; English voice in your phone&rsquo;s accessibility settings, then pick it here. The track may stop if the screen locks.</div>
+    </div>
 
     <div class="card">
       <div class="p-head"><div class="p-name">Today&rsquo;s practice</div></div>
@@ -435,7 +460,7 @@ var DRILL=[
 
 /* ---------------- store ---------------- */
 var SKEY='forge-off-autopilot';
-function blank(){ return {ticks:{}, log:[], drillBest:0, sound:true}; }
+function blank(){ return {ticks:{}, log:[], drillBest:0, sound:true, lsnRate:0.9, lsnPause:15, lsnVoice:''}; }
 function load(){ try{ var v=JSON.parse(localStorage.getItem(SKEY)||'null'); if(!v||typeof v!=='object'||Array.isArray(v)) return blank();
   var b=blank(); for(var k in b) if(k in v) b[k]=v[k]; if(!Array.isArray(b.log)) b.log=[]; if(!b.ticks||typeof b.ticks!=='object') b.ticks={}; return b; }catch(e){ return blank(); } }
 function save(s){ try{ localStorage.setItem(SKEY, JSON.stringify(s)); return true; }catch(e){ alert('Could not save on this device. Nothing was stored.'); return false; } }
@@ -447,6 +472,7 @@ function setMode(m){
     document.getElementById(MODES[i]).style.display = (MODES[i]===m) ? 'block' : 'none';
     document.getElementById('tab-'+MODES[i]).className = (MODES[i]===m) ? 'on' : '';
   }
+  if(m!=='week') lsnStop();
   if(m==='week') renderWeek(); if(m==='weeks') renderWeeks(); if(m==='log') renderLog();
   if(m==='space') renderSpace(); if(m==='drill') startRound();
   window.scrollTo(0,0);
@@ -478,6 +504,7 @@ function renderWeek(){
   document.getElementById('ticks').innerHTML=th;
   var days=0, from=weekStart(n), span=daysBetween(from,t)+1;
   for(var k=0;k<span;k++){ var dd=s.ticks[addDays(from,k)]; if(dd){ for(var x in dd) if(dd[x]){ days++; break; } } }
+  if(!LSN.playing) lsnRender();
   document.getElementById('wkcount').textContent='Practised on '+days+' of '+span+' day'+(span===1?'':'s')+' so far this week.';
   var nextSun=t; while(new Date(nextSun.replace(/-/g,'/')).getDay()!==0) nextSun=addDays(nextSun,1);
   document.getElementById('sunday').innerHTML='<b>Sunday check-in, '+(nextSun===t?'today':fdate(nextSun))+'.</b> Bring your Log to Claude alongside your weekly Early Warning check: what you practised, what came up, what got in the way. The next week&rsquo;s track comes from that conversation.';
@@ -587,6 +614,86 @@ function answer(btn){ if(answered) return; answered=true;
   var bs=c.querySelectorAll('.dopt'); for(var i=0;i<bs.length;i++){ if(opts[i]===d.a) bs[i].className='dopt right'; else if(bs[i]===btn) bs[i].className='dopt wrong'; }
   var ex=document.getElementById('dexp'); ex.innerHTML=(right?'<b>Right.</b> ':'<b>Not quite.</b> ')+d.e+'<div class="toolbar"><button class="sbtn" onclick="ri++;showQ()">Next</button></div>'; ex.className='dexp on';
 }
+
+var SCRIPTS={"1": {"title": "Off Autopilot - MBCT Week 1", "sub": "Body scan", "paras": [{"t": "Sit or lie somewhere you will not be interrupted for about ten minutes. Not while driving.", "p": 0}, {"t": "This is not a relaxation track, Sean. You are not trying to feel calm, or empty your mind, or get anything right. You are practising one thing: noticing what is here, and noticing when your attention has wandered off. If you feel relaxed, fine. If you feel restless or bored, that is fine too. Both are things to notice.", "p": 0}, {"t": "If you want more time at any point, pause the audio and stay with it as long as you like.", "p": 0}, {"t": "Let your eyes close, or rest your gaze on a spot on the floor.", "p": 0}, {"t": "Start with the simple fact that you are breathing. You do not need to change it. Just notice the next breath coming in. And the breath going out.", "p": 1}, {"t": "Now notice where your body meets what is holding it up. The weight of you, resting on the chair, or the floor, or the bed. The pressure under your legs. Under your back. The feeling of your feet against the ground, or the air around them.", "p": 1}, {"t": "In a moment, you are going to move your attention slowly through your body, like a light moving from one place to the next. Wherever it lands, you are simply asking: what is here right now? Warmth or coolness. Tightness, tingling, pressure, an itch, a dull ache. Or nothing at all. Nothing is also something to notice.", "p": 0}, {"t": "Bring your attention down to the toes of your left foot. Without moving them, just feel them. Maybe you can feel the toes touching each other, or the sock, or the shoe. If you can't feel anything, notice that. That counts.", "p": 1}, {"t": "Let your attention spread to the sole of the left foot. The heel, where it presses. The top of the foot. The ankle.", "p": 1}, {"t": "Now move up into the lower left leg. The shin, the calf. The knee. Then the thigh, heavy and resting.", "p": 1}, {"t": "At some point, your mind will drift. It might go to tonight's class, to something a student said today, to a list of things you haven't done. That is not a mistake. That is what minds do. The practice is the moment you notice it. When you notice, say quietly to yourself, \"thinking,\" and bring your attention back to where you were in the body. That noticing and returning is the whole exercise. Every time you do it, it counts as a rep.", "p": 1}, {"t": "Now let your attention leave the left leg and move over to the toes of the right foot. Feel what is there. The sole of the foot. The heel. The top of the foot and the ankle.", "p": 1}, {"t": "Up into the right calf and shin. The right knee. The right thigh.", "p": 1}, {"t": "Now notice both legs together, from the feet up to the hips.", "p": 1}, {"t": "Move your attention into the hips and the pelvis. The weight of your body sitting down into them.", "p": 1}, {"t": "Now the lower back. Many people carry tightness here. If you find some, you do not have to fix it. Just notice what it feels like. Where it starts and where it stops. Whether it stays the same or shifts.", "p": 1}, {"t": "Up into the middle back and the upper back. The shoulder blades.", "p": 1}, {"t": "Now bring your attention round to the belly. Notice it rising a little as you breathe in, and falling as you breathe out. Then the chest. The ribs widening and settling.", "p": 1}, {"t": "If a feeling shows up here, irritation, heaviness, a sense of things being hard, notice that it is a feeling in the body. Where is it? What does it actually feel like, as a sensation? You are not trying to make it go away. You are just looking at it, the way you might look at the weather.", "p": 1}, {"t": "Now move to the hands. The fingertips of both hands. The palms. The backs of the hands. The wrists.", "p": 1}, {"t": "Up through the forearms, the elbows, the upper arms. Into the shoulders. The shoulders are another place people store the day. Notice what is there.", "p": 1}, {"t": "Now the neck. The throat. The back of the head.", "p": 1}, {"t": "The face. The jaw, which may be clenched. The mouth. The cheeks. Around the eyes. The forehead. The top of the head.", "p": 1}, {"t": "Now widen your attention to take in the whole body at once. From the top of your head to the soles of your feet. Breathing. Sitting or lying here. Just as it is.", "p": 1}, {"t": "Notice how many times your mind wandered during this. Maybe a few times. Maybe twenty. The number does not matter. Every time you noticed and came back, you practised the skill this course is built on: catching where your mind has gone before it takes you somewhere you did not choose to go.", "p": 0}, {"t": "This week, there are three small things to practise.", "p": 0}, {"t": "First, this body scan, once a day, whenever you can fit it in.", "p": 0}, {"t": "Second, pick one routine thing you do every day, brushing your teeth, your first coffee, the walk from the car to the school, and do it with your full attention on the sensations. When your mind wanders, notice and come back.", "p": 0}, {"t": "Third, once this week, eat one meal, or even the first few bites, slowly and with attention. The taste, the texture, the smell.", "p": 0}, {"t": "That is week one. You are learning to notice when you are on autopilot. That noticing is where everything else in this course starts.", "p": 0}, {"t": "Take one more breath. Feel your feet on the ground. Then open your eyes, and carry on with your day.", "p": 0}]}};
+/* ---------------- listen (built-in speech) ---------------- */
+var LSN={week:null, i:0, playing:false, timer:null, utt:null, gen:0};
+function lsnPrefs(){ var s=load(); return {rate:s.lsnRate||0.9, pause:(typeof s.lsnPause==='number'?s.lsnPause:15), voice:s.lsnVoice||''}; }
+function lsnSet(k,v){ var s=load(); if(k==='rate') s.lsnRate=v; if(k==='pause') s.lsnPause=v; if(k==='voice') s.lsnVoice=v; save(s); }
+function lsnAvail(){ return ('speechSynthesis' in window) && ('SpeechSynthesisUtterance' in window); }
+function lsnWeeks(){ var n=weekFor(todayKey()), out=[]; for(var k in SCRIPTS) if(+k<=n) out.push(+k); return out.sort(function(a,b){return a-b;}); }
+function lsnVoices(){
+  if(!lsnAvail()) return [];
+  var v=window.speechSynthesis.getVoices()||[];
+  return v.filter(function(x){ return /^en/i.test(x.lang); });
+}
+function lsnBestVoice(list){
+  var pref=lsnPrefs().voice; for(var i=0;i<list.length;i++) if(list[i].name===pref) return list[i];
+  var score=function(x){ var s=0; if(/enhanced|premium|siri|neural|natural/i.test(x.name)) s+=4; if(/en-CA/i.test(x.lang)) s+=2; else if(/en-US|en-GB/i.test(x.lang)) s+=1; if(x.localService) s+=1; return s; };
+  return list.slice().sort(function(a,b){ return score(b)-score(a); })[0]||null;
+}
+function lsnRenderVoices(){
+  var sel=document.getElementById('lsnVoice'), list=lsnVoices(), best=lsnBestVoice(list), h='';
+  if(!list.length){ sel.style.display='none'; return; }
+  sel.style.display='';
+  for(var i=0;i<list.length;i++) h+='<option value="'+esc(list[i].name)+'"'+(best&&best.name===list[i].name?' selected':'')+'>'+esc(list[i].name)+'</option>';
+  sel.innerHTML=h;
+}
+function lsnRender(){
+  var ws=lsnWeeks(), cur=weekFor(todayKey()), sel=document.getElementById('lsnWeek'), h='';
+  if(!ws.length){ document.getElementById('listen').style.display='none'; return; }
+  document.getElementById('listen').style.display='';
+  if(LSN.week===null || ws.indexOf(LSN.week)<0) LSN.week = ws.indexOf(cur)>=0 ? cur : ws[ws.length-1];
+  for(var i=0;i<ws.length;i++) h+='<option value="'+ws[i]+'"'+(ws[i]===LSN.week?' selected':'')+'>Week '+ws[i]+' &middot; '+SCRIPTS[ws[i]].sub+'</option>';
+  sel.innerHTML=h;
+  var pr=lsnPrefs(); document.getElementById('lsnRate').value=String(pr.rate); document.getElementById('lsnPause').value=String(pr.pause);
+  var P=SCRIPTS[LSN.week].paras, sh='';
+  for(var j=0;j<P.length;j++) sh+='<p id="lp'+j+'" class="'+(P[j].p?'pz':'')+(LSN.playing&&j===LSN.i?' now':'')+'">'+esc(P[j].t)+'</p>';
+  document.getElementById('lsnScript').innerHTML=sh;
+  lsnRenderVoices();
+  if(!lsnAvail()) lsnStatus('This browser cannot read aloud. The script is here to read, and the PDF still works in Speechify.');
+  else if(!LSN.playing) lsnStatus(LSN.i>0?'Paused at paragraph '+(LSN.i+1)+' of '+P.length+'.':'Ready. Total about '+lsnMinutes(LSN.week)+' minutes with silences.');
+}
+function lsnMinutes(w){ var P=SCRIPTS[w].paras, words=0, pz=0; for(var i=0;i<P.length;i++){ words+=P[i].t.split(/\s+/).length; pz+=P[i].p; }
+  return Math.round(words/(150*lsnPrefs().rate) + pz*lsnPrefs().pause/60); }
+function lsnStatus(t){ document.getElementById('lsnStatus').textContent=t; }
+function lsnPickWeek(){ lsnStop(); LSN.week=+document.getElementById('lsnWeek').value; lsnRender(); }
+function lsnMark(){ var ps=document.querySelectorAll('#lsnScript p'); for(var i=0;i<ps.length;i++) ps[i].className=(SCRIPTS[LSN.week].paras[i].p?'pz':'')+(LSN.playing&&i===LSN.i?' now':'');
+  var el=document.getElementById('lp'+LSN.i), box=document.getElementById('lsnScript'); if(el&&box&&LSN.playing){ try{ box.scrollTop=el.offsetTop-box.offsetTop-20; }catch(e){} } }
+function lsnSentences(t){ var m=t.match(/[^.!?]+[.!?]+["”’]?\s*|[^.!?]+$/g); return m?m.map(function(x){return x.trim();}).filter(Boolean):[t]; }
+function lsnSpeakPara(){
+  var P=SCRIPTS[LSN.week].paras;
+  if(LSN.i>=P.length){ lsnDone(); return; }
+  var g=LSN.gen, parts=lsnSentences(P[LSN.i].t), k=0, pr=lsnPrefs(), voice=lsnBestVoice(lsnVoices());
+  lsnMark(); lsnStatus('Paragraph '+(LSN.i+1)+' of '+P.length);
+  var next=function(){
+    if(g!==LSN.gen) return;
+    if(k>=parts.length){
+      var sil=P[LSN.i].p ? pr.pause : 0.6;
+      if(P[LSN.i].p){ var left=sil; lsnStatus('Silence · '+left+' s'); LSN.timer=setInterval(function(){ if(g!==LSN.gen) return; left--; if(left>0) lsnStatus('Silence · '+left+' s'); else { clearInterval(LSN.timer); LSN.timer=null; LSN.i++; lsnSpeakPara(); } },1000); }
+      else LSN.timer=setTimeout(function(){ if(g!==LSN.gen) return; LSN.timer=null; LSN.i++; lsnSpeakPara(); }, sil*1000);
+      return; }
+    var u=new SpeechSynthesisUtterance(parts[k++]); u.rate=pr.rate; u.lang='en-CA'; if(voice){ u.voice=voice; u.lang=voice.lang; }
+    u.onend=next; u.onerror=function(e){ if(g!==LSN.gen) return; if(e&&(e.error==='interrupted'||e.error==='canceled')) return; lsnStatus('The voice stopped unexpectedly. Press Play to carry on.'); LSN.playing=false; document.getElementById('lsnPlay').textContent='Play'; };
+    LSN.utt=u; window.speechSynthesis.speak(u);
+  };
+  next();
+}
+function lsnClear(){ LSN.gen++; if(LSN.timer){ clearInterval(LSN.timer); clearTimeout(LSN.timer); LSN.timer=null; } try{ window.speechSynthesis.cancel(); }catch(e){} }
+function lsnToggle(){
+  if(!lsnAvail()){ lsnStatus('This browser cannot read aloud.'); return; }
+  if(LSN.playing){ lsnClear(); LSN.playing=false; document.getElementById('lsnPlay').textContent='Play'; lsnMark(); lsnStatus('Paused at paragraph '+(LSN.i+1)+'. Play picks up at the start of it.'); return; }
+  lsnClear(); LSN.playing=true; document.getElementById('lsnPlay').textContent='Pause'; lsnSpeakPara();
+}
+function lsnStop(){ lsnClear(); LSN.playing=false; LSN.i=0; var b=document.getElementById('lsnPlay'); if(b) b.textContent='Play'; if(LSN.week!==null) lsnMark(); }
+function lsnDone(){
+  lsnClear(); LSN.playing=false; LSN.i=0; document.getElementById('lsnPlay').textContent='Play'; lsnMark();
+  var t=todayKey(), W=WEEKS[weekFor(t)-1], id=null;
+  for(var i=0;i<W.p.length;i++) if(W.p[i][0]==='scan'||W.p[i][0]==='sit'){ id=W.p[i][0]; break; }
+  if(id && LSN.week===weekFor(t)){ var s=load(), d=s.ticks[t]||{}; d[id]=true; s.ticks[t]=d; save(s); renderWeek(); }
+  lsnStatus('Finished. Ticked for today. Take a breath before you move on.');
+}
+if(lsnAvail() && window.speechSynthesis.addEventListener){ window.speechSynthesis.addEventListener('voiceschanged', function(){ if(document.getElementById('lsnVoice')) lsnRenderVoices(); }); }
 
 /* ---------------- init ---------------- */
 loadPhoto(); renderWeek();
