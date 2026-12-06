@@ -1,0 +1,562 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Psycho-Cybernetics</title>
+<style>
+  :root{
+    --bg-deep:#061c40; --bg-mid:#0d3572; --accent:#4a9de8; --accent-hi:#7fbfff;
+    --ink:#eaf4ff; --ink-dim:rgba(234,244,255,.78); --ink-quiet:rgba(234,244,255,.5);
+    --gold:#f5d76e; --panel:rgba(74,157,232,.10); --line:rgba(122,175,255,.22);
+    --teal:#3fd0c0; --red:#ff8a8a; --violet:#b48cff;
+  }
+  *{ margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  html,body{ min-height:100%; font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    background:radial-gradient(ellipse at 50% -8%, #1e5aa8 0%, var(--bg-mid) 42%, var(--bg-deep) 100%);
+    background-attachment:fixed; color:var(--ink); }
+  .wrap{ max-width:680px; margin:0 auto; padding:20px 16px calc(40px + env(safe-area-inset-bottom)); }
+  .topbar{ display:flex; align-items:center; justify-content:space-between; gap:10px; margin-bottom:14px; }
+  a.back{ color:var(--ink-quiet); text-decoration:none; font-size:12px; letter-spacing:.16em; text-transform:uppercase; font-weight:700; }
+  .toggle{ display:flex; gap:4px; background:rgba(9,36,80,.5); border:1px solid var(--line); border-radius:999px; padding:3px; }
+  .toggle button{ border:0; background:transparent; color:var(--ink-dim); font-size:12.5px; font-weight:800; letter-spacing:.1em; text-transform:uppercase;
+    padding:8px 13px; border-radius:999px; cursor:pointer; }
+  .toggle button.on{ background:var(--accent); color:#06264f; }
+  h1{ font-size:26px; font-weight:300; letter-spacing:-.01em; margin:2px 0 2px; }
+  .sub{ font-size:13px; color:var(--ink-dim); margin-bottom:16px; line-height:1.5; }
+  a.inl{ color:var(--accent-hi); }
+
+  /* photo slot */
+  .photo{ position:relative; width:100%; height:170px; border-radius:16px; overflow:hidden; margin-bottom:20px;
+    border:1px dashed var(--line); background:rgba(9,36,80,.35); display:flex; align-items:center; justify-content:center;
+    background-size:cover; background-position:center; cursor:pointer; }
+  .photo.set{ border-style:solid; }
+  .photo .ph-hint{ font-size:12.5px; letter-spacing:.16em; text-transform:uppercase; color:var(--ink-quiet); font-weight:700; text-align:center; padding:0 20px; }
+  .photo .ph-edit{ position:absolute; right:10px; bottom:10px; background:rgba(6,30,70,.72); color:#fff; font-size:11px; letter-spacing:.12em;
+    text-transform:uppercase; font-weight:800; padding:7px 12px; border-radius:999px; display:none; }
+  .photo.set .ph-edit{ display:block; }
+  .photo.set .ph-hint{ display:none; }
+
+  /* cards */
+  .card{ background:var(--panel); border:1px solid var(--line); border-left:4px solid var(--accent); border-radius:14px; padding:15px 16px; margin-bottom:13px; }
+  .card.teal{ border-left-color:var(--teal); background:rgba(63,208,192,.08); }
+  .card.gold{ border-left-color:var(--gold); background:rgba(245,215,110,.08); }
+  .card.red{ border-left-color:var(--red); background:rgba(255,138,138,.08); }
+  .card.violet{ border-left-color:var(--violet); background:rgba(180,140,255,.09); }
+  .p-head{ display:flex; align-items:baseline; gap:9px; margin-bottom:4px; flex-wrap:wrap; }
+  .p-num{ font-size:12px; font-weight:800; color:var(--accent-hi); letter-spacing:.1em; }
+  .p-name{ font-size:18px; font-weight:700; }
+  .p-ess{ font-size:13.5px; color:var(--ink-dim); font-style:italic; line-height:1.5; margin-bottom:10px; }
+  .trig{ font-size:13px; line-height:1.5; margin:4px 0 8px; color:var(--ink-dim); }
+  .trig b{ color:var(--gold); font-weight:800; letter-spacing:.04em; }
+  .move{ font-size:14px; line-height:1.55; margin:7px 0; padding-left:15px; position:relative; }
+  .move:before{ content:'\2192'; position:absolute; left:0; color:var(--accent); font-weight:700; }
+  .move b{ color:var(--accent-hi); font-weight:700; }
+  .card.teal .move b{ color:#8ff0e4; } .card.teal .move:before{ color:var(--teal); }
+  .card.red .move b{ color:#ffc0c0; } .card.red .move:before{ color:var(--red); }
+  .card.violet .move b{ color:#d4bcff; } .card.violet .move:before{ color:var(--violet); }
+  .ex{ margin-top:11px; padding-top:10px; border-top:1px solid var(--line); }
+  .ex-row{ font-size:13.5px; line-height:1.55; margin:6px 0; }
+  .ex-row .tag{ display:inline-block; min-width:78px; font-size:10.5px; font-weight:800; letter-spacing:.12em; text-transform:uppercase; color:var(--teal); }
+  .note{ font-size:12.5px; color:var(--ink-quiet); line-height:1.5; margin-top:9px; }
+  .section-k{ font-size:11px; letter-spacing:.24em; text-transform:uppercase; color:var(--accent); font-weight:800; margin:22px 0 10px; }
+  .group-k{ font-size:12.5px; letter-spacing:.1em; text-transform:uppercase; color:var(--teal); font-weight:800; margin:16px 0 6px; }
+  .band{ background:rgba(245,215,110,.10); border-left:4px solid var(--gold); border-radius:12px; padding:13px 15px; font-size:14px; line-height:1.6; margin-bottom:13px; }
+  .band b{ color:var(--gold); }
+  .band.warn{ background:rgba(255,138,138,.10); border-left-color:var(--red); }
+  .band.warn b{ color:var(--red); }
+  .band.vio{ background:rgba(180,140,255,.11); border-left-color:var(--violet); }
+  .band.vio b{ color:#d4bcff; }
+  .para{ font-size:14px; line-height:1.6; margin:7px 0; }
+  .para b{ color:var(--accent-hi); }
+  .card.teal .para b{ color:#8ff0e4; }
+  .card.red .para b{ color:#ffc0c0; }
+  .q{ font-size:14px; line-height:1.55; margin:6px 0 6px 4px; padding-left:12px; border-left:2px solid var(--gold); }
+  .step{ display:flex; gap:11px; font-size:14px; line-height:1.55; margin:9px 0; }
+  .step .n{ flex:0 0 22px; height:22px; border-radius:50%; background:rgba(74,157,232,.22); border:1px solid var(--line);
+    display:flex; align-items:center; justify-content:center; font-size:11.5px; font-weight:800; color:var(--accent-hi); margin-top:1px; }
+  .step b{ color:var(--accent-hi); }
+
+  /* evidence pills */
+  .ev{ display:inline-block; font-size:10px; font-weight:800; letter-spacing:.1em; padding:2px 7px; border-radius:999px;
+    border:1px solid var(--line); color:var(--ink-quiet); vertical-align:middle; }
+  .ev.a{ background:rgba(74,157,232,.26); color:#cfe6ff; border-color:rgba(122,175,255,.5); }
+  .ev.b{ background:rgba(74,157,232,.14); color:#b7d8ff; }
+  .ev.c{ background:rgba(245,215,110,.14); color:#f0dc9a; border-color:rgba(245,215,110,.35); }
+  .ev.d{ background:rgba(255,255,255,.06); color:var(--ink-quiet); }
+  .ev.x{ background:rgba(255,138,138,.16); color:#ffb3b3; border-color:rgba(255,138,138,.4); }
+  .key{ font-size:12px; color:var(--ink-quiet); line-height:1.7; }
+  .key b{ color:var(--ink-dim); }
+
+  /* ---------- WORK tab ---------- */
+  #work{ display:none; }
+  #drill{ display:none; }
+  .tool{ background:var(--panel); border:1px solid var(--line); border-left:4px solid var(--accent); border-radius:14px; margin-bottom:13px; overflow:hidden; }
+  .tool.teal{ border-left-color:var(--teal); background:rgba(63,208,192,.07); }
+  .tool.violet{ border-left-color:var(--violet); background:rgba(180,140,255,.08); }
+  .tool.gold{ border-left-color:var(--gold); background:rgba(245,215,110,.07); }
+  .tool-head{ display:flex; align-items:center; gap:10px; padding:14px 16px; cursor:pointer; }
+  .tool-head .tn{ flex:0 0 24px; height:24px; border-radius:50%; background:rgba(74,157,232,.22); border:1px solid var(--line);
+    display:flex; align-items:center; justify-content:center; font-size:11.5px; font-weight:800; color:var(--accent-hi); }
+  .tool-head .tt{ flex:1; font-size:16px; font-weight:700; line-height:1.3; }
+  .tool-head .cnt{ font-size:10.5px; font-weight:800; letter-spacing:.1em; color:var(--ink-quiet); }
+  .tool-head .chev{ color:var(--ink-quiet); font-size:15px; transition:transform .25s; }
+  .tool.open .tool-head .chev{ transform:rotate(90deg); }
+  .tool-body{ display:none; padding:0 16px 16px; }
+  .tool.open .tool-body{ display:block; }
+  .why{ font-size:13px; line-height:1.55; color:var(--ink-dim); border-top:1px solid var(--line); padding-top:11px; margin-bottom:12px; }
+  .why b{ color:var(--gold); }
+  .fl{ margin-bottom:11px; }
+  .fl label{ display:block; font-size:11px; letter-spacing:.14em; text-transform:uppercase; font-weight:800; color:var(--accent-hi); margin-bottom:5px; }
+  .fl .hintline{ font-size:12px; color:var(--ink-quiet); line-height:1.45; margin-bottom:6px; }
+  textarea, input[type=text], select{ width:100%; background:rgba(5,22,52,.55); border:1px solid var(--line); border-radius:10px;
+    color:var(--ink); font-size:14.5px; line-height:1.5; padding:10px 12px; font-family:inherit; resize:vertical; }
+  textarea:focus, input[type=text]:focus, select:focus{ outline:2px solid var(--accent); outline-offset:0; border-color:transparent; }
+  textarea::placeholder, input::placeholder{ color:rgba(234,244,255,.3); }
+  select{ appearance:none; -webkit-appearance:none; background-image:linear-gradient(45deg,transparent 50%,var(--accent-hi) 50%),linear-gradient(135deg,var(--accent-hi) 50%,transparent 50%);
+    background-position:calc(100% - 17px) 18px, calc(100% - 12px) 18px; background-size:5px 5px,5px 5px; background-repeat:no-repeat; padding-right:34px; }
+  select option{ background:#0b2547; color:#eaf4ff; }
+  .twocol{ display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+  @media (max-width:520px){ .twocol{ grid-template-columns:1fr; } }
+  .colhd{ font-size:10.5px; letter-spacing:.12em; text-transform:uppercase; font-weight:800; margin-bottom:5px; }
+  .colhd.l{ color:var(--red); } .colhd.r{ color:var(--accent-hi); }
+  .rung{ display:flex; gap:9px; align-items:flex-start; margin-bottom:8px; }
+  .rung .rn{ flex:0 0 20px; height:20px; border-radius:50%; background:rgba(180,140,255,.2); border:1px solid var(--line);
+    display:flex; align-items:center; justify-content:center; font-size:10.5px; font-weight:800; color:#d4bcff; margin-top:9px; }
+  .rung .rl{ flex:1; }
+  .rung .rl .rlab{ font-size:10.5px; letter-spacing:.1em; text-transform:uppercase; font-weight:800; color:var(--ink-quiet); margin-bottom:3px; }
+  .chk{ display:flex; align-items:flex-start; gap:10px; font-size:14px; line-height:1.5; margin:9px 0; cursor:pointer; }
+  .chk input{ flex:0 0 19px; width:19px; height:19px; margin-top:1px; accent-color:var(--accent); }
+  .chk span b{ color:var(--accent-hi); }
+  .toolbar{ display:flex; gap:9px; margin-top:13px; flex-wrap:wrap; }
+  .sbtn{ border:0; border-radius:999px; padding:11px 20px; font-size:13px; font-weight:800; letter-spacing:.08em; text-transform:uppercase;
+    cursor:pointer; background:rgba(255,255,255,.94); color:#0b2547; }
+  .sbtn.ghost{ background:rgba(9,36,80,.6); color:#fff; border:1px solid var(--line); }
+  .sbtn.danger{ background:rgba(255,138,138,.16); color:#ffb3b3; border:1px solid rgba(255,138,138,.4); }
+  .sbtn:disabled{ opacity:.35; cursor:default; }
+  .analysis{ display:none; margin-top:13px; background:rgba(245,215,110,.09); border-left:4px solid var(--gold); border-radius:12px; padding:13px 15px; }
+  .analysis.on{ display:block; }
+  .analysis .ah{ font-size:10.5px; letter-spacing:.16em; text-transform:uppercase; font-weight:800; color:var(--gold); margin-bottom:8px; }
+  .analysis .aq{ font-size:14px; line-height:1.55; margin:8px 0; padding-left:14px; position:relative; }
+  .analysis .aq:before{ content:'\2192'; position:absolute; left:0; color:var(--gold); font-weight:700; }
+  .analysis .aq b{ color:var(--gold); }
+  .flag{ font-size:13.5px; line-height:1.55; margin:8px 0; padding:9px 11px; border-radius:9px; background:rgba(255,138,138,.12); border-left:3px solid var(--red); }
+  .flag b{ color:#ffc0c0; }
+  .flag.ok{ background:rgba(63,208,192,.11); border-left-color:var(--teal); }
+  .flag.ok b{ color:#8ff0e4; }
+  .hist{ margin-top:14px; border-top:1px solid var(--line); padding-top:11px; }
+  .hist-k{ font-size:10.5px; letter-spacing:.16em; text-transform:uppercase; font-weight:800; color:var(--ink-quiet); margin-bottom:8px; }
+  .entry{ background:rgba(5,22,52,.4); border:1px solid var(--line); border-radius:10px; padding:10px 12px; margin-bottom:8px; }
+  .entry .edate{ font-size:10.5px; letter-spacing:.12em; text-transform:uppercase; font-weight:800; color:var(--accent-hi); margin-bottom:5px;
+    display:flex; justify-content:space-between; align-items:center; gap:8px; }
+  .entry .edate .del{ color:var(--ink-quiet); cursor:pointer; font-size:15px; line-height:1; padding:0 4px; }
+  .entry .erow{ font-size:13px; line-height:1.5; color:var(--ink-dim); margin:4px 0; white-space:pre-wrap; }
+  .entry .erow .el{ font-size:10px; letter-spacing:.1em; text-transform:uppercase; font-weight:800; color:var(--ink-quiet); display:block; }
+  .empty{ font-size:12.5px; color:var(--ink-quiet); font-style:italic; }
+  .pattern{ background:rgba(63,208,192,.09); border-left:4px solid var(--teal); border-radius:12px; padding:13px 15px; margin-bottom:13px; font-size:13.5px; line-height:1.6; }
+  .pattern b{ color:#8ff0e4; }
+
+  /* drill */
+  .progress{ display:flex; gap:5px; justify-content:center; margin:14px 0 8px; }
+  .dot{ height:3px; flex:1; max-width:40px; background:rgba(255,255,255,.15); border-radius:2px; transition:background .3s; }
+  .dot.on{ background:var(--accent); } .dot.done{ background:var(--accent-hi); }
+  .stage{ display:flex; flex-direction:column; align-items:center; text-align:center; padding:22px 4px 8px; }
+  .prompt{ font-size:clamp(19px,5vw,26px); font-weight:300; line-height:1.4; max-width:600px; }
+  .prompt b{ font-weight:700; color:var(--accent-hi); }
+  .hint{ font-size:12px; letter-spacing:.14em; text-transform:uppercase; color:var(--ink-quiet); margin-top:18px; font-weight:700; }
+  .reveal-wrap{ margin-top:0; width:100%; max-width:600px; opacity:0; transform:translateY(6px); max-height:0; overflow:hidden;
+    transition:opacity .35s ease, transform .35s ease, max-height .4s ease, margin-top .35s ease; pointer-events:none; }
+  .reveal-wrap.on{ opacity:1; transform:translateY(0); pointer-events:auto; max-height:60vh; overflow:auto; margin-top:18px; }
+  .reveal{ background:rgba(74,157,232,.14); border-left:4px solid var(--accent); border-radius:12px; padding:15px 17px; text-align:left; }
+  .reveal .line{ font-size:15.5px; line-height:1.55; margin-bottom:6px; } .reveal .line:last-child{ margin-bottom:0; }
+  .reveal .line b{ color:var(--accent-hi); }
+  .bar{ display:flex; gap:12px; justify-content:center; margin-top:18px; }
+  .btn{ border:0; border-radius:999px; padding:13px 26px; font-size:14px; font-weight:800; letter-spacing:.08em; text-transform:uppercase;
+    cursor:pointer; background:rgba(255,255,255,.94); color:#0b2547; min-width:130px; box-shadow:0 4px 18px rgba(6,30,70,.35); }
+  .btn.ghost{ background:rgba(9,36,80,.55); color:#fff; }
+  .btn:disabled{ opacity:.35; cursor:default; }
+  .btn:focus-visible, .toggle button:focus-visible, .sbtn:focus-visible{ outline:2px solid var(--gold); outline-offset:2px; }
+  .foot{ text-align:center; font-size:11px; letter-spacing:.16em; text-transform:uppercase; color:var(--ink-quiet); margin-top:16px; font-weight:700; }
+  .done-view{ display:none; text-align:center; padding:30px 0; }
+  .done-view.on{ display:block; }
+  .done-view .big{ font-size:32px; font-weight:200; letter-spacing:.05em; }
+  .done-view .streak{ margin-top:20px; font-size:13px; letter-spacing:.16em; text-transform:uppercase; color:var(--accent-hi); font-weight:800; }
+  @media (prefers-reduced-motion: reduce){ *{ transition:none!important; } }
+
+  
+  /* ---------- notes-protocol additions ---------- */
+  .seealso{ font-size:13px; line-height:1.6; color:var(--ink-dim); margin:4px 0 14px; }
+  .seealso a{ color:var(--accent-hi); }
+  .acr{ display:flex; gap:10px; font-size:14px; line-height:1.55; margin:8px 0; }
+  .acr .L{ flex:0 0 26px; height:26px; border-radius:8px; background:rgba(74,157,232,.22); border:1px solid var(--line);
+    display:flex; align-items:center; justify-content:center; font-weight:800; color:var(--accent-hi); }
+  .acr.bad .L{ background:rgba(255,138,138,.16); color:#ffc0c0; }
+  .acr b{ color:var(--accent-hi); } .acr.bad b{ color:#ffc0c0; }
+  .yours{ font-size:13.5px; line-height:1.55; margin:8px 0; padding:9px 12px; border-radius:9px; background:rgba(180,140,255,.10); border-left:3px solid var(--violet); }
+  .yours b{ color:#d4bcff; }
+  .chips{ display:flex; flex-wrap:wrap; gap:6px; }
+  .chips label{ display:flex; align-items:center; gap:6px; font-size:13px; background:rgba(5,22,52,.5); border:1px solid var(--line); border-radius:999px; padding:6px 11px; cursor:pointer; text-transform:none; letter-spacing:0; font-weight:600; color:var(--ink); margin:0; }
+  .chips input{ accent-color:var(--accent); }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="topbar">
+    <a href="./protocols.html" class="back">&larr; Protocols</a>
+    <div class="toggle">
+      <button id="tab-read" class="on" onclick="setMode('read')">Read</button>
+      <button id="tab-work" onclick="setMode('work')">Work</button>
+      <button id="tab-drill" onclick="setMode('drill')">Drill</button>
+    </div>
+  </div>
+
+  <!-- ===================== READ ===================== -->
+  <div id="read">
+    <h1>Psycho-Cybernetics</h1>
+    <div class="sub">Built from your reading notes on Maxwell Maltz&rsquo;s <i>Psycho-Cybernetics</i> (1960): the self-image, the success mechanism, the theatre of the mind, the four relaxation pictures, and the SUCCESS and FAILURE acronyms, each set against the research that backs or qualifies it. The exercises live in the Work tab.</div>
+
+    <div class="photo" id="photo" onclick="pickPhoto()">
+      <div class="ph-hint">Tap to add an image</div>
+      <div class="ph-edit">Change</div>
+    </div>
+    <input type="file" id="photo-input" accept="image/*" style="display:none">
+
+<div class="band "><b>The premise.</b> Maxwell Maltz was a plastic surgeon who noticed that changing a patient&rsquo;s face did not always change how they felt about themselves. His conclusion: you act in line with your <b>self-image</b>, a picture you carry of the sort of person you are. Change the picture and behaviour follows; push behaviour against the picture and it snaps back. His other idea is that the mind works like a guidance system &mdash; give it a clear target and it steers by correcting errors, the way a torpedo does.</div>
+<div class="seealso">Overlaps with your other pages, repeated here so this one stands alone: self-belief in <a href="./who-am-i.html">Who Am I to Do This?</a>, staying calm in <a href="./resilience.html">Resilience</a> and <a href="./unflappable.html">Unflappable</a>, the identity exercise in <a href="./tough.html">Tough</a>.</div>
+<div class="section-k">The five ideas</div>
+<div class="card ">
+  <div class="p-head"><span class="p-num">01</span><span class="p-name">The self-image sets the ceiling</span></div>
+  <div class="p-ess">You will not, for long, act unlike the person you believe you are.</div>
+  <div class="move"><b>Positive thinking only works when it fits the self-image.</b> Telling yourself &ldquo;I&rsquo;m confident&rdquo; while the picture says otherwise produces friction, not change.</div>
+  <div class="move"><b>Feelings of inferiority come from interpretation, not facts</b> &mdash; from how you read what happened, measured against an imaginary ideal.</div>
+  <div class="move"><b>A distorted self-image distorts what you see.</b> If the picture is wrong, your read of every situation is bent to fit it.</div>
+  <div class="move"><b>You reveal your real self; you don&rsquo;t manufacture a new one.</b> The work is getting an accurate picture, not inventing a flattering one.</div>
+  <div class="ex">
+    <div class="ex-row"><span class="ev b">B</span> People with low self-esteem who repeated &ldquo;I&rsquo;m a lovable person&rdquo; felt <b>worse</b> afterward; those who already felt fine gained a little (Wood, Perunovic &amp; Lee, 2009). That matches Maltz&rsquo;s point exactly: a statement that clashes with the self-image backfires.</div>
+    <div class="ex-row"><span class="ev c">C</span> The self-image as a single governing picture is Maltz&rsquo;s model, not a tested mechanism. Self-concept research supports pieces of it (people do seek to confirm how they see themselves), but not the surgeon-to-psychology leap as he tells it.</div>
+  </div>
+</div>
+<div class="card teal">
+  <div class="p-head"><span class="p-num">02</span><span class="p-name">The success mechanism</span></div>
+  <div class="p-ess">Set the target clearly. Then let the steering happen.</div>
+  <div class="move"><b>Goals first, means second.</b> Define the target clearly and the route tends to appear. It does not work the other way round.</div>
+  <div class="move"><b>Steer by negative feedback.</b> A guided torpedo reaches its target by making mistakes and correcting. Use errors as course data, not verdicts &mdash; you don&rsquo;t remember your missed horseshoe throws, you use them.</div>
+  <div class="move"><b>Don&rsquo;t strain.</b> Hold the picture, relax and let the skill run. Over-thinking points the mind at everything that could go wrong.</div>
+  <div class="move"><b>Do the worrying before the decision, not after.</b> Calculate, weigh, decide &mdash; then stop questioning and act on autopilot.</div>
+  <div class="ex">
+    <div class="ex-row"><span class="ev b">B</span> <b>Thinking about your movements mid-performance hurts skilled performance.</b> Experienced golfers putted worse when made to attend to their stroke (Beilock &amp; Carr, 2001). Maltz&rsquo;s &ldquo;decide, then autopilot&rdquo; fits the research for well-learned skills; for new skills, deliberate attention still helps.</div>
+    <div class="ex-row"><span class="ev a">A</span> Specific goals beat vague ones across hundreds of studies (Locke &amp; Latham, 2002) &mdash; the research cousin of &ldquo;define the target first.&rdquo;</div>
+  </div>
+</div>
+<div class="card violet">
+  <div class="p-head"><span class="p-num">03</span><span class="p-name">The theatre of the mind</span></div>
+  <div class="p-ess">Thirty minutes alone, a vivid film of yourself acting the way you want to be.</div>
+  <div class="move"><b>Set aside up to 30 minutes a day,</b> alone and comfortable. Relax first: scan the body, let tension go, breathe slowly.</div>
+  <div class="move"><b>Recall a success first,</b> any time you did something well. It doesn&rsquo;t have to be big. Relive it until you feel it.</div>
+  <div class="move"><b>Then run the scene you want,</b> carrying that same feeling: as vivid and detailed as you can make it &mdash; textures, sounds, smells. Watch yourself acting, reacting and being the way you want, <b>today</b>, not someday.</div>
+  <div class="move"><b>Rehearse the hard situations in advance,</b> including someone ranting at you while you stay calm. Night, lying down before sleep, works.</div>
+  <div class="move"><b>Even 5&ndash;10 minutes helps; daily is the key.</b> When the mind wanders, return without fuss.</div>
+  <div class="ex">
+    <div class="ex-row"><span class="ev a">A</span> Mental practice improves performance (d &asymp; .53 across 35 studies; Driskell, Copper &amp; Moran, 1994), more for tasks with a thinking component.</div>
+    <div class="ex-row"><span class="ev b">B</span> <b>Qualify &ldquo;picture the goal as already real.&rdquo;</b> Fantasizing about a desired outcome can drain the energy you bring to it (Kappes &amp; Oettingen, 2011), and rehearsing the <b>process</b> beat rehearsing the outcome in a classic exam study (Taylor et al., 1998). Run the film of <b>how you act</b>, not just the result &mdash; which is what Maltz&rsquo;s own scenes mostly are.</div>
+  </div>
+</div>
+<div class="card teal">
+  <div class="p-head"><span class="p-num">04</span><span class="p-name">Relaxation and the quiet room</span></div>
+  <div class="p-ess">Relaxation is where the picture changes, and where solutions surface.</div>
+  <div class="move"><b>Basic exercise:</b> sit or lie down, let each muscle group go a little without forcing it, about five minutes, then stop paying attention to the body.</div>
+  <div class="move"><b>Picture 1 &mdash; concrete:</b> your legs, then arms and neck, are heavy concrete sinking into the mattress. A friend tries to lift them and can&rsquo;t.</div>
+  <div class="move"><b>Picture 2 &mdash; the marionette:</b> every joint held by a loose, slack string; the jaw string so loose your chin drops to your chest.</div>
+  <div class="move"><b>Picture 3 &mdash; balloons:</b> your body is inflated rubber. Valves open at the feet, then the chest, and each part collapses flat.</div>
+  <div class="move"><b>Picture 4 &mdash; a calm memory</b> in detail: the small things, the sounds, the light. The more incidental detail, the better it works.</div>
+  <div class="move"><b>The quiet room:</b> build one in your mind, furnished and coloured with what relaxes you, and retreat to it when stressed. At work, stop occasionally and recall how relaxation felt &mdash; answers often come once you let go.</div>
+  <div class="ex">
+    <div class="ex-row"><span class="ev b">B</span> Progressive and imagery-based relaxation reduce anxiety and tension in controlled trials; autogenic training (the &ldquo;heavy limbs&rdquo; method Maltz&rsquo;s concrete picture resembles) has meta-analytic support for stress-related problems (Stetter &amp; Kupper, 2002).</div>
+    <div class="ex-row"><span class="ev c">C</span> &ldquo;Relaxation stimulates creativity&rdquo; has some support from incubation research &mdash; stepping away helps insight &mdash; but the effect is modest and varies by task.</div>
+  </div>
+</div>
+<div class="card gold">
+  <div class="p-head"><span class="p-num">05</span><span class="p-name">Happiness now, not after</span></div>
+  <div class="p-ess">Waiting for success in order to feel happy has it backward.</div>
+  <div class="move"><b>Feel happy in order to succeed,</b> rather than succeed in order to feel happy. Happiness that waits for an accomplishment never arrives on time.</div>
+  <div class="move"><b>Act as though success is likely</b> and as the person you want to be &mdash; calmly and intelligently, whatever happens.</div>
+  <div class="move"><b>Close the mind to outcomes you can do nothing about.</b> If there&rsquo;s something you can do now, do it; if not, park it and go on autopilot.</div>
+  <div class="move"><b>Glance at the negatives, focus on the positive</b> &mdash; the golfer notes the sand trap and looks at the green.</div>
+  <div class="ex">
+    <div class="ex-row"><span class="ev b">B</span> Across 225 studies, positive mood tended to <b>precede</b> success in work, relationships and health, not only follow it (Lyubomirsky, King &amp; Diener, 2005). Mostly correlational and longitudinal, with some experiments.</div>
+    <div class="ex-row"><span class="ev b">B</span> &ldquo;Act as though&rdquo; needs the same limit as the theatre: confidence about your ability to act helps; certainty that the result is already yours can reduce effort.</div>
+  </div>
+</div>
+<div class="section-k">Two acronyms</div>
+<div class="para"><b>The success-type personality, SUCCESS.</b> Maltz says most people never improve their personality because they have no clear picture of what to aim at. This is his picture.</div>
+<div class="acr"><div class="L">S</div><div><b>Sense of direction.</b> Goals you actually want, not ones held out of duty. Without one you stop living &mdash; his example is people who decline soon after retirement.</div></div>
+<div class="acr"><div class="L">U</div><div><b>Understanding.</b> Don&rsquo;t read opposition as malice; people mostly just see it differently. Put yourself in their shoes.</div></div>
+<div class="acr"><div class="L">C</div><div><b>Courage.</b> The courage to act. When in doubt, study the situation, play out the options, pick the best and move. Don&rsquo;t wait for perfect conditions; correct course once moving.</div></div>
+<div class="acr"><div class="L">C</div><div><b>Compassion.</b> See people as individuals with feelings, not pawns in a game. Those who forgive others&rsquo; mistakes forgive their own; those quick to judge others judge themselves.</div></div>
+<div class="acr"><div class="L">E</div><div><b>Esteem.</b> A positive self-image, cultivated and worked on. Appreciating other people raises your own.</div></div>
+<div class="acr"><div class="L">S</div><div><b>Self-confidence.</b> Built on the experience of success. Small wins are stepping stones &mdash; the reason young boxers get easy fights early. Recall past successes; let past failures go.</div></div>
+<div class="acr"><div class="L">S</div><div><b>Self-acceptance.</b> Your faults and mistakes are things you did or have, not who you are. You can&rsquo;t improve a weakness you won&rsquo;t admit to.</div></div>
+<div class="para"><b>The failure-type personality, FAILURE.</b> The warning lights.</div>
+<div class="acr bad"><div class="L">F</div><div><b>Frustration and futility.</b> Some frustration is fuel. Chronic frustration means the goal is unrealistic or the self-image is wrong. Doing is never as good as intending, and approximations are good enough.</div></div>
+<div class="acr bad"><div class="L">A</div><div><b>Aggressiveness, misdirected.</b> Aggression isn&rsquo;t bad; unused or misdirected, it becomes snapping at the family after a bad day at work. Ask &ldquo;is this my own frustration?&rdquo; Spend it on exercise, writing, breathing, and best of all on work toward a goal.</div></div>
+<div class="acr bad"><div class="L">I</div><div><b>Insecurity.</b> Measuring yourself against an imaginary ideal. Stability comes from moving toward something; reaching a goal with no next one leaves you unsteady.</div></div>
+<div class="acr bad"><div class="L">L</div><div><b>Loneliness.</b> Withdrawing to protect the idealized self, then waiting for others to come. You find yourself by losing self-consciousness in shared work with other people. Go to them.</div></div>
+<div class="acr bad"><div class="L">U</div><div><b>Uncertainty.</b> Not deciding so nothing can go wrong. Babe Ruth held the home-run record and the strikeout record. You can&rsquo;t correct course standing still.</div></div>
+<div class="acr bad"><div class="L">R</div><div><b>Resentment.</b> Disparaging others&rsquo; success as luck to make your own failure palatable, and feeling important as a victim. It comes from your reaction, not their actions, so it&rsquo;s yours to change. Habitual resentment becomes self-pity.</div></div>
+<div class="acr bad"><div class="L">E</div><div><b>Emptiness.</b> Nothing seems worthwhile because there&rsquo;s no worthwhile goal. Working only to pay bills is a treadmill; add a creative pursuit of your own.</div></div>
+<div class="yours"><b>Your note:</b> &ldquo;Resentment is a mental resistance to something that has already happened &hellip; when I look at the situation here in Richmond, it&rsquo;s merely an exercise in futility.&rdquo; Your <a class="inl" href="./ledger.html">Grievance</a> page works the same knot from another angle.</div>
+<div class="yours"><b>Your note:</b> &ldquo;Model for my children the verb, not the noun: <b>you failed</b>, not <b>you&rsquo;re a failure</b>.&rdquo; And: teach them that venting frustration doesn&rsquo;t bring help the way crying did as a baby.</div>
+<div class="ex" style="border-top:0;padding-top:0"><div class="ex-row"><span class="ev d">D</span> Both acronyms are Maltz&rsquo;s organizing device, not research categories. Individual pieces have support elsewhere: a sense of purpose predicts wellbeing and longevity (B), and self-compassion is linked to more, not less, motivation to fix mistakes (Breines &amp; Chen, 2012; B). Treat the lists as a checklist, not a theory.</div><div class="ex-row"><span class="ev b">B</span> &ldquo;Venting it out&rdquo; tends to sustain anger rather than drain it (Bushman, 2002) &mdash; support for your note that venting frustration doesn&rsquo;t help, and for Maltz&rsquo;s preference for channelling aggression into work and exercise.</div></div>
+<div class="section-k">Before a big event</div>
+<div class="para">Maltz: nerves before a major event mean one of three mistakes. Name which one, then fix that one.</div>
+<div class="step"><div class="n">1</div><div><b>Too much importance</b> placed on the event. Fix: shrink it back to its real size; very few single events decide much.</div></div>
+<div class="step"><div class="n">2</div><div><b>Not enough belief you can succeed.</b> Fix: recall past successes vividly until the feeling returns.</div></div>
+<div class="step"><div class="n">3</div><div><b>Rehearsing past failures</b> instead of past successes. Fix: switch the film.</div></div>
+<div class="para">Understanding that the nerves are made by your own mind can be enough to note them and go anyway. Don&rsquo;t fight the anxiety; picture the calm, in-control version of you and relax into becoming it.</div>
+<div class="ex" style="border-top:0;padding-top:0"><div class="ex-row"><span class="ev b">B</span> Relabelling arousal as useful rather than threatening improved test scores and stress responses in experiments (Jamieson et al., 2010). That supports &ldquo;go anyway&rdquo;; Maltz&rsquo;s three-mistake diagnosis itself is untested.</div></div>
+<div class="section-k">The 21 days</div>
+<div class="card red">
+  <div class="p-head"><span class="p-name">Maltz: give it 21 days</span></div>
+  <div class="move">Maltz said following this for 21 days lowers negative thinking and raises confidence. It&rsquo;s worth doing &mdash; but set the timer longer.</div>
+  <div class="ex">
+    <div class="ex-row"><span class="ev x">X</span> The 21-day figure is folklore as a rule for habits. In the best-known study, a new daily habit took a median of 66 days to become automatic, ranging from 18 to 254 (Lally et al., 2010). Use 21 days as a first checkpoint, not a finish line.</div>
+  </div>
+</div>
+<div class="section-k">The one thing</div>
+<div class="band "><b>Run the film of how you act, daily.</b> Recall a real success until you feel it, then watch yourself handle today&rsquo;s hard moment the way you want to &mdash; calmly, in detail. The picture changes first; the behaviour follows.</div>
+
+<div class="section-k">Evidence key</div>
+<div class="key"><b>A</b> &mdash; meta-analyses or many controlled studies agree. <b>B</b> &mdash; good controlled studies, some limits. <b>C</b> &mdash; thin, mixed or mostly correlational. <b>D</b> &mdash; no real test, or the claim is the author&rsquo;s idea. <b>X</b> &mdash; tested and failed, or contradicted. Grades refer to the claim as written in your notes, not to the whole book.</div>
+
+    <div class="foot">Psycho-Cybernetics &middot; Forge OS</div>
+  </div>
+
+  <!-- ===================== WORK ===================== -->
+  <div id="work">
+    <h1 style="font-size:20px;">Work</h1>
+    <div class="sub">Five tools from Maltz: the daily theatre log, a self-image audit, the three-mistake check before a big event, a FAILURE check and a decision record. Everything saves on this device only. The prompts under each form appear after you save, so they can&rsquo;t shape what you write.</div>
+    <div id="tools"></div>
+    <div class="toolbar"><button class="sbtn ghost" onclick="exportAll()">Copy all entries as text</button></div>
+    <textarea id="export-box" rows="8" style="display:none;margin-top:10px;"></textarea>
+    <div class="foot">Psycho-Cybernetics &middot; Forge OS</div>
+  </div>
+
+  <!-- ===================== DRILL ===================== -->
+  <div id="drill">
+    <h1 style="font-size:20px;">Which idea?</h1>
+    <div class="sub">Recognition, not recall. A situation from your week: name Maltz&rsquo;s idea and the move it calls for, then reveal. Ten per round, shuffled.</div>
+    <div class="progress" id="progress"></div>
+    <div class="stage" id="stage"></div>
+    <div class="done-view" id="done">
+      <div class="big">Done</div>
+      <div class="streak" id="streak"></div>
+      <div class="bar"><button class="btn ghost" onclick="restart()">Again</button></div>
+    </div>
+  </div>
+
+</div>
+<script>
+var PKEY='forge-img-psycho-cybernetics';
+var WKEY='forge-psycho-cybernetics-work';
+var DKEY='forge-psycho-cybernetics-drill';
+var DRILL_HINT="Name the idea &middot; then reveal";
+var TOOLS=[{"id": "theatre", "title": "Theatre of the mind log", "color": "violet", "why": "One entry per session. The research is on <b>doing it</b>, so the log counts days and minutes. Run the process, not just the result.", "fields": [{"id": "scene", "label": "Scene rehearsed", "type": "area", "hint": "The situation and exactly how you acted in it, in the present tense.", "ph": "Kayla shuts me out at dinner. I stay calm, ask one real question, and let silence sit.", "rows": 3}, {"id": "success", "label": "Success memory replayed first", "type": "text", "ph": "The night the presentation turned around"}, {"id": "mins", "label": "Minutes", "type": "select", "opts": ["5", "10", "15", "20", "30"]}, {"id": "vivid", "label": "How vivid, 1&ndash;5", "type": "scale"}, {"id": "relax", "label": "Relaxation used", "type": "select", "opts": ["None", "Muscle let-go", "Concrete", "Marionette", "Balloons", "Calm memory", "Quiet room"]}], "qs": ["Did the scene show <b>what you do</b>, step by step, or mostly the result? Next time add the first concrete move.", "Did you carry the feeling from the success memory into the scene?", "Where in real life will this scene happen this week? Notice whether you acted like the film."]}, {"id": "image", "title": "Self-image audit", "color": "", "why": "Maltz says you can&rsquo;t act against the picture for long. This finds the picture, checks it against facts, and writes a truer one. <b>Weigh the evidence</b>; a bare affirmation can backfire.", "fields": [{"id": "old", "label": "The picture I carry", "type": "area", "hint": "&ldquo;I am the sort of person who&hellip;&rdquo; in one area of life.", "ph": "I am the sort of person who has ideas but never finishes them.", "rows": 3}, {"id": "origin", "label": "Where it came from", "type": "area", "hint": "The experiences or interpretation it rests on.", "rows": 3}, {"id": "against", "label": "Evidence it&rsquo;s out of date", "type": "area", "hint": "Specific things you have done that the old picture can&rsquo;t explain.", "rows": 3}, {"id": "new", "label": "The accurate picture", "type": "area", "hint": "Present tense, believable, backed by the evidence above.", "rows": 3}, {"id": "act", "label": "One act this week that fits it", "type": "text"}], "qs": ["Is the new picture something you can believe today, or a wish? If it feels like a lie, narrow it until it doesn&rsquo;t.", "Is the old picture built on facts or on how you read them? Maltz says inferiority comes from interpretation.", "Run the act from the last field in the theatre of the mind tonight."]}, {"id": "nerves", "title": "Before a big event", "color": "teal", "why": "Name which of Maltz&rsquo;s three mistakes is making the nerves, then fix that one. Afterward, come back and add how it went.", "fields": [{"id": "event", "label": "The event", "type": "text", "ph": "Adrienne observing my class Monday"}, {"id": "mistake", "label": "Which mistake", "type": "select", "opts": ["Too much importance", "Not enough belief I can succeed", "Rehearsing past failures", "More than one"]}, {"id": "fix", "label": "The fix I&rsquo;ll use", "type": "area", "rows": 3}, {"id": "win", "label": "What does it take to win here?", "type": "area", "hint": "Not &ldquo;what if it goes wrong.&rdquo;", "rows": 3}, {"id": "after", "label": "Afterward: how it went", "type": "area", "rows": 3}], "qs": ["Is the event really as large as it feels? What will it matter in a year?", "Which past success is most like this event? Replay it tonight.", "Nerves are arousal. Read them as your body getting ready, then go."]}, {"id": "failure", "title": "FAILURE check", "color": "red", "why": "When one of the warning lights comes on, catch it in writing and set the SUCCESS counter beside it.", "fields": [{"id": "situation", "label": "What happened", "type": "area", "rows": 3}, {"id": "light", "label": "Which light", "type": "select", "opts": ["Frustration", "Aggressiveness misdirected", "Insecurity", "Loneliness", "Uncertainty", "Resentment", "Emptiness"]}, {"id": "real", "label": "What it&rsquo;s really about", "type": "area", "hint": "E.g. &ldquo;my own frustration at work, not the kids.&rdquo;", "rows": 3}, {"id": "counter", "label": "The counter-move", "type": "area", "hint": "From the matching SUCCESS letter or Maltz&rsquo;s fix.", "rows": 3}], "qs": ["Is the same light coming up repeatedly? That is the one worth a theatre session.", "Did the reaction come from their action, or from your reading of it?", "Is there a goal you are currently moving toward? Insecurity and emptiness both point at a missing one."]}, {"id": "decide", "title": "Decide, then autopilot", "color": "gold", "why": "Do the worrying before the decision. Write it once here, then stop re-litigating it.", "fields": [{"id": "decision", "label": "The decision", "type": "text"}, {"id": "options", "label": "Options weighed", "type": "area", "rows": 3}, {"id": "chosen", "label": "Chosen, and why", "type": "area", "rows": 3}, {"id": "review", "label": "When I&rsquo;ll review it (not before)", "type": "text", "ph": "After the term ends"}], "qs": ["Until the review date, any second-guessing goes here, not into your head.", "Is there anything you can do now? If yes, do it. If no, park it."]}];
+var POOL=[{"prompt": "You tell yourself <b>&ldquo;I&rsquo;m a confident speaker&rdquo;</b> before the staff meeting and feel worse.", "lines": ["<b>Self-image &mdash; the statement clashes with the picture.</b>", "Weigh the evidence instead: when have you spoken well? Narrow the claim until you believe it."]}, {"prompt": "Before a big lesson you keep <b>replaying the one that bombed</b> last month.", "lines": ["<b>Before the event &mdash; mistake three: rehearsing past failures.</b>", "Switch the film. Replay a lesson that went well until you feel it."]}, {"prompt": "You picture the book <b>finished and selling</b> every night, and write nothing.", "lines": ["<b>Theatre of the mind &mdash; outcome only.</b> Fantasy can drain effort.", "Run the process: you at the desk tomorrow at 6, writing the first paragraph."]}, {"prompt": "You made a decision about the course last week and <b>keep re-arguing it</b> at 2 a.m.", "lines": ["<b>Decide, then autopilot.</b> The worrying belongs before the decision.", "Set a review date and park it until then."]}, {"prompt": "After a hard day at school you <b>snap at Layna</b> over her shoes.", "lines": ["<b>FAILURE &mdash; aggressiveness, misdirected.</b>", "Ask: is this my frustration at work? Spend it on the bag or a walk, not on her."]}, {"prompt": "A colleague gets the role you wanted, and you think <b>&ldquo;pure luck, and who he knows.&rdquo;</b>", "lines": ["<b>FAILURE &mdash; resentment.</b> Disparaging their success to make yours palatable.", "It comes from your reaction, so it&rsquo;s yours to change. What would you do next if it weren&rsquo;t luck?"]}, {"prompt": "You can&rsquo;t decide on the course launch date, so you <b>don&rsquo;t pick one</b>.", "lines": ["<b>FAILURE &mdash; uncertainty.</b> Not deciding so nothing can go wrong.", "Pick the best option and correct course once moving. Babe Ruth struck out more than anyone."]}, {"prompt": "You finished a big project and now feel <b>flat and unsteady</b>.", "lines": ["<b>FAILURE &mdash; insecurity or emptiness.</b> Stability comes from moving toward something.", "Set the next worthwhile goal."]}, {"prompt": "Layna says <b>&ldquo;I&rsquo;m a failure&rdquo;</b> after a bad test.", "lines": ["<b>Self-acceptance &mdash; the verb, not the noun.</b>", "&ldquo;You failed that test. That&rsquo;s something you did, and something you can change.&rdquo;"]}, {"prompt": "A parent emails something rude and you assume <b>they&rsquo;re out to get you</b>.", "lines": ["<b>SUCCESS &mdash; understanding.</b> Don&rsquo;t read opposition as malice.", "They probably see it differently, or are reacting to their own unhappiness."]}, {"prompt": "Nerves hit before the observation, and you try hard <b>not to feel anxious</b>.", "lines": ["<b>Don&rsquo;t fight the anxiety.</b> Maltz: trying not to worry adds stress.", "Picture the calm, in-control version of you and relax into becoming it."]}, {"prompt": "You can&rsquo;t sleep, and your body is <b>tight all over</b>.", "lines": ["<b>Relaxation &mdash; pick a picture.</b>", "Concrete limbs, the slack marionette, or the deflating balloons. Let the image do the work."]}, {"prompt": "You&rsquo;re stuck on a problem at your desk and <b>pushing harder</b>.", "lines": ["<b>Relaxation stimulates solutions.</b> Don&rsquo;t strain.", "Stop, recall how relaxation felt, step away. Let the mechanism work."]}, {"prompt": "You&rsquo;ve been doing the theatre for three weeks and decide <b>it hasn&rsquo;t worked</b>.", "lines": ["<b>The 21 days is a checkpoint, not a finish line.</b>", "Habits took a median of 66 days in the research. Keep going and check the log."]}, {"prompt": "You&rsquo;ll be happy <b>once the business replaces the salary</b>.", "lines": ["<b>Happiness now, not after.</b>", "Positive mood tends to come before success, not only after it. What can you enjoy in today&rsquo;s work?"]}, {"prompt": "You keep to yourself in the staff room, waiting for <b>someone to come over</b>.", "lines": ["<b>FAILURE &mdash; loneliness.</b> A passive attitude creates more of it.", "Go to them. Work alongside someone toward something shared."]}, {"prompt": "You&rsquo;re reading a fifth book on the topic <b>before trying anything</b>.", "lines": ["<b>SUCCESS &mdash; courage.</b> Don&rsquo;t wait for perfect conditions.", "Study, pick the best option, move, correct course."]}, {"prompt": "Driving past the sand trap, you <b>stare at the sand trap</b>.", "lines": ["<b>Glance at the negative, focus on the positive.</b>", "Note the risk, then look at the green."]}, {"prompt": "Name <b>the one thing</b>.", "lines": ["<b>Run the film of how you act, daily.</b>", "Recall a real success, then watch yourself handle today&rsquo;s hard moment in detail. The picture changes first."]}];
+var FLAGS={};
+
+FLAGS.theatre=function(r,L){
+  var days={}; L.forEach(function(x){ days[(x.d||'').slice(0,10)]=1; });
+  var n=Object.keys(days).length, m=0; L.forEach(function(x){ m+=parseInt(x.mins||0,10)||0; });
+  var h=flag('<b>'+n+' day'+(n===1?'':'s')+' logged, '+m+' minutes in total.</b> Maltz&rsquo;s 21 days is a first checkpoint; habits in the research took a median of 66.', n>=21);
+  if(/\b(will|someday|one day|going to)\b/i.test(r.scene||'')) h+=flag('<b>Future tense in the scene.</b> Maltz says see yourself acting this way today, now.');
+  return h;
+};
+FLAGS.image=function(r){
+  var h='';
+  if(!r.against) h+=flag('<b>No evidence against the old picture.</b> Without it the new one is an affirmation, and affirmations that clash with the self-image can backfire.');
+  else h+=flag('<b>Evidence recorded.</b> That is what makes the new picture believable.', true);
+  return h;
+};
+FLAGS.failure=function(r,L){
+  var c=L.filter(function(x){ return x.light===r.light; }).length;
+  return c>=3 ? flag('<b>'+r.light+' has come up '+c+' times.</b> Pick one of these situations for tonight&rsquo;s theatre session.') : '';
+};
+
+
+var DAY=86400000;
+function setMode(m){
+  document.getElementById('read').style.display  = (m==='read')  ? 'block' : 'none';
+  document.getElementById('work').style.display  = (m==='work')  ? 'block' : 'none';
+  document.getElementById('drill').style.display = (m==='drill') ? 'block' : 'none';
+  document.getElementById('tab-read').className  = (m==='read')  ? 'on' : '';
+  document.getElementById('tab-work').className  = (m==='work')  ? 'on' : '';
+  document.getElementById('tab-drill').className = (m==='drill') ? 'on' : '';
+  if(m==='drill'){ restart(); }
+  if(m==='work'){ renderAll(); }
+  window.scrollTo(0,0);
+}
+/* photo slot (local only, on-device) */
+function loadPhoto(){
+  var v=''; try{ v=localStorage.getItem(PKEY)||''; }catch(e){}
+  var el=document.getElementById('photo');
+  if(v){ el.style.backgroundImage='url('+v+')'; el.className='photo set'; }
+  else { el.style.backgroundImage=''; el.className='photo'; }
+}
+function pickPhoto(){ document.getElementById('photo-input').click(); }
+document.getElementById('photo-input').addEventListener('change', function(e){
+  var f=e.target.files && e.target.files[0]; if(!f) return;
+  var r=new FileReader();
+  r.onload=function(){ try{ localStorage.setItem(PKEY, r.result); }catch(err){ alert('Image too large to store on this device.'); } loadPhoto(); };
+  r.readAsDataURL(f);
+});
+var lpTimer=null;
+document.getElementById('photo').addEventListener('touchstart', function(){ lpTimer=setTimeout(function(){
+  if(confirm('Remove this image?')){ try{ localStorage.removeItem(PKEY); }catch(e){} loadPhoto(); }
+}, 650); });
+document.getElementById('photo').addEventListener('touchend', function(){ if(lpTimer) clearTimeout(lpTimer); });
+
+/* store */
+function store(){ try{ var v=JSON.parse(localStorage.getItem(WKEY)||'{}'); return (v&&typeof v==='object'&&!Array.isArray(v))?v:{}; }catch(e){ return {}; } }
+function put(s){ try{ localStorage.setItem(WKEY, JSON.stringify(s)); }catch(e){ alert('Could not save on this device.'); } }
+function list(k){ var s=store(); return Array.isArray(s[k])?s[k]:[]; }
+function pushRec(k,rec){ var s=store(); if(!Array.isArray(s[k])) s[k]=[]; rec.d=new Date().toISOString(); rec.id=Date.now()+'-'+Math.floor(Math.random()*1e4); s[k].unshift(rec); put(s); return rec; }
+function drop(k,id){ if(!confirm('Delete this entry?')) return; var s=store(); if(!Array.isArray(s[k])) return; s[k]=s[k].filter(function(r){ return r.id!==id; }); put(s); renderAll(); }
+function esc(t){ return String(t==null?'':t).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+function fdate(iso){ try{ var d=new Date(iso); return d.toLocaleDateString(undefined,{month:'short',day:'numeric',year:'numeric'}); }catch(e){ return ''; } }
+function ah(t){ return '<div class="ah">'+t+'</div>'; }
+function aq(t){ return '<div class="aq">'+t+'</div>'; }
+function flag(t,ok){ return '<div class="flag'+(ok?' ok':'')+'">'+t+'</div>'; }
+
+/* tools, built from config */
+function fid(t,f){ return 'f-'+t.id+'-'+f.id; }
+function buildTools(){
+  var box=document.getElementById('tools'), h='';
+  TOOLS.forEach(function(t,i){
+    h+='<div class="tool '+(t.color||'')+'" id="tool-'+t.id+'"><div class="tool-head" onclick="toggleTool(\'tool-'+t.id+'\')">'
+      +'<div class="tn">'+(i+1)+'</div><div class="tt">'+t.title+'</div><div class="cnt" id="cnt-'+t.id+'"></div><div class="chev">&rsaquo;</div></div>'
+      +'<div class="tool-body"><div class="why">'+t.why+'</div>';
+    t.fields.forEach(function(f){
+      var id=fid(t,f);
+      h+='<div class="fl"><label for="'+id+'">'+f.label+'</label>';
+      if(f.hint) h+='<div class="hintline">'+f.hint+'</div>';
+      if(f.type==='area') h+='<textarea id="'+id+'" rows="'+(f.rows||3)+'" placeholder="'+(f.ph||'')+'"></textarea>';
+      else if(f.type==='select'||f.type==='scale'){
+        var o=f.type==='scale'?['','1','2','3','4','5']:[''].concat(f.opts);
+        h+='<select id="'+id+'">'+o.map(function(x){ return '<option value="'+esc(x)+'">'+(x===''?'Choose…':esc(x))+'</option>'; }).join('')+'</select>';
+      } else if(f.type==='checks'){
+        h+='<div class="chips" id="'+id+'">'+f.opts.map(function(x,j){ return '<label><input type="checkbox" value="'+esc(x)+'">'+esc(x)+'</label>'; }).join('')+'</div>';
+      } else h+='<input type="text" id="'+id+'" placeholder="'+(f.ph||'')+'">';
+      h+='</div>';
+    });
+    h+='<div class="toolbar"><button class="sbtn" onclick="saveTool(\''+t.id+'\')">Save</button>'
+      +'<button class="sbtn ghost" onclick="clearTool(\''+t.id+'\',true)">Clear</button></div>'
+      +'<div class="analysis" id="a-'+t.id+'"></div>'
+      +'<div class="hist"><div class="hist-k">Your entries</div><div id="h-'+t.id+'"></div></div></div></div>';
+  });
+  box.innerHTML=h;
+}
+function toggleTool(id){ var el=document.getElementById(id); el.className = el.className.indexOf(' open')>-1 ? el.className.replace(' open','') : el.className+' open'; }
+function tool(id){ for(var i=0;i<TOOLS.length;i++) if(TOOLS[i].id===id) return TOOLS[i]; return null; }
+function readField(t,f){
+  var el=document.getElementById(fid(t,f)); if(!el) return '';
+  if(f.type==='checks'){ var a=[]; el.querySelectorAll('input').forEach(function(c){ if(c.checked) a.push(c.value); }); return a.join(', '); }
+  return (el.value||'').trim();
+}
+function clearTool(id, hideAnalysis){
+  var t=tool(id);
+  t.fields.forEach(function(f){ var el=document.getElementById(fid(t,f)); if(!el) return;
+    if(f.type==='checks') el.querySelectorAll('input').forEach(function(c){ c.checked=false; }); else el.value=''; });
+  if(hideAnalysis) document.getElementById('a-'+id).className='analysis';
+}
+function saveTool(id){
+  var t=tool(id), rec={};
+  t.fields.forEach(function(f){ rec[f.id]=readField(t,f); });
+  var need=t.fields[0];
+  if(!rec[need.id]){ alert('Fill in “'+need.label.replace(/<[^>]+>/g,'')+'” first.'); return; }
+  pushRec(id, rec);
+  clearTool(id, false);
+  var a=ah('Now look at what you wrote')+(t.qs||[]).map(aq).join('');
+  if(FLAGS[id]){ try{ a+=FLAGS[id](rec, list(id)); }catch(e){} }
+  var box=document.getElementById('a-'+id); box.innerHTML=a; box.className='analysis on';
+  renderTool(t);
+}
+function renderTool(t){
+  var L=list(t.id), h='';
+  document.getElementById('cnt-'+t.id).textContent=L.length?L.length:'';
+  if(!L.length) h='<div class="empty">Nothing saved yet.</div>';
+  L.slice(0,30).forEach(function(r){
+    h+='<div class="entry"><div class="edate">'+fdate(r.d)+'<span class="del" onclick="drop(\''+t.id+'\',\''+r.id+'\')">&times;</span></div>';
+    t.fields.forEach(function(f){ if(r[f.id]) h+='<div class="erow"><span class="el">'+f.label.replace(/<[^>]+>/g,'')+'</span>'+esc(r[f.id])+'</div>'; });
+    h+='</div>';
+  });
+  document.getElementById('h-'+t.id).innerHTML=h;
+}
+function renderAll(){ TOOLS.forEach(renderTool); if(typeof renderPattern==='function') renderPattern(); }
+function exportAll(){
+  var s=store(), out=document.title+' — Work entries\n\n';
+  TOOLS.forEach(function(t){ var L=Array.isArray(s[t.id])?s[t.id]:[]; if(!L.length) return;
+    out+='== '+t.title.replace(/<[^>]+>/g,'')+' ==\n';
+    L.forEach(function(r){ out+=fdate(r.d)+'\n'; t.fields.forEach(function(f){ if(r[f.id]) out+='  '+f.label.replace(/<[^>]+>/g,'')+': '+r[f.id]+'\n'; }); out+='\n'; });
+  });
+  var ta=document.getElementById('export-box'); ta.value=out; ta.style.display='block'; ta.select();
+  try{ document.execCommand('copy'); }catch(e){}
+}
+
+/* drill */
+var ROUND=10, STEPS=[], idx=0, revealed=false;
+var ONE = POOL[POOL.length-1];
+function startRound(){
+  var a=POOL.slice(0,POOL.length-1);
+  for(var i=a.length-1;i>0;i--){ var j=Math.floor(Math.random()*(i+1)); var t=a[i]; a[i]=a[j]; a[j]=t; }
+  STEPS=a.slice(0,ROUND-1); STEPS.push(ONE); idx=0;
+}
+function paintProgress(){
+  var p=document.getElementById('progress'); p.innerHTML='';
+  for(var i=0;i<STEPS.length;i++){ var d=document.createElement('div'); d.className='dot'+(i<idx?' done':(i===idx?' on':'')); p.appendChild(d); }
+}
+function renderStep(){
+  var st=STEPS[idx], stage=document.getElementById('stage'), b='';
+  b+='<div class="prompt">'+st.prompt+'</div>';
+  b+='<div class="hint">'+DRILL_HINT+'</div>';
+  var inner=''; for(var i=0;i<st.lines.length;i++) inner+='<div class="line">'+st.lines[i]+'</div>';
+  b+='<div class="reveal-wrap" id="rw"><div class="reveal">'+inner+'</div></div>';
+  b+='<div class="bar"><button class="btn ghost" id="revealBtn" onclick="reveal()">Reveal</button>'
+   + '<button class="btn" id="nextBtn" onclick="next()" disabled>'+(idx===STEPS.length-1?'Finish':'Next')+'</button></div>';
+  stage.innerHTML=b; revealed=false; paintProgress();
+}
+function reveal(){
+  if(revealed) return;
+  document.getElementById('rw').className='reveal-wrap on';
+  document.getElementById('revealBtn').disabled=true;
+  document.getElementById('nextBtn').disabled=false;
+  revealed=true;
+}
+function next(){
+  if(idx<STEPS.length-1){ idx++; renderStep(); window.scrollTo(0,0); return; }
+  var s=markDone();
+  document.getElementById('stage').style.display='none';
+  document.getElementById('progress').style.opacity='.35';
+  document.getElementById('streak').textContent='Drill streak: '+(s.streak||0)+' day'+((s.streak||0)===1?'':'s');
+  document.getElementById('done').className='done-view on';
+}
+function restart(){
+  startRound();
+  document.getElementById('done').className='done-view';
+  document.getElementById('stage').style.display=''; document.getElementById('progress').style.opacity='';
+  renderStep(); window.scrollTo(0,0);
+}
+function ymd(d){ return d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2); }
+function rd(){ try{ var v=JSON.parse(localStorage.getItem(DKEY)||'{}'); return (v&&typeof v==='object'&&!Array.isArray(v))?v:{}; }catch(e){ return {}; } }
+function markDone(){
+  var s=rd(), t=ymd(new Date()); if(s.last===t) return s;
+  s.streak=(s.last===ymd(new Date(Date.now()-DAY)))?(s.streak||0)+1:1; s.last=t;
+  try{ localStorage.setItem(DKEY, JSON.stringify(s)); }catch(e){}
+  return s;
+}
+/* boot */
+loadPhoto(); buildTools(); startRound(); renderAll();
+
+</script>
+</body>
+</html>

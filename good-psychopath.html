@@ -1,0 +1,558 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>The Good Psychopath</title>
+<style>
+  :root{
+    --bg-deep:#061c40; --bg-mid:#0d3572; --accent:#4a9de8; --accent-hi:#7fbfff;
+    --ink:#eaf4ff; --ink-dim:rgba(234,244,255,.78); --ink-quiet:rgba(234,244,255,.5);
+    --gold:#f5d76e; --panel:rgba(74,157,232,.10); --line:rgba(122,175,255,.22);
+    --teal:#3fd0c0; --red:#ff8a8a; --violet:#b48cff;
+  }
+  *{ margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  html,body{ min-height:100%; font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    background:radial-gradient(ellipse at 50% -8%, #1e5aa8 0%, var(--bg-mid) 42%, var(--bg-deep) 100%);
+    background-attachment:fixed; color:var(--ink); }
+  .wrap{ max-width:680px; margin:0 auto; padding:20px 16px calc(40px + env(safe-area-inset-bottom)); }
+  .topbar{ display:flex; align-items:center; justify-content:space-between; gap:10px; margin-bottom:14px; }
+  a.back{ color:var(--ink-quiet); text-decoration:none; font-size:12px; letter-spacing:.16em; text-transform:uppercase; font-weight:700; }
+  .toggle{ display:flex; gap:4px; background:rgba(9,36,80,.5); border:1px solid var(--line); border-radius:999px; padding:3px; }
+  .toggle button{ border:0; background:transparent; color:var(--ink-dim); font-size:12.5px; font-weight:800; letter-spacing:.1em; text-transform:uppercase;
+    padding:8px 13px; border-radius:999px; cursor:pointer; }
+  .toggle button.on{ background:var(--accent); color:#06264f; }
+  h1{ font-size:26px; font-weight:300; letter-spacing:-.01em; margin:2px 0 2px; }
+  .sub{ font-size:13px; color:var(--ink-dim); margin-bottom:16px; line-height:1.5; }
+  a.inl{ color:var(--accent-hi); }
+
+  /* photo slot */
+  .photo{ position:relative; width:100%; height:170px; border-radius:16px; overflow:hidden; margin-bottom:20px;
+    border:1px dashed var(--line); background:rgba(9,36,80,.35); display:flex; align-items:center; justify-content:center;
+    background-size:cover; background-position:center; cursor:pointer; }
+  .photo.set{ border-style:solid; }
+  .photo .ph-hint{ font-size:12.5px; letter-spacing:.16em; text-transform:uppercase; color:var(--ink-quiet); font-weight:700; text-align:center; padding:0 20px; }
+  .photo .ph-edit{ position:absolute; right:10px; bottom:10px; background:rgba(6,30,70,.72); color:#fff; font-size:11px; letter-spacing:.12em;
+    text-transform:uppercase; font-weight:800; padding:7px 12px; border-radius:999px; display:none; }
+  .photo.set .ph-edit{ display:block; }
+  .photo.set .ph-hint{ display:none; }
+
+  /* cards */
+  .card{ background:var(--panel); border:1px solid var(--line); border-left:4px solid var(--accent); border-radius:14px; padding:15px 16px; margin-bottom:13px; }
+  .card.teal{ border-left-color:var(--teal); background:rgba(63,208,192,.08); }
+  .card.gold{ border-left-color:var(--gold); background:rgba(245,215,110,.08); }
+  .card.red{ border-left-color:var(--red); background:rgba(255,138,138,.08); }
+  .card.violet{ border-left-color:var(--violet); background:rgba(180,140,255,.09); }
+  .p-head{ display:flex; align-items:baseline; gap:9px; margin-bottom:4px; flex-wrap:wrap; }
+  .p-num{ font-size:12px; font-weight:800; color:var(--accent-hi); letter-spacing:.1em; }
+  .p-name{ font-size:18px; font-weight:700; }
+  .p-ess{ font-size:13.5px; color:var(--ink-dim); font-style:italic; line-height:1.5; margin-bottom:10px; }
+  .trig{ font-size:13px; line-height:1.5; margin:4px 0 8px; color:var(--ink-dim); }
+  .trig b{ color:var(--gold); font-weight:800; letter-spacing:.04em; }
+  .move{ font-size:14px; line-height:1.55; margin:7px 0; padding-left:15px; position:relative; }
+  .move:before{ content:'\2192'; position:absolute; left:0; color:var(--accent); font-weight:700; }
+  .move b{ color:var(--accent-hi); font-weight:700; }
+  .card.teal .move b{ color:#8ff0e4; } .card.teal .move:before{ color:var(--teal); }
+  .card.red .move b{ color:#ffc0c0; } .card.red .move:before{ color:var(--red); }
+  .card.violet .move b{ color:#d4bcff; } .card.violet .move:before{ color:var(--violet); }
+  .ex{ margin-top:11px; padding-top:10px; border-top:1px solid var(--line); }
+  .ex-row{ font-size:13.5px; line-height:1.55; margin:6px 0; }
+  .ex-row .tag{ display:inline-block; min-width:78px; font-size:10.5px; font-weight:800; letter-spacing:.12em; text-transform:uppercase; color:var(--teal); }
+  .note{ font-size:12.5px; color:var(--ink-quiet); line-height:1.5; margin-top:9px; }
+  .section-k{ font-size:11px; letter-spacing:.24em; text-transform:uppercase; color:var(--accent); font-weight:800; margin:22px 0 10px; }
+  .group-k{ font-size:12.5px; letter-spacing:.1em; text-transform:uppercase; color:var(--teal); font-weight:800; margin:16px 0 6px; }
+  .band{ background:rgba(245,215,110,.10); border-left:4px solid var(--gold); border-radius:12px; padding:13px 15px; font-size:14px; line-height:1.6; margin-bottom:13px; }
+  .band b{ color:var(--gold); }
+  .band.warn{ background:rgba(255,138,138,.10); border-left-color:var(--red); }
+  .band.warn b{ color:var(--red); }
+  .band.vio{ background:rgba(180,140,255,.11); border-left-color:var(--violet); }
+  .band.vio b{ color:#d4bcff; }
+  .para{ font-size:14px; line-height:1.6; margin:7px 0; }
+  .para b{ color:var(--accent-hi); }
+  .card.teal .para b{ color:#8ff0e4; }
+  .card.red .para b{ color:#ffc0c0; }
+  .q{ font-size:14px; line-height:1.55; margin:6px 0 6px 4px; padding-left:12px; border-left:2px solid var(--gold); }
+  .step{ display:flex; gap:11px; font-size:14px; line-height:1.55; margin:9px 0; }
+  .step .n{ flex:0 0 22px; height:22px; border-radius:50%; background:rgba(74,157,232,.22); border:1px solid var(--line);
+    display:flex; align-items:center; justify-content:center; font-size:11.5px; font-weight:800; color:var(--accent-hi); margin-top:1px; }
+  .step b{ color:var(--accent-hi); }
+
+  /* evidence pills */
+  .ev{ display:inline-block; font-size:10px; font-weight:800; letter-spacing:.1em; padding:2px 7px; border-radius:999px;
+    border:1px solid var(--line); color:var(--ink-quiet); vertical-align:middle; }
+  .ev.a{ background:rgba(74,157,232,.26); color:#cfe6ff; border-color:rgba(122,175,255,.5); }
+  .ev.b{ background:rgba(74,157,232,.14); color:#b7d8ff; }
+  .ev.c{ background:rgba(245,215,110,.14); color:#f0dc9a; border-color:rgba(245,215,110,.35); }
+  .ev.d{ background:rgba(255,255,255,.06); color:var(--ink-quiet); }
+  .ev.x{ background:rgba(255,138,138,.16); color:#ffb3b3; border-color:rgba(255,138,138,.4); }
+  .key{ font-size:12px; color:var(--ink-quiet); line-height:1.7; }
+  .key b{ color:var(--ink-dim); }
+
+  /* ---------- WORK tab ---------- */
+  #work{ display:none; }
+  #drill{ display:none; }
+  .tool{ background:var(--panel); border:1px solid var(--line); border-left:4px solid var(--accent); border-radius:14px; margin-bottom:13px; overflow:hidden; }
+  .tool.teal{ border-left-color:var(--teal); background:rgba(63,208,192,.07); }
+  .tool.violet{ border-left-color:var(--violet); background:rgba(180,140,255,.08); }
+  .tool.gold{ border-left-color:var(--gold); background:rgba(245,215,110,.07); }
+  .tool-head{ display:flex; align-items:center; gap:10px; padding:14px 16px; cursor:pointer; }
+  .tool-head .tn{ flex:0 0 24px; height:24px; border-radius:50%; background:rgba(74,157,232,.22); border:1px solid var(--line);
+    display:flex; align-items:center; justify-content:center; font-size:11.5px; font-weight:800; color:var(--accent-hi); }
+  .tool-head .tt{ flex:1; font-size:16px; font-weight:700; line-height:1.3; }
+  .tool-head .cnt{ font-size:10.5px; font-weight:800; letter-spacing:.1em; color:var(--ink-quiet); }
+  .tool-head .chev{ color:var(--ink-quiet); font-size:15px; transition:transform .25s; }
+  .tool.open .tool-head .chev{ transform:rotate(90deg); }
+  .tool-body{ display:none; padding:0 16px 16px; }
+  .tool.open .tool-body{ display:block; }
+  .why{ font-size:13px; line-height:1.55; color:var(--ink-dim); border-top:1px solid var(--line); padding-top:11px; margin-bottom:12px; }
+  .why b{ color:var(--gold); }
+  .fl{ margin-bottom:11px; }
+  .fl label{ display:block; font-size:11px; letter-spacing:.14em; text-transform:uppercase; font-weight:800; color:var(--accent-hi); margin-bottom:5px; }
+  .fl .hintline{ font-size:12px; color:var(--ink-quiet); line-height:1.45; margin-bottom:6px; }
+  textarea, input[type=text], select{ width:100%; background:rgba(5,22,52,.55); border:1px solid var(--line); border-radius:10px;
+    color:var(--ink); font-size:14.5px; line-height:1.5; padding:10px 12px; font-family:inherit; resize:vertical; }
+  textarea:focus, input[type=text]:focus, select:focus{ outline:2px solid var(--accent); outline-offset:0; border-color:transparent; }
+  textarea::placeholder, input::placeholder{ color:rgba(234,244,255,.3); }
+  select{ appearance:none; -webkit-appearance:none; background-image:linear-gradient(45deg,transparent 50%,var(--accent-hi) 50%),linear-gradient(135deg,var(--accent-hi) 50%,transparent 50%);
+    background-position:calc(100% - 17px) 18px, calc(100% - 12px) 18px; background-size:5px 5px,5px 5px; background-repeat:no-repeat; padding-right:34px; }
+  select option{ background:#0b2547; color:#eaf4ff; }
+  .twocol{ display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+  @media (max-width:520px){ .twocol{ grid-template-columns:1fr; } }
+  .colhd{ font-size:10.5px; letter-spacing:.12em; text-transform:uppercase; font-weight:800; margin-bottom:5px; }
+  .colhd.l{ color:var(--red); } .colhd.r{ color:var(--accent-hi); }
+  .rung{ display:flex; gap:9px; align-items:flex-start; margin-bottom:8px; }
+  .rung .rn{ flex:0 0 20px; height:20px; border-radius:50%; background:rgba(180,140,255,.2); border:1px solid var(--line);
+    display:flex; align-items:center; justify-content:center; font-size:10.5px; font-weight:800; color:#d4bcff; margin-top:9px; }
+  .rung .rl{ flex:1; }
+  .rung .rl .rlab{ font-size:10.5px; letter-spacing:.1em; text-transform:uppercase; font-weight:800; color:var(--ink-quiet); margin-bottom:3px; }
+  .chk{ display:flex; align-items:flex-start; gap:10px; font-size:14px; line-height:1.5; margin:9px 0; cursor:pointer; }
+  .chk input{ flex:0 0 19px; width:19px; height:19px; margin-top:1px; accent-color:var(--accent); }
+  .chk span b{ color:var(--accent-hi); }
+  .toolbar{ display:flex; gap:9px; margin-top:13px; flex-wrap:wrap; }
+  .sbtn{ border:0; border-radius:999px; padding:11px 20px; font-size:13px; font-weight:800; letter-spacing:.08em; text-transform:uppercase;
+    cursor:pointer; background:rgba(255,255,255,.94); color:#0b2547; }
+  .sbtn.ghost{ background:rgba(9,36,80,.6); color:#fff; border:1px solid var(--line); }
+  .sbtn.danger{ background:rgba(255,138,138,.16); color:#ffb3b3; border:1px solid rgba(255,138,138,.4); }
+  .sbtn:disabled{ opacity:.35; cursor:default; }
+  .analysis{ display:none; margin-top:13px; background:rgba(245,215,110,.09); border-left:4px solid var(--gold); border-radius:12px; padding:13px 15px; }
+  .analysis.on{ display:block; }
+  .analysis .ah{ font-size:10.5px; letter-spacing:.16em; text-transform:uppercase; font-weight:800; color:var(--gold); margin-bottom:8px; }
+  .analysis .aq{ font-size:14px; line-height:1.55; margin:8px 0; padding-left:14px; position:relative; }
+  .analysis .aq:before{ content:'\2192'; position:absolute; left:0; color:var(--gold); font-weight:700; }
+  .analysis .aq b{ color:var(--gold); }
+  .flag{ font-size:13.5px; line-height:1.55; margin:8px 0; padding:9px 11px; border-radius:9px; background:rgba(255,138,138,.12); border-left:3px solid var(--red); }
+  .flag b{ color:#ffc0c0; }
+  .flag.ok{ background:rgba(63,208,192,.11); border-left-color:var(--teal); }
+  .flag.ok b{ color:#8ff0e4; }
+  .hist{ margin-top:14px; border-top:1px solid var(--line); padding-top:11px; }
+  .hist-k{ font-size:10.5px; letter-spacing:.16em; text-transform:uppercase; font-weight:800; color:var(--ink-quiet); margin-bottom:8px; }
+  .entry{ background:rgba(5,22,52,.4); border:1px solid var(--line); border-radius:10px; padding:10px 12px; margin-bottom:8px; }
+  .entry .edate{ font-size:10.5px; letter-spacing:.12em; text-transform:uppercase; font-weight:800; color:var(--accent-hi); margin-bottom:5px;
+    display:flex; justify-content:space-between; align-items:center; gap:8px; }
+  .entry .edate .del{ color:var(--ink-quiet); cursor:pointer; font-size:15px; line-height:1; padding:0 4px; }
+  .entry .erow{ font-size:13px; line-height:1.5; color:var(--ink-dim); margin:4px 0; white-space:pre-wrap; }
+  .entry .erow .el{ font-size:10px; letter-spacing:.1em; text-transform:uppercase; font-weight:800; color:var(--ink-quiet); display:block; }
+  .empty{ font-size:12.5px; color:var(--ink-quiet); font-style:italic; }
+  .pattern{ background:rgba(63,208,192,.09); border-left:4px solid var(--teal); border-radius:12px; padding:13px 15px; margin-bottom:13px; font-size:13.5px; line-height:1.6; }
+  .pattern b{ color:#8ff0e4; }
+
+  /* drill */
+  .progress{ display:flex; gap:5px; justify-content:center; margin:14px 0 8px; }
+  .dot{ height:3px; flex:1; max-width:40px; background:rgba(255,255,255,.15); border-radius:2px; transition:background .3s; }
+  .dot.on{ background:var(--accent); } .dot.done{ background:var(--accent-hi); }
+  .stage{ display:flex; flex-direction:column; align-items:center; text-align:center; padding:22px 4px 8px; }
+  .prompt{ font-size:clamp(19px,5vw,26px); font-weight:300; line-height:1.4; max-width:600px; }
+  .prompt b{ font-weight:700; color:var(--accent-hi); }
+  .hint{ font-size:12px; letter-spacing:.14em; text-transform:uppercase; color:var(--ink-quiet); margin-top:18px; font-weight:700; }
+  .reveal-wrap{ margin-top:0; width:100%; max-width:600px; opacity:0; transform:translateY(6px); max-height:0; overflow:hidden;
+    transition:opacity .35s ease, transform .35s ease, max-height .4s ease, margin-top .35s ease; pointer-events:none; }
+  .reveal-wrap.on{ opacity:1; transform:translateY(0); pointer-events:auto; max-height:60vh; overflow:auto; margin-top:18px; }
+  .reveal{ background:rgba(74,157,232,.14); border-left:4px solid var(--accent); border-radius:12px; padding:15px 17px; text-align:left; }
+  .reveal .line{ font-size:15.5px; line-height:1.55; margin-bottom:6px; } .reveal .line:last-child{ margin-bottom:0; }
+  .reveal .line b{ color:var(--accent-hi); }
+  .bar{ display:flex; gap:12px; justify-content:center; margin-top:18px; }
+  .btn{ border:0; border-radius:999px; padding:13px 26px; font-size:14px; font-weight:800; letter-spacing:.08em; text-transform:uppercase;
+    cursor:pointer; background:rgba(255,255,255,.94); color:#0b2547; min-width:130px; box-shadow:0 4px 18px rgba(6,30,70,.35); }
+  .btn.ghost{ background:rgba(9,36,80,.55); color:#fff; }
+  .btn:disabled{ opacity:.35; cursor:default; }
+  .btn:focus-visible, .toggle button:focus-visible, .sbtn:focus-visible{ outline:2px solid var(--gold); outline-offset:2px; }
+  .foot{ text-align:center; font-size:11px; letter-spacing:.16em; text-transform:uppercase; color:var(--ink-quiet); margin-top:16px; font-weight:700; }
+  .done-view{ display:none; text-align:center; padding:30px 0; }
+  .done-view.on{ display:block; }
+  .done-view .big{ font-size:32px; font-weight:200; letter-spacing:.05em; }
+  .done-view .streak{ margin-top:20px; font-size:13px; letter-spacing:.16em; text-transform:uppercase; color:var(--accent-hi); font-weight:800; }
+  @media (prefers-reduced-motion: reduce){ *{ transition:none!important; } }
+
+  
+  /* ---------- notes-protocol additions ---------- */
+  .seealso{ font-size:13px; line-height:1.6; color:var(--ink-dim); margin:4px 0 14px; }
+  .seealso a{ color:var(--accent-hi); }
+  .acr{ display:flex; gap:10px; font-size:14px; line-height:1.55; margin:8px 0; }
+  .acr .L{ flex:0 0 26px; height:26px; border-radius:8px; background:rgba(74,157,232,.22); border:1px solid var(--line);
+    display:flex; align-items:center; justify-content:center; font-weight:800; color:var(--accent-hi); }
+  .acr.bad .L{ background:rgba(255,138,138,.16); color:#ffc0c0; }
+  .acr b{ color:var(--accent-hi); } .acr.bad b{ color:#ffc0c0; }
+  .yours{ font-size:13.5px; line-height:1.55; margin:8px 0; padding:9px 12px; border-radius:9px; background:rgba(180,140,255,.10); border-left:3px solid var(--violet); }
+  .yours b{ color:#d4bcff; }
+  .chips{ display:flex; flex-wrap:wrap; gap:6px; }
+  .chips label{ display:flex; align-items:center; gap:6px; font-size:13px; background:rgba(5,22,52,.5); border:1px solid var(--line); border-radius:999px; padding:6px 11px; cursor:pointer; text-transform:none; letter-spacing:0; font-weight:600; color:var(--ink); margin:0; }
+  .chips input{ accent-color:var(--accent); }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="topbar">
+    <a href="./protocols.html" class="back">&larr; Protocols</a>
+    <div class="toggle">
+      <button id="tab-read" class="on" onclick="setMode('read')">Read</button>
+      <button id="tab-work" onclick="setMode('work')">Work</button>
+      <button id="tab-drill" onclick="setMode('drill')">Drill</button>
+    </div>
+  </div>
+
+  <!-- ===================== READ ===================== -->
+  <div id="read">
+    <h1>The Good Psychopath</h1>
+    <div class="sub">Built from your reading notes on Kevin Dutton and Andy McNab&rsquo;s <i>The Good Psychopath&rsquo;s Guide to Success</i> (2014): the seven principles, not taking things personally, deciding and moving, beating procrastination, the success formula and staying in the day, each set against the research.</div>
+
+    <div class="photo" id="photo" onclick="pickPhoto()">
+      <div class="ph-hint">Tap to add an image</div>
+      <div class="ph-edit">Change</div>
+    </div>
+    <input type="file" id="photo-input" accept="image/*" style="display:none">
+
+<div class="band "><b>The premise.</b> Kevin Dutton, an Oxford psychologist who studies psychopathy, teamed up with Andy McNab, a former SAS soldier, to argue that some psychopathic traits &mdash; fearlessness, focus, coolness under pressure, not taking things personally, acting without dithering &mdash; are useful in measured doses, in the right situations. The point is to <b>borrow the dials, not become the person</b>: turn a trait up for a specific moment, then back down.</div>
+<div class="band vio"><b>Scope.</b> These are tools for pressure, decisions, criticism and getting started. They are not a way to treat your family or students. The traits that make psychopaths effective also make them hard to live with; leave empathy and warmth at full volume at home.</div>
+<div class="seealso">Overlaps with your other pages, repeated here so this one stands alone: not taking things personally in <a href="./ledger.html">Grievance</a>, staying steady in <a href="./unflappable.html">Unflappable</a> and <a href="./resilience.html">Resilience</a>, fear of failure in <a href="./daily-challenge.html">Daily Challenge</a> and <a href="./inoculation.html">Inoculation</a>, the decision log in <a href="./prediction-calibration.html">Prediction Calibration</a>, and the present moment in <a href="./off-autopilot.html">Off Autopilot</a>.</div>
+<div class="section-k">The seven principles</div>
+<div class="card ">
+  <div class="p-head"><span class="p-name">From your notes, in the book&rsquo;s order</span></div>
+  <div class="move"><b>1. If you want something, go for it.</b> Psychopaths are reward-driven and don&rsquo;t spend long deliberating.</div>
+  <div class="move"><b>2. Play to win.</b> They perform when it counts and there&rsquo;s a reward on the line.</div>
+  <div class="move"><b>3. Be your own person.</b> Immense self-belief; they don&rsquo;t need approval.</div>
+  <div class="move"><b>4. Become a persuasion black belt.</b> Study people. Understanding the other mind is the advantage.</div>
+  <div class="move"><b>5. Avoid emotional hangovers.</b> After a setback, focus on what you&rsquo;re good at. No beating yourself up, no regrets. Let go or be dragged.</div>
+  <div class="move"><b>6. Live in the moment.</b> Something psychopaths share with elite monks and athletes.</div>
+  <div class="move"><b>7. Uncouple behaviour from emotion.</b> Step back and surgically remove the emotion from the decision.</div>
+  <div class="ex">
+    <div class="ex-row"><span class="ev c">C</span> One trait cluster, fearless dominance or boldness, was linked to better-rated presidential leadership in a study of US presidents (Lilienfeld et al., 2012), while the cold, callous traits predict harm across the research. That is the honest form of the book&rsquo;s claim: the bold dials help, the callous ones don&rsquo;t.</div>
+  </div>
+</div>
+<div class="section-k">The five ideas</div>
+<div class="card teal">
+  <div class="p-head"><span class="p-num">01</span><span class="p-name">Don&rsquo;t take it personally</span></div>
+  <div class="p-ess">SAS candidates who pass let things wash over them.</div>
+  <div class="move"><b>What selection looks for:</b> letting things wash over you, not taking things personally, not dwelling on the past, not overthinking the present, not worrying unduly about the future.</div>
+  <div class="move"><b>See it as a game with players.</b> The rude parent is a player having a bad day. It wasn&rsquo;t about you; you just happened to be there. Don&rsquo;t waste effort on small battles.</div>
+  <div class="move"><b>The anger fire needs three things.</b> The <b>spark</b> (the comment), the <b>fuel</b> (your interpretation of it), and the <b>oxygen</b> (not wanting to lose face). Remove any one and it goes out.</div>
+  <div class="move"><b>Ask: what would I do if I didn&rsquo;t take this personally?</b> If I didn&rsquo;t feel the heat? Then do that &mdash; respond powerfully and judiciously, from a position of strength.</div>
+  <div class="move"><b>Know when you&rsquo;re vulnerable.</b> Not taking offence takes effort, so you take things worse when tired or hungry.</div>
+  <div class="move"><b>Spread your eggs.</b> People get crushed when they decide one person is their only route to an opportunity. If one person doesn&rsquo;t like you, the next one will.</div>
+  <div class="ex">
+    <div class="ex-row"><span class="ev b">B</span> Self-distancing &mdash; stepping back, or thinking about yourself by name &mdash; reduced emotional reactivity and rumination in experiments (Kross &amp; Ayduk, 2017). That is the tested form of &ldquo;what would I do if I didn&rsquo;t take this personally?&rdquo;</div>
+    <div class="ex-row"><span class="ev b">B</span> Reading hostile intent into ambiguous acts (hostile attribution bias) reliably predicts aggression in a large meta-analysis (Orobio de Castro et al., 2002). Checking the interpretation &mdash; the fuel &mdash; is where to cut.</div>
+    <div class="ex-row"><span class="ev c">C</span> Tired and hungry people do report more irritability and lower patience, but the strong &ldquo;willpower runs out&rdquo; model failed a 23-lab replication (Hagger et al., 2016). Treat it as a warning light, not a law.</div>
+  </div>
+</div>
+<div class="yours"><b>Your note:</b> &ldquo;I have a very high internal locus of control &hellip; but I believe the same about other people, so I&rsquo;m more likely to read their actions as personal slights aimed at me rather than circumstances or a bad day. This could also be a defence: blaming others for my lack of success instead of working harder. I can compensate by ruthlessly critiquing my assumptions.&rdquo;</div>
+<div class="card violet">
+  <div class="p-head"><span class="p-num">02</span><span class="p-name">Decide and move</span></div>
+  <div class="p-ess">If it has to be done, it has to be done.</div>
+  <div class="move"><b>Make the best call you can</b> with your training, experience and knowledge at the time. After that, let the chips fall. No blaming yourself afterward.</div>
+  <div class="move"><b>Delay only makes things worse</b> when something has to be done. Decide and move.</div>
+  <div class="move"><b>Before a crucial event, never contemplate failure.</b> Not &ldquo;what if it goes wrong?&rdquo; but &ldquo;what does it take to win?&rdquo;</div>
+  <div class="move"><b>Respond rather than react.</b> When people ask you to do something, take it as a compliment that they asked &mdash; then decide.</div>
+  <div class="move"><b>Keep a decision diary.</b> Note each time you said yes when you should have said no, and the reverse. Look for patterns: tired, bad mood, overwhelmed.</div>
+  <div class="ex">
+    <div class="ex-row"><span class="ev b">B</span> Judging a decision by its outcome rather than by what you knew at the time is a documented bias (Baron &amp; Hershey, 1988). &ldquo;Best decision with what I knew&rdquo; is the correct standard, not just a comfort.</div>
+    <div class="ex-row"><span class="ev c">C</span> Dutton cites a study where people with damage to emotional brain areas outperformed others on an investment game because losses didn&rsquo;t make them cautious (Shiv et al., 2005). Your note says &ldquo;psychopaths beat top financial advisors&rdquo;; the actual study was a small gambling task with brain-injured patients, not psychopaths or advisors.</div>
+  </div>
+</div>
+<div class="yours"><b>Your note:</b> &ldquo;It is my perfectionism that drives me to read books before acting, to make sure I don&rsquo;t make any mistakes.&rdquo; And: &ldquo;I have a fear of failure, cripplingly so. I should start failing and face it.&rdquo;</div>
+<div class="card gold">
+  <div class="p-head"><span class="p-num">03</span><span class="p-name">Since when did I need to feel like it?</span></div>
+  <div class="p-ess">The psychopath&rsquo;s question, and the reason they don&rsquo;t procrastinate.</div>
+  <div class="move"><b>1. Visualize</b> what you&rsquo;re going to do in as much detail as possible before you start.</div>
+  <div class="move"><b>2. Dissect the task.</b> What exactly don&rsquo;t you like about it? Find out why you&rsquo;re avoiding it and work through that.</div>
+  <div class="move"><b>3. Look ahead.</b> Compare how bad it&rsquo;ll feel rushing it at the last minute with how good it&rsquo;ll feel done early.</div>
+  <div class="move"><b>4. Contract your time.</b> Decide how long you&rsquo;ll work, set an alarm, and give the task that time without distractions.</div>
+  <div class="move"><b>5. Don&rsquo;t wait for inspiration.</b> Start.</div>
+  <div class="move"><b>6. Done, not perfect.</b> Perfectionism and procrastination travel together.</div>
+  <div class="move"><b>Talk in the present tense:</b> &ldquo;I don&rsquo;t miss workouts&rdquo; rather than &ldquo;I can&rsquo;t miss workouts.&rdquo;</div>
+  <div class="ex">
+    <div class="ex-row"><span class="ev a">A</span> Procrastination is driven by low expectancy, low value, impulsiveness and distant deadlines across a large meta-analysis (Steel, 2007). Steps 2&ndash;4 attack exactly those.</div>
+    <div class="ex-row"><span class="ev b">B</span> Perfectionistic concern about mistakes is linked to more procrastination (Sirois et al., 2017) &mdash; a small but consistent effect that fits your own note.</div>
+    <div class="ex-row"><span class="ev c">C</span> &ldquo;I don&rsquo;t&rdquo; beat &ldquo;I can&rsquo;t&rdquo; for resisting temptation in a set of studies (Patrick &amp; Hagtvedt, 2012). Interesting, not well replicated.</div>
+  </div>
+</div>
+<div class="card ">
+  <div class="p-head"><span class="p-num">04</span><span class="p-name">The formula for success</span></div>
+  <div class="move"><b>1. Work out what you really want.</b> Ruthless honesty that it&rsquo;s the right goal.</div>
+  <div class="move"><b>2. Commit fully.</b> All in, not tentative.</div>
+  <div class="move"><b>3. Streamline.</b> Ask at intervals through the day: &ldquo;Is what I&rsquo;m doing right now moving me measurably closer to my goal?&rdquo; If not, stop and get back on track.</div>
+  <div class="move"><b>4. Be results-driven.</b> Prioritize the actions with the best returns, and pursue them hard.</div>
+  <div class="move"><b>5. Think metaphorically.</b> A metaphor for the goal and its obstacles helps. You did this in Japan, treating work days as boxing rounds or as games you coached.</div>
+  <div class="move"><b>6. Time it right.</b> Critical thinking and decisions before noon. Creative thinking around 2 p.m., when the mind starts to drift and connect ideas. The book also gives best times to send messages.</div>
+  <div class="move"><b>The 5/25 rule:</b> list the 25 most important things in your working life, circle the top five, and treat the other 20 as the list to avoid.</div>
+  <div class="ex">
+    <div class="ex-row"><span class="ev a">A</span> Specific goals and monitoring progress both improve attainment (Locke &amp; Latham, 2002; Harkin et al., 2016) &mdash; steps 1 and 3.</div>
+    <div class="ex-row"><span class="ev c">C</span> Insight problems were solved better at people&rsquo;s <b>off-peak</b> time of day (Wieth &amp; Zacks, 2011), which loosely supports the 2 p.m. idea. Analytic work tracks your own peak, morning for most morning people.</div>
+    <div class="ex-row"><span class="ev d">D</span> Exact best times to send messages vary by study and audience. Treat them as a guess.</div>
+    <div class="ex-row"><span class="ev d">D</span> The 5/25 rule is widely credited to Warren Buffett, but the attribution is disputed. The idea stands on its own.</div>
+  </div>
+</div>
+<div class="card teal">
+  <div class="p-head"><span class="p-num">05</span><span class="p-name">One day at a time</span></div>
+  <div class="p-ess">Focus on what has to be done today. Tomorrow is tomorrow&rsquo;s.</div>
+  <div class="move"><b>See each day as the attempt.</b> Do the best you can with today, then do it again tomorrow. Forget yesterday and don&rsquo;t worry about tomorrow.</div>
+  <div class="move"><b>Present-moment attention</b> is part of why psychopaths stay free of anxiety and depression. You can build it on purpose.</div>
+  <div class="move"><b>Meaning is psychological oxygen.</b> The men who passed SAS selection needed a reason to keep going &mdash; a goal to hold onto through the discomfort.</div>
+  <div class="ex">
+    <div class="ex-row"><span class="ev a">A</span> Mindfulness training reduces anxiety and stress, small to moderate effects across many trials (Khoury et al., 2015).</div>
+    <div class="ex-row"><span class="ev b">B</span> Having a sense of purpose predicts persistence and lower mortality in long-term studies, mostly correlational.</div>
+  </div>
+</div>
+<div class="section-k">Persuasion, from your notes</div>
+<div class="para"><b>Keys to rapport:</b> smile, eye contact, a genuine compliment, their first name, humour to disarm, offer a hot drink, mirror their posture, appropriate touch, and common ground &mdash; someone you both know, a shared interest.</div>
+<div class="para"><b>Persuade in their metaphor.</b> To a colleague training for a marathon: &ldquo;Can you push through the wall on the final stretch of this project tonight?&rdquo; It speaks in terms that matter to them.</div>
+<div class="ex" style="border-top:0;padding-top:0"><div class="ex-row"><span class="ev b">B</span> Most of the rapport list matches better-tested findings: warmth judged first, names, mimicry, shared similarity. A warm drink making people judge others as warmer (Williams &amp; Bargh, 2008) failed to replicate in later attempts, so drop the drink as a technique.</div><div class="ex-row"><span class="ev c">C</span> Metaphor framing changed people&rsquo;s choices in a well-known study (Thibodeau &amp; Boroditsky, 2011), though later replications found smaller effects.</div><div class="ex-row"><span class="ev d">D</span> Your note on testing for betrayal with a sarcastic joke is a field trick, not a tested method. Reactions to jokes are a noisy signal.</div></div>
+<div class="yours"><b>Your note:</b> &ldquo;I bought a car to prove to the condescending salesman that I could afford it. Can I use this psychology to sell things or get what I want?&rdquo; It&rsquo;s a real lever &mdash; people act to protect how they&rsquo;re seen &mdash; and it&rsquo;s also the oxygen in the anger fire. Notice when it&rsquo;s being used on you.</div>
+<div class="section-k">The one thing</div>
+<div class="band "><b>Ask what you would do if you didn&rsquo;t take it personally &mdash; then do that.</b> Make the best call with what you know, start before you feel like it, and don&rsquo;t carry the hangover into tomorrow.</div>
+
+<div class="section-k">Evidence key</div>
+<div class="key"><b>A</b> &mdash; meta-analyses or many controlled studies agree. <b>B</b> &mdash; good controlled studies, some limits. <b>C</b> &mdash; thin, mixed or mostly correlational. <b>D</b> &mdash; no real test, or the claim is the author&rsquo;s idea. <b>X</b> &mdash; tested and failed, or contradicted. Grades refer to the claim as written in your notes, not to the whole book.</div>
+
+    <div class="foot">The Good Psychopath &middot; Forge OS</div>
+  </div>
+
+  <!-- ===================== WORK ===================== -->
+  <div id="work">
+    <h1 style="font-size:20px;">Work</h1>
+    <div class="sub">Five tools: a decision diary that finds the state behind your wrong calls, a fire check for moments that sting, a procrastination breaker, a streamline check, and the 5/25 list. Everything saves on this device only. The prompts under each form appear after you save, so they can&rsquo;t shape what you write.</div>
+    <div id="tools"></div>
+    <div class="toolbar"><button class="sbtn ghost" onclick="exportAll()">Copy all entries as text</button></div>
+    <textarea id="export-box" rows="8" style="display:none;margin-top:10px;"></textarea>
+    <div class="foot">The Good Psychopath &middot; Forge OS</div>
+  </div>
+
+  <!-- ===================== DRILL ===================== -->
+  <div id="drill">
+    <h1 style="font-size:20px;">Which principle?</h1>
+    <div class="sub">Recognition, not recall. A moment from your week: name the principle that fits and the move, then reveal. Ten per round, shuffled.</div>
+    <div class="progress" id="progress"></div>
+    <div class="stage" id="stage"></div>
+    <div class="done-view" id="done">
+      <div class="big">Done</div>
+      <div class="streak" id="streak"></div>
+      <div class="bar"><button class="btn ghost" onclick="restart()">Again</button></div>
+    </div>
+  </div>
+
+</div>
+<script>
+var PKEY='forge-img-good-psychopath';
+var WKEY='forge-good-psychopath-work';
+var DKEY='forge-good-psychopath-drill';
+var DRILL_HINT="Name the principle &middot; then reveal";
+var TOOLS=[{"id": "diary", "title": "Decision diary", "color": "violet", "why": "From the book: log the yeses that should have been noes and the reverse, with your state at the time. After ten entries the pattern shows.", "fields": [{"id": "decision", "label": "The decision", "type": "area", "ph": "Said yes to running the club fundraiser", "rows": 3}, {"id": "call", "label": "What I said", "type": "select", "opts": ["Yes", "No"]}, {"id": "should", "label": "What I should have said", "type": "select", "opts": ["Yes", "No", "Right call"]}, {"id": "state", "label": "State at the time", "type": "checks", "opts": ["Tired", "Hungry", "Bad mood", "Overwhelmed", "Rushed", "Flattered", "Fine"]}, {"id": "lesson", "label": "What I knew at the time vs. what happened", "type": "area", "rows": 3}], "qs": ["Judge the call by what you knew then, not by how it turned out.", "Was the state the real decider? Next time that state shows up, delay the answer."]}, {"id": "personal", "title": "Take it personally? The fire check", "color": "teal", "why": "For one moment that stung. Split it into spark, fuel and oxygen, then write what you&rsquo;d do with none of the heat.", "fields": [{"id": "spark", "label": "Spark: what they said or did", "type": "area", "rows": 3}, {"id": "fuel", "label": "Fuel: how I read it", "type": "area", "hint": "Your interpretation, honestly.", "rows": 3}, {"id": "other", "label": "Another reading", "type": "area", "hint": "Their bad day, their circumstances, a misunderstanding.", "rows": 3}, {"id": "oxygen", "label": "Oxygen: what I didn&rsquo;t want to lose", "type": "text", "ph": "Face in front of the class"}, {"id": "cool", "label": "What I&rsquo;d do if I didn&rsquo;t take it personally", "type": "area", "rows": 3}, {"id": "state", "label": "Tired or hungry?", "type": "select", "opts": ["Neither", "Tired", "Hungry", "Both"]}], "qs": ["Which of the three is easiest to remove next time?", "Is your first reading a fact or an interpretation? Your own note says you tend to read slights where there are none.", "Is this a small battle? The book says don&rsquo;t spend on those."]}, {"id": "procrast", "title": "Procrastination breaker", "color": "gold", "why": "The six steps on one task. The contracted time is the commitment; set the alarm.", "fields": [{"id": "task", "label": "The task", "type": "text"}, {"id": "dislike", "label": "What exactly I don&rsquo;t like about it", "type": "area", "rows": 3}, {"id": "picture", "label": "What I&rsquo;ll do, in detail", "type": "area", "rows": 3}, {"id": "compare", "label": "Rushed at the last minute vs. done early", "type": "area", "rows": 3}, {"id": "mins", "label": "Contracted time", "type": "select", "opts": ["15 min", "25 min", "45 min", "60 min", "90 min"]}, {"id": "good", "label": "What &ldquo;done, not perfect&rdquo; looks like", "type": "text"}], "qs": ["Since when did you need to feel like doing it before doing it?", "Is the dislike about the task, or fear of doing it badly? If the second, the &ldquo;done, not perfect&rdquo; line is the fix."]}, {"id": "streamline", "title": "Streamline check", "color": "", "why": "A few times a day: is what I&rsquo;m doing right now moving me measurably closer? Logging a handful shows where the time leaks.", "fields": [{"id": "doing", "label": "What I was doing", "type": "text"}, {"id": "closer", "label": "Moving me measurably closer?", "type": "select", "opts": ["Yes", "No", "Partly"]}, {"id": "instead", "label": "If not, what instead", "type": "text"}], "qs": ["If the answer was no, did you switch?"]}, {"id": "list525", "title": "The 5/25 list", "color": "violet", "why": "Write all 25 (or as many as you have), circle five. The other 20 are the avoid list, not the later list.", "fields": [{"id": "top", "label": "Top five", "type": "area", "hint": "One per line.", "rows": 5}, {"id": "avoid", "label": "The avoid list", "type": "area", "hint": "Everything else, one per line.", "rows": 8}, {"id": "note", "label": "What I&rsquo;ll stop doing this month", "type": "area", "rows": 3}], "qs": ["Are your current weekends spent on the top five or the avoid list?", "Which avoid-list item is hardest to let go? That one is probably taking the most."]}];
+var POOL=[{"prompt": "A parent&rsquo;s email is curt and you <b>spend the evening</b> composing replies in your head.", "lines": ["<b>Don&rsquo;t take it personally &mdash; and avoid the emotional hangover.</b>", "Ask what you&rsquo;d do if you didn&rsquo;t feel the heat. Write that once, then drop it."]}, {"prompt": "A student mutters something in front of the class and you feel your face <b>getting hot</b>.", "lines": ["<b>The fire &mdash; oxygen is losing face.</b>", "Remove the oxygen: you don&rsquo;t need to win this in public. Respond calmly, deal with it later."]}, {"prompt": "You snap at Kiyomi about nothing at 6 p.m. <b>before dinner</b>.", "lines": ["<b>Tired or hungry &mdash; the warning light.</b>", "Eat first, decide later. Know when you&rsquo;re vulnerable."]}, {"prompt": "You said yes to another committee while <b>exhausted on a Friday</b>.", "lines": ["<b>Decision diary.</b>", "Log it with the state. When that state shows up, delay the answer."]}, {"prompt": "A decision turned out badly and you&rsquo;re <b>kicking yourself</b> for it.", "lines": ["<b>Best decision with what you knew.</b> Judge the call, not the outcome.", "What did you know at the time? If the call was sound, let the chips fall."]}, {"prompt": "Before the observation, you&rsquo;re running <b>every way it could go wrong</b>.", "lines": ["<b>Never contemplate failure before the event.</b>", "Ask what it takes to win, and rehearse that."]}, {"prompt": "You&rsquo;re waiting until you <b>feel like</b> starting the marking.", "lines": ["<b>Since when did you need to feel like it?</b>", "Contract 25 minutes, set the alarm, start."]}, {"prompt": "You keep rewriting the first paragraph of the chapter, <b>never past it</b>.", "lines": ["<b>Done, not perfect.</b> Perfectionism and procrastination travel together.", "Write the ugly version through to the end."]}, {"prompt": "You realize you&rsquo;ve spent an hour <b>tidying the Forge pages</b> instead of the book.", "lines": ["<b>Streamline.</b>", "&ldquo;Is this moving me measurably closer?&rdquo; If not, switch."]}, {"prompt": "You&rsquo;ve got 14 projects live and none <b>moving fast</b>.", "lines": ["<b>The 5/25 list.</b>", "Circle five. The rest is the avoid list, not the later list."]}, {"prompt": "One administrator seems not to like you and you feel <b>your career is stuck</b>.", "lines": ["<b>Spread your eggs.</b>", "One person isn&rsquo;t your only route. Build the next relationship."]}, {"prompt": "You assume a colleague left you off the email <b>on purpose</b>.", "lines": ["<b>Your own note &mdash; reading slights where there are none.</b>", "Critique the assumption. Circumstances or a bad day are more likely."]}, {"prompt": "You need someone to stay late and he&rsquo;s <b>training for a marathon</b>.", "lines": ["<b>Persuade in their metaphor.</b>", "&ldquo;Can you push through the wall on the final stretch tonight?&rdquo;"]}, {"prompt": "A bad day at school is still sitting on you <b>the next morning</b>.", "lines": ["<b>Emotional hangover.</b> Let go or be dragged.", "Focus on what you&rsquo;re good at. Today is today&rsquo;s attempt."]}, {"prompt": "You&rsquo;re reading a sixth book about the course <b>before building it</b>.", "lines": ["<b>Your note &mdash; perfectionism reading before acting.</b>", "Go for it. Build the first lesson and let it fail if it fails."]}, {"prompt": "Big creative decision on the course design, and it&rsquo;s <b>8 a.m.</b>", "lines": ["<b>Time it right.</b>", "Use the morning for analytic work; save the open-ended design for early afternoon. Weak evidence, cheap to try."]}, {"prompt": "Someone asks you to run the staff social and you <b>bristle at being asked</b>.", "lines": ["<b>Respond rather than react.</b>", "Take it as a compliment that they asked. Then decide on the merits."]}, {"prompt": "Name <b>the one thing</b>.", "lines": ["<b>What would I do if I didn&rsquo;t take this personally?</b>", "Do that. Best call with what you know, start before you feel like it, no hangover."]}];
+var FLAGS={};
+
+FLAGS.diary=function(r,L){
+  var miss=L.filter(function(x){ return x.should && x.should!=='Right call' && x.should!==x.call; });
+  var by={}; miss.forEach(function(x){ (x.state||'').split(', ').forEach(function(s){ if(s) by[s]=(by[s]||0)+1; }); });
+  var k=Object.keys(by).sort(function(a,b){ return by[b]-by[a]; })[0];
+  if(L.length<5) return flag('<b>'+L.length+' of 10 entries.</b> Patterns show after about ten.', true);
+  return k ? flag('<b>Most wrong calls came when you were '+k.toLowerCase()+'</b> ('+by[k]+' of '+miss.length+'). When that state shows up, delay the answer.') : flag('No wrong calls logged yet.', true);
+};
+FLAGS.personal=function(r,L){
+  var h=''; if(!r.other) h+=flag('<b>No other reading written.</b> The fuel is where the fire is easiest to cut.');
+  var t=L.filter(function(x){ return x.state && x.state!=='Neither'; }).length;
+  if(L.length>=4) h+=flag('<b>'+t+' of '+L.length+'</b> stings came when you were tired or hungry.', t<L.length/2);
+  return h;
+};
+FLAGS.streamline=function(r,L){
+  if(L.length<3) return '';
+  var y=L.filter(function(x){ return x.closer==='Yes'; }).length;
+  return flag('<b>'+Math.round(100*y/L.length)+'%</b> of your checks found you moving closer ('+y+' of '+L.length+').', y/L.length>=.5);
+};
+
+
+var DAY=86400000;
+function setMode(m){
+  document.getElementById('read').style.display  = (m==='read')  ? 'block' : 'none';
+  document.getElementById('work').style.display  = (m==='work')  ? 'block' : 'none';
+  document.getElementById('drill').style.display = (m==='drill') ? 'block' : 'none';
+  document.getElementById('tab-read').className  = (m==='read')  ? 'on' : '';
+  document.getElementById('tab-work').className  = (m==='work')  ? 'on' : '';
+  document.getElementById('tab-drill').className = (m==='drill') ? 'on' : '';
+  if(m==='drill'){ restart(); }
+  if(m==='work'){ renderAll(); }
+  window.scrollTo(0,0);
+}
+/* photo slot (local only, on-device) */
+function loadPhoto(){
+  var v=''; try{ v=localStorage.getItem(PKEY)||''; }catch(e){}
+  var el=document.getElementById('photo');
+  if(v){ el.style.backgroundImage='url('+v+')'; el.className='photo set'; }
+  else { el.style.backgroundImage=''; el.className='photo'; }
+}
+function pickPhoto(){ document.getElementById('photo-input').click(); }
+document.getElementById('photo-input').addEventListener('change', function(e){
+  var f=e.target.files && e.target.files[0]; if(!f) return;
+  var r=new FileReader();
+  r.onload=function(){ try{ localStorage.setItem(PKEY, r.result); }catch(err){ alert('Image too large to store on this device.'); } loadPhoto(); };
+  r.readAsDataURL(f);
+});
+var lpTimer=null;
+document.getElementById('photo').addEventListener('touchstart', function(){ lpTimer=setTimeout(function(){
+  if(confirm('Remove this image?')){ try{ localStorage.removeItem(PKEY); }catch(e){} loadPhoto(); }
+}, 650); });
+document.getElementById('photo').addEventListener('touchend', function(){ if(lpTimer) clearTimeout(lpTimer); });
+
+/* store */
+function store(){ try{ var v=JSON.parse(localStorage.getItem(WKEY)||'{}'); return (v&&typeof v==='object'&&!Array.isArray(v))?v:{}; }catch(e){ return {}; } }
+function put(s){ try{ localStorage.setItem(WKEY, JSON.stringify(s)); }catch(e){ alert('Could not save on this device.'); } }
+function list(k){ var s=store(); return Array.isArray(s[k])?s[k]:[]; }
+function pushRec(k,rec){ var s=store(); if(!Array.isArray(s[k])) s[k]=[]; rec.d=new Date().toISOString(); rec.id=Date.now()+'-'+Math.floor(Math.random()*1e4); s[k].unshift(rec); put(s); return rec; }
+function drop(k,id){ if(!confirm('Delete this entry?')) return; var s=store(); if(!Array.isArray(s[k])) return; s[k]=s[k].filter(function(r){ return r.id!==id; }); put(s); renderAll(); }
+function esc(t){ return String(t==null?'':t).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+function fdate(iso){ try{ var d=new Date(iso); return d.toLocaleDateString(undefined,{month:'short',day:'numeric',year:'numeric'}); }catch(e){ return ''; } }
+function ah(t){ return '<div class="ah">'+t+'</div>'; }
+function aq(t){ return '<div class="aq">'+t+'</div>'; }
+function flag(t,ok){ return '<div class="flag'+(ok?' ok':'')+'">'+t+'</div>'; }
+
+/* tools, built from config */
+function fid(t,f){ return 'f-'+t.id+'-'+f.id; }
+function buildTools(){
+  var box=document.getElementById('tools'), h='';
+  TOOLS.forEach(function(t,i){
+    h+='<div class="tool '+(t.color||'')+'" id="tool-'+t.id+'"><div class="tool-head" onclick="toggleTool(\'tool-'+t.id+'\')">'
+      +'<div class="tn">'+(i+1)+'</div><div class="tt">'+t.title+'</div><div class="cnt" id="cnt-'+t.id+'"></div><div class="chev">&rsaquo;</div></div>'
+      +'<div class="tool-body"><div class="why">'+t.why+'</div>';
+    t.fields.forEach(function(f){
+      var id=fid(t,f);
+      h+='<div class="fl"><label for="'+id+'">'+f.label+'</label>';
+      if(f.hint) h+='<div class="hintline">'+f.hint+'</div>';
+      if(f.type==='area') h+='<textarea id="'+id+'" rows="'+(f.rows||3)+'" placeholder="'+(f.ph||'')+'"></textarea>';
+      else if(f.type==='select'||f.type==='scale'){
+        var o=f.type==='scale'?['','1','2','3','4','5']:[''].concat(f.opts);
+        h+='<select id="'+id+'">'+o.map(function(x){ return '<option value="'+esc(x)+'">'+(x===''?'Choose…':esc(x))+'</option>'; }).join('')+'</select>';
+      } else if(f.type==='checks'){
+        h+='<div class="chips" id="'+id+'">'+f.opts.map(function(x,j){ return '<label><input type="checkbox" value="'+esc(x)+'">'+esc(x)+'</label>'; }).join('')+'</div>';
+      } else h+='<input type="text" id="'+id+'" placeholder="'+(f.ph||'')+'">';
+      h+='</div>';
+    });
+    h+='<div class="toolbar"><button class="sbtn" onclick="saveTool(\''+t.id+'\')">Save</button>'
+      +'<button class="sbtn ghost" onclick="clearTool(\''+t.id+'\',true)">Clear</button></div>'
+      +'<div class="analysis" id="a-'+t.id+'"></div>'
+      +'<div class="hist"><div class="hist-k">Your entries</div><div id="h-'+t.id+'"></div></div></div></div>';
+  });
+  box.innerHTML=h;
+}
+function toggleTool(id){ var el=document.getElementById(id); el.className = el.className.indexOf(' open')>-1 ? el.className.replace(' open','') : el.className+' open'; }
+function tool(id){ for(var i=0;i<TOOLS.length;i++) if(TOOLS[i].id===id) return TOOLS[i]; return null; }
+function readField(t,f){
+  var el=document.getElementById(fid(t,f)); if(!el) return '';
+  if(f.type==='checks'){ var a=[]; el.querySelectorAll('input').forEach(function(c){ if(c.checked) a.push(c.value); }); return a.join(', '); }
+  return (el.value||'').trim();
+}
+function clearTool(id, hideAnalysis){
+  var t=tool(id);
+  t.fields.forEach(function(f){ var el=document.getElementById(fid(t,f)); if(!el) return;
+    if(f.type==='checks') el.querySelectorAll('input').forEach(function(c){ c.checked=false; }); else el.value=''; });
+  if(hideAnalysis) document.getElementById('a-'+id).className='analysis';
+}
+function saveTool(id){
+  var t=tool(id), rec={};
+  t.fields.forEach(function(f){ rec[f.id]=readField(t,f); });
+  var need=t.fields[0];
+  if(!rec[need.id]){ alert('Fill in “'+need.label.replace(/<[^>]+>/g,'')+'” first.'); return; }
+  pushRec(id, rec);
+  clearTool(id, false);
+  var a=ah('Now look at what you wrote')+(t.qs||[]).map(aq).join('');
+  if(FLAGS[id]){ try{ a+=FLAGS[id](rec, list(id)); }catch(e){} }
+  var box=document.getElementById('a-'+id); box.innerHTML=a; box.className='analysis on';
+  renderTool(t);
+}
+function renderTool(t){
+  var L=list(t.id), h='';
+  document.getElementById('cnt-'+t.id).textContent=L.length?L.length:'';
+  if(!L.length) h='<div class="empty">Nothing saved yet.</div>';
+  L.slice(0,30).forEach(function(r){
+    h+='<div class="entry"><div class="edate">'+fdate(r.d)+'<span class="del" onclick="drop(\''+t.id+'\',\''+r.id+'\')">&times;</span></div>';
+    t.fields.forEach(function(f){ if(r[f.id]) h+='<div class="erow"><span class="el">'+f.label.replace(/<[^>]+>/g,'')+'</span>'+esc(r[f.id])+'</div>'; });
+    h+='</div>';
+  });
+  document.getElementById('h-'+t.id).innerHTML=h;
+}
+function renderAll(){ TOOLS.forEach(renderTool); if(typeof renderPattern==='function') renderPattern(); }
+function exportAll(){
+  var s=store(), out=document.title+' — Work entries\n\n';
+  TOOLS.forEach(function(t){ var L=Array.isArray(s[t.id])?s[t.id]:[]; if(!L.length) return;
+    out+='== '+t.title.replace(/<[^>]+>/g,'')+' ==\n';
+    L.forEach(function(r){ out+=fdate(r.d)+'\n'; t.fields.forEach(function(f){ if(r[f.id]) out+='  '+f.label.replace(/<[^>]+>/g,'')+': '+r[f.id]+'\n'; }); out+='\n'; });
+  });
+  var ta=document.getElementById('export-box'); ta.value=out; ta.style.display='block'; ta.select();
+  try{ document.execCommand('copy'); }catch(e){}
+}
+
+/* drill */
+var ROUND=10, STEPS=[], idx=0, revealed=false;
+var ONE = POOL[POOL.length-1];
+function startRound(){
+  var a=POOL.slice(0,POOL.length-1);
+  for(var i=a.length-1;i>0;i--){ var j=Math.floor(Math.random()*(i+1)); var t=a[i]; a[i]=a[j]; a[j]=t; }
+  STEPS=a.slice(0,ROUND-1); STEPS.push(ONE); idx=0;
+}
+function paintProgress(){
+  var p=document.getElementById('progress'); p.innerHTML='';
+  for(var i=0;i<STEPS.length;i++){ var d=document.createElement('div'); d.className='dot'+(i<idx?' done':(i===idx?' on':'')); p.appendChild(d); }
+}
+function renderStep(){
+  var st=STEPS[idx], stage=document.getElementById('stage'), b='';
+  b+='<div class="prompt">'+st.prompt+'</div>';
+  b+='<div class="hint">'+DRILL_HINT+'</div>';
+  var inner=''; for(var i=0;i<st.lines.length;i++) inner+='<div class="line">'+st.lines[i]+'</div>';
+  b+='<div class="reveal-wrap" id="rw"><div class="reveal">'+inner+'</div></div>';
+  b+='<div class="bar"><button class="btn ghost" id="revealBtn" onclick="reveal()">Reveal</button>'
+   + '<button class="btn" id="nextBtn" onclick="next()" disabled>'+(idx===STEPS.length-1?'Finish':'Next')+'</button></div>';
+  stage.innerHTML=b; revealed=false; paintProgress();
+}
+function reveal(){
+  if(revealed) return;
+  document.getElementById('rw').className='reveal-wrap on';
+  document.getElementById('revealBtn').disabled=true;
+  document.getElementById('nextBtn').disabled=false;
+  revealed=true;
+}
+function next(){
+  if(idx<STEPS.length-1){ idx++; renderStep(); window.scrollTo(0,0); return; }
+  var s=markDone();
+  document.getElementById('stage').style.display='none';
+  document.getElementById('progress').style.opacity='.35';
+  document.getElementById('streak').textContent='Drill streak: '+(s.streak||0)+' day'+((s.streak||0)===1?'':'s');
+  document.getElementById('done').className='done-view on';
+}
+function restart(){
+  startRound();
+  document.getElementById('done').className='done-view';
+  document.getElementById('stage').style.display=''; document.getElementById('progress').style.opacity='';
+  renderStep(); window.scrollTo(0,0);
+}
+function ymd(d){ return d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2); }
+function rd(){ try{ var v=JSON.parse(localStorage.getItem(DKEY)||'{}'); return (v&&typeof v==='object'&&!Array.isArray(v))?v:{}; }catch(e){ return {}; } }
+function markDone(){
+  var s=rd(), t=ymd(new Date()); if(s.last===t) return s;
+  s.streak=(s.last===ymd(new Date(Date.now()-DAY)))?(s.streak||0)+1:1; s.last=t;
+  try{ localStorage.setItem(DKEY, JSON.stringify(s)); }catch(e){}
+  return s;
+}
+/* boot */
+loadPhoto(); buildTools(); startRound(); renderAll();
+
+</script>
+</body>
+</html>

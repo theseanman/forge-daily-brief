@@ -1,0 +1,606 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>The Like Switch</title>
+<style>
+  :root{
+    --bg-deep:#061c40; --bg-mid:#0d3572; --accent:#4a9de8; --accent-hi:#7fbfff;
+    --ink:#eaf4ff; --ink-dim:rgba(234,244,255,.78); --ink-quiet:rgba(234,244,255,.5);
+    --gold:#f5d76e; --panel:rgba(74,157,232,.10); --line:rgba(122,175,255,.22);
+    --teal:#3fd0c0; --red:#ff8a8a; --violet:#b48cff;
+  }
+  *{ margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  html,body{ min-height:100%; font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    background:radial-gradient(ellipse at 50% -8%, #1e5aa8 0%, var(--bg-mid) 42%, var(--bg-deep) 100%);
+    background-attachment:fixed; color:var(--ink); }
+  .wrap{ max-width:680px; margin:0 auto; padding:20px 16px calc(40px + env(safe-area-inset-bottom)); }
+  .topbar{ display:flex; align-items:center; justify-content:space-between; gap:10px; margin-bottom:14px; }
+  a.back{ color:var(--ink-quiet); text-decoration:none; font-size:12px; letter-spacing:.16em; text-transform:uppercase; font-weight:700; }
+  .toggle{ display:flex; gap:4px; background:rgba(9,36,80,.5); border:1px solid var(--line); border-radius:999px; padding:3px; }
+  .toggle button{ border:0; background:transparent; color:var(--ink-dim); font-size:12.5px; font-weight:800; letter-spacing:.1em; text-transform:uppercase;
+    padding:8px 13px; border-radius:999px; cursor:pointer; }
+  .toggle button.on{ background:var(--accent); color:#06264f; }
+  h1{ font-size:26px; font-weight:300; letter-spacing:-.01em; margin:2px 0 2px; }
+  .sub{ font-size:13px; color:var(--ink-dim); margin-bottom:16px; line-height:1.5; }
+  a.inl{ color:var(--accent-hi); }
+
+  /* photo slot */
+  .photo{ position:relative; width:100%; height:170px; border-radius:16px; overflow:hidden; margin-bottom:20px;
+    border:1px dashed var(--line); background:rgba(9,36,80,.35); display:flex; align-items:center; justify-content:center;
+    background-size:cover; background-position:center; cursor:pointer; }
+  .photo.set{ border-style:solid; }
+  .photo .ph-hint{ font-size:12.5px; letter-spacing:.16em; text-transform:uppercase; color:var(--ink-quiet); font-weight:700; text-align:center; padding:0 20px; }
+  .photo .ph-edit{ position:absolute; right:10px; bottom:10px; background:rgba(6,30,70,.72); color:#fff; font-size:11px; letter-spacing:.12em;
+    text-transform:uppercase; font-weight:800; padding:7px 12px; border-radius:999px; display:none; }
+  .photo.set .ph-edit{ display:block; }
+  .photo.set .ph-hint{ display:none; }
+
+  /* cards */
+  .card{ background:var(--panel); border:1px solid var(--line); border-left:4px solid var(--accent); border-radius:14px; padding:15px 16px; margin-bottom:13px; }
+  .card.teal{ border-left-color:var(--teal); background:rgba(63,208,192,.08); }
+  .card.gold{ border-left-color:var(--gold); background:rgba(245,215,110,.08); }
+  .card.red{ border-left-color:var(--red); background:rgba(255,138,138,.08); }
+  .card.violet{ border-left-color:var(--violet); background:rgba(180,140,255,.09); }
+  .p-head{ display:flex; align-items:baseline; gap:9px; margin-bottom:4px; flex-wrap:wrap; }
+  .p-num{ font-size:12px; font-weight:800; color:var(--accent-hi); letter-spacing:.1em; }
+  .p-name{ font-size:18px; font-weight:700; }
+  .p-ess{ font-size:13.5px; color:var(--ink-dim); font-style:italic; line-height:1.5; margin-bottom:10px; }
+  .trig{ font-size:13px; line-height:1.5; margin:4px 0 8px; color:var(--ink-dim); }
+  .trig b{ color:var(--gold); font-weight:800; letter-spacing:.04em; }
+  .move{ font-size:14px; line-height:1.55; margin:7px 0; padding-left:15px; position:relative; }
+  .move:before{ content:'\2192'; position:absolute; left:0; color:var(--accent); font-weight:700; }
+  .move b{ color:var(--accent-hi); font-weight:700; }
+  .card.teal .move b{ color:#8ff0e4; } .card.teal .move:before{ color:var(--teal); }
+  .card.red .move b{ color:#ffc0c0; } .card.red .move:before{ color:var(--red); }
+  .card.violet .move b{ color:#d4bcff; } .card.violet .move:before{ color:var(--violet); }
+  .ex{ margin-top:11px; padding-top:10px; border-top:1px solid var(--line); }
+  .ex-row{ font-size:13.5px; line-height:1.55; margin:6px 0; }
+  .ex-row .tag{ display:inline-block; min-width:78px; font-size:10.5px; font-weight:800; letter-spacing:.12em; text-transform:uppercase; color:var(--teal); }
+  .note{ font-size:12.5px; color:var(--ink-quiet); line-height:1.5; margin-top:9px; }
+  .section-k{ font-size:11px; letter-spacing:.24em; text-transform:uppercase; color:var(--accent); font-weight:800; margin:22px 0 10px; }
+  .group-k{ font-size:12.5px; letter-spacing:.1em; text-transform:uppercase; color:var(--teal); font-weight:800; margin:16px 0 6px; }
+  .band{ background:rgba(245,215,110,.10); border-left:4px solid var(--gold); border-radius:12px; padding:13px 15px; font-size:14px; line-height:1.6; margin-bottom:13px; }
+  .band b{ color:var(--gold); }
+  .band.warn{ background:rgba(255,138,138,.10); border-left-color:var(--red); }
+  .band.warn b{ color:var(--red); }
+  .band.vio{ background:rgba(180,140,255,.11); border-left-color:var(--violet); }
+  .band.vio b{ color:#d4bcff; }
+  .para{ font-size:14px; line-height:1.6; margin:7px 0; }
+  .para b{ color:var(--accent-hi); }
+  .card.teal .para b{ color:#8ff0e4; }
+  .card.red .para b{ color:#ffc0c0; }
+  .q{ font-size:14px; line-height:1.55; margin:6px 0 6px 4px; padding-left:12px; border-left:2px solid var(--gold); }
+  .step{ display:flex; gap:11px; font-size:14px; line-height:1.55; margin:9px 0; }
+  .step .n{ flex:0 0 22px; height:22px; border-radius:50%; background:rgba(74,157,232,.22); border:1px solid var(--line);
+    display:flex; align-items:center; justify-content:center; font-size:11.5px; font-weight:800; color:var(--accent-hi); margin-top:1px; }
+  .step b{ color:var(--accent-hi); }
+
+  /* evidence pills */
+  .ev{ display:inline-block; font-size:10px; font-weight:800; letter-spacing:.1em; padding:2px 7px; border-radius:999px;
+    border:1px solid var(--line); color:var(--ink-quiet); vertical-align:middle; }
+  .ev.a{ background:rgba(74,157,232,.26); color:#cfe6ff; border-color:rgba(122,175,255,.5); }
+  .ev.b{ background:rgba(74,157,232,.14); color:#b7d8ff; }
+  .ev.c{ background:rgba(245,215,110,.14); color:#f0dc9a; border-color:rgba(245,215,110,.35); }
+  .ev.d{ background:rgba(255,255,255,.06); color:var(--ink-quiet); }
+  .ev.x{ background:rgba(255,138,138,.16); color:#ffb3b3; border-color:rgba(255,138,138,.4); }
+  .key{ font-size:12px; color:var(--ink-quiet); line-height:1.7; }
+  .key b{ color:var(--ink-dim); }
+
+  /* ---------- WORK tab ---------- */
+  #work{ display:none; }
+  #drill{ display:none; }
+  .tool{ background:var(--panel); border:1px solid var(--line); border-left:4px solid var(--accent); border-radius:14px; margin-bottom:13px; overflow:hidden; }
+  .tool.teal{ border-left-color:var(--teal); background:rgba(63,208,192,.07); }
+  .tool.violet{ border-left-color:var(--violet); background:rgba(180,140,255,.08); }
+  .tool.gold{ border-left-color:var(--gold); background:rgba(245,215,110,.07); }
+  .tool-head{ display:flex; align-items:center; gap:10px; padding:14px 16px; cursor:pointer; }
+  .tool-head .tn{ flex:0 0 24px; height:24px; border-radius:50%; background:rgba(74,157,232,.22); border:1px solid var(--line);
+    display:flex; align-items:center; justify-content:center; font-size:11.5px; font-weight:800; color:var(--accent-hi); }
+  .tool-head .tt{ flex:1; font-size:16px; font-weight:700; line-height:1.3; }
+  .tool-head .cnt{ font-size:10.5px; font-weight:800; letter-spacing:.1em; color:var(--ink-quiet); }
+  .tool-head .chev{ color:var(--ink-quiet); font-size:15px; transition:transform .25s; }
+  .tool.open .tool-head .chev{ transform:rotate(90deg); }
+  .tool-body{ display:none; padding:0 16px 16px; }
+  .tool.open .tool-body{ display:block; }
+  .why{ font-size:13px; line-height:1.55; color:var(--ink-dim); border-top:1px solid var(--line); padding-top:11px; margin-bottom:12px; }
+  .why b{ color:var(--gold); }
+  .fl{ margin-bottom:11px; }
+  .fl label{ display:block; font-size:11px; letter-spacing:.14em; text-transform:uppercase; font-weight:800; color:var(--accent-hi); margin-bottom:5px; }
+  .fl .hintline{ font-size:12px; color:var(--ink-quiet); line-height:1.45; margin-bottom:6px; }
+  textarea, input[type=text], select{ width:100%; background:rgba(5,22,52,.55); border:1px solid var(--line); border-radius:10px;
+    color:var(--ink); font-size:14.5px; line-height:1.5; padding:10px 12px; font-family:inherit; resize:vertical; }
+  textarea:focus, input[type=text]:focus, select:focus{ outline:2px solid var(--accent); outline-offset:0; border-color:transparent; }
+  textarea::placeholder, input::placeholder{ color:rgba(234,244,255,.3); }
+  select{ appearance:none; -webkit-appearance:none; background-image:linear-gradient(45deg,transparent 50%,var(--accent-hi) 50%),linear-gradient(135deg,var(--accent-hi) 50%,transparent 50%);
+    background-position:calc(100% - 17px) 18px, calc(100% - 12px) 18px; background-size:5px 5px,5px 5px; background-repeat:no-repeat; padding-right:34px; }
+  select option{ background:#0b2547; color:#eaf4ff; }
+  .twocol{ display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+  @media (max-width:520px){ .twocol{ grid-template-columns:1fr; } }
+  .colhd{ font-size:10.5px; letter-spacing:.12em; text-transform:uppercase; font-weight:800; margin-bottom:5px; }
+  .colhd.l{ color:var(--red); } .colhd.r{ color:var(--accent-hi); }
+  .rung{ display:flex; gap:9px; align-items:flex-start; margin-bottom:8px; }
+  .rung .rn{ flex:0 0 20px; height:20px; border-radius:50%; background:rgba(180,140,255,.2); border:1px solid var(--line);
+    display:flex; align-items:center; justify-content:center; font-size:10.5px; font-weight:800; color:#d4bcff; margin-top:9px; }
+  .rung .rl{ flex:1; }
+  .rung .rl .rlab{ font-size:10.5px; letter-spacing:.1em; text-transform:uppercase; font-weight:800; color:var(--ink-quiet); margin-bottom:3px; }
+  .chk{ display:flex; align-items:flex-start; gap:10px; font-size:14px; line-height:1.5; margin:9px 0; cursor:pointer; }
+  .chk input{ flex:0 0 19px; width:19px; height:19px; margin-top:1px; accent-color:var(--accent); }
+  .chk span b{ color:var(--accent-hi); }
+  .toolbar{ display:flex; gap:9px; margin-top:13px; flex-wrap:wrap; }
+  .sbtn{ border:0; border-radius:999px; padding:11px 20px; font-size:13px; font-weight:800; letter-spacing:.08em; text-transform:uppercase;
+    cursor:pointer; background:rgba(255,255,255,.94); color:#0b2547; }
+  .sbtn.ghost{ background:rgba(9,36,80,.6); color:#fff; border:1px solid var(--line); }
+  .sbtn.danger{ background:rgba(255,138,138,.16); color:#ffb3b3; border:1px solid rgba(255,138,138,.4); }
+  .sbtn:disabled{ opacity:.35; cursor:default; }
+  .analysis{ display:none; margin-top:13px; background:rgba(245,215,110,.09); border-left:4px solid var(--gold); border-radius:12px; padding:13px 15px; }
+  .analysis.on{ display:block; }
+  .analysis .ah{ font-size:10.5px; letter-spacing:.16em; text-transform:uppercase; font-weight:800; color:var(--gold); margin-bottom:8px; }
+  .analysis .aq{ font-size:14px; line-height:1.55; margin:8px 0; padding-left:14px; position:relative; }
+  .analysis .aq:before{ content:'\2192'; position:absolute; left:0; color:var(--gold); font-weight:700; }
+  .analysis .aq b{ color:var(--gold); }
+  .flag{ font-size:13.5px; line-height:1.55; margin:8px 0; padding:9px 11px; border-radius:9px; background:rgba(255,138,138,.12); border-left:3px solid var(--red); }
+  .flag b{ color:#ffc0c0; }
+  .flag.ok{ background:rgba(63,208,192,.11); border-left-color:var(--teal); }
+  .flag.ok b{ color:#8ff0e4; }
+  .hist{ margin-top:14px; border-top:1px solid var(--line); padding-top:11px; }
+  .hist-k{ font-size:10.5px; letter-spacing:.16em; text-transform:uppercase; font-weight:800; color:var(--ink-quiet); margin-bottom:8px; }
+  .entry{ background:rgba(5,22,52,.4); border:1px solid var(--line); border-radius:10px; padding:10px 12px; margin-bottom:8px; }
+  .entry .edate{ font-size:10.5px; letter-spacing:.12em; text-transform:uppercase; font-weight:800; color:var(--accent-hi); margin-bottom:5px;
+    display:flex; justify-content:space-between; align-items:center; gap:8px; }
+  .entry .edate .del{ color:var(--ink-quiet); cursor:pointer; font-size:15px; line-height:1; padding:0 4px; }
+  .entry .erow{ font-size:13px; line-height:1.5; color:var(--ink-dim); margin:4px 0; white-space:pre-wrap; }
+  .entry .erow .el{ font-size:10px; letter-spacing:.1em; text-transform:uppercase; font-weight:800; color:var(--ink-quiet); display:block; }
+  .empty{ font-size:12.5px; color:var(--ink-quiet); font-style:italic; }
+  .pattern{ background:rgba(63,208,192,.09); border-left:4px solid var(--teal); border-radius:12px; padding:13px 15px; margin-bottom:13px; font-size:13.5px; line-height:1.6; }
+  .pattern b{ color:#8ff0e4; }
+
+  /* drill */
+  .progress{ display:flex; gap:5px; justify-content:center; margin:14px 0 8px; }
+  .dot{ height:3px; flex:1; max-width:40px; background:rgba(255,255,255,.15); border-radius:2px; transition:background .3s; }
+  .dot.on{ background:var(--accent); } .dot.done{ background:var(--accent-hi); }
+  .stage{ display:flex; flex-direction:column; align-items:center; text-align:center; padding:22px 4px 8px; }
+  .prompt{ font-size:clamp(19px,5vw,26px); font-weight:300; line-height:1.4; max-width:600px; }
+  .prompt b{ font-weight:700; color:var(--accent-hi); }
+  .hint{ font-size:12px; letter-spacing:.14em; text-transform:uppercase; color:var(--ink-quiet); margin-top:18px; font-weight:700; }
+  .reveal-wrap{ margin-top:0; width:100%; max-width:600px; opacity:0; transform:translateY(6px); max-height:0; overflow:hidden;
+    transition:opacity .35s ease, transform .35s ease, max-height .4s ease, margin-top .35s ease; pointer-events:none; }
+  .reveal-wrap.on{ opacity:1; transform:translateY(0); pointer-events:auto; max-height:60vh; overflow:auto; margin-top:18px; }
+  .reveal{ background:rgba(74,157,232,.14); border-left:4px solid var(--accent); border-radius:12px; padding:15px 17px; text-align:left; }
+  .reveal .line{ font-size:15.5px; line-height:1.55; margin-bottom:6px; } .reveal .line:last-child{ margin-bottom:0; }
+  .reveal .line b{ color:var(--accent-hi); }
+  .bar{ display:flex; gap:12px; justify-content:center; margin-top:18px; }
+  .btn{ border:0; border-radius:999px; padding:13px 26px; font-size:14px; font-weight:800; letter-spacing:.08em; text-transform:uppercase;
+    cursor:pointer; background:rgba(255,255,255,.94); color:#0b2547; min-width:130px; box-shadow:0 4px 18px rgba(6,30,70,.35); }
+  .btn.ghost{ background:rgba(9,36,80,.55); color:#fff; }
+  .btn:disabled{ opacity:.35; cursor:default; }
+  .btn:focus-visible, .toggle button:focus-visible, .sbtn:focus-visible{ outline:2px solid var(--gold); outline-offset:2px; }
+  .foot{ text-align:center; font-size:11px; letter-spacing:.16em; text-transform:uppercase; color:var(--ink-quiet); margin-top:16px; font-weight:700; }
+  .done-view{ display:none; text-align:center; padding:30px 0; }
+  .done-view.on{ display:block; }
+  .done-view .big{ font-size:32px; font-weight:200; letter-spacing:.05em; }
+  .done-view .streak{ margin-top:20px; font-size:13px; letter-spacing:.16em; text-transform:uppercase; color:var(--accent-hi); font-weight:800; }
+  @media (prefers-reduced-motion: reduce){ *{ transition:none!important; } }
+
+  
+  /* ---------- notes-protocol additions ---------- */
+  .seealso{ font-size:13px; line-height:1.6; color:var(--ink-dim); margin:4px 0 14px; }
+  .seealso a{ color:var(--accent-hi); }
+  .acr{ display:flex; gap:10px; font-size:14px; line-height:1.55; margin:8px 0; }
+  .acr .L{ flex:0 0 26px; height:26px; border-radius:8px; background:rgba(74,157,232,.22); border:1px solid var(--line);
+    display:flex; align-items:center; justify-content:center; font-weight:800; color:var(--accent-hi); }
+  .acr.bad .L{ background:rgba(255,138,138,.16); color:#ffc0c0; }
+  .acr b{ color:var(--accent-hi); } .acr.bad b{ color:#ffc0c0; }
+  .yours{ font-size:13.5px; line-height:1.55; margin:8px 0; padding:9px 12px; border-radius:9px; background:rgba(180,140,255,.10); border-left:3px solid var(--violet); }
+  .yours b{ color:#d4bcff; }
+  .chips{ display:flex; flex-wrap:wrap; gap:6px; }
+  .chips label{ display:flex; align-items:center; gap:6px; font-size:13px; background:rgba(5,22,52,.5); border:1px solid var(--line); border-radius:999px; padding:6px 11px; cursor:pointer; text-transform:none; letter-spacing:0; font-weight:600; color:var(--ink); margin:0; }
+  .chips input{ accent-color:var(--accent); }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="topbar">
+    <a href="./protocols.html" class="back">&larr; Protocols</a>
+    <div class="toggle">
+      <button id="tab-read" class="on" onclick="setMode('read')">Read</button>
+      <button id="tab-work" onclick="setMode('work')">Work</button>
+      <button id="tab-drill" onclick="setMode('drill')">Drill</button>
+    </div>
+  </div>
+
+  <!-- ===================== READ ===================== -->
+  <div id="read">
+    <h1>The Like Switch</h1>
+    <div class="sub">Built from your reading notes on Jack Schafer&rsquo;s <i>The Like Switch</i> (2015, with Marvin Karlins), plus the conversation notes from your How To Do Things list: the friendship formula, friend and foe signals, LOVE and empathic statements, disclosure, reciprocity and reading people, each set against the research.</div>
+
+    <div class="photo" id="photo" onclick="pickPhoto()">
+      <div class="ph-hint">Tap to add an image</div>
+      <div class="ph-edit">Change</div>
+    </div>
+    <input type="file" id="photo-input" accept="image/*" style="display:none">
+
+<div class="band "><b>The premise.</b> Jack Schafer ran behavioural analysis for the FBI, where his job was to get strangers to like and trust him &mdash; spies he was trying to recruit. His rule for everyone else is the same: <b>if you want people to like you, make them feel good about themselves</b>, mostly by giving them your focused attention. Everything else in the book is how to show you are a friend and not a threat, and how to build closeness without rushing it.</div>
+<div class="seealso">Overlaps with your other pages, repeated here so this one stands alone: warmth, presence and listening in <a href="./charisma.html">Charisma</a>, the romantic register in <a href="./rubirosa.html">Rubirosa</a>, reciprocity and active listening in the <a href="./self-help.html">Self-Help Audit</a>, and talking with the girls in <a href="./father.html">Father</a>. This page also holds the conversation notes from your How To Do Things list.</div>
+<div class="section-k">The friendship formula</div>
+<div class="card ">
+  <div class="p-head"><span class="p-num">01</span><span class="p-name">Friendship = proximity + frequency + duration + intensity</span></div>
+  <div class="p-ess">Four dials. Turn them up slowly and liking follows; turn them down and it fades.</div>
+  <div class="move"><b>Proximity:</b> being physically near, even before you are introduced. Students who sit together become friends; so do coworkers whose desks are close.</div>
+  <div class="move"><b>Frequency:</b> how often you meet. <b>Duration:</b> how long each time. <b>Intensity:</b> how well you meet the other person&rsquo;s needs &mdash; curiosity, attention, real talk.</div>
+  <div class="move"><b>Soft start.</b> On first contact people check whether you are a threat. If you aren&rsquo;t, you become a curiosity. The Special Forces method: be present doing nothing, then come more often and stay longer, and only then start talking. Giving footballs to the children got the parents saying the soldiers were all right.</div>
+  <div class="move"><b>It explains decay too.</b> People who see each other constantly with no intensity &mdash; no real talk, no shared aim &mdash; drift apart. And you can step back from a relationship you don&rsquo;t want by turning the dials down.</div>
+  <div class="move"><b>Time spent is influence.</b> The more time you spend with someone, the more each of you shapes the other.</div>
+  <div class="ex">
+    <div class="ex-row"><span class="ev a">A</span> Proximity predicting friendship is one of the oldest findings in social psychology (Festinger, Schachter &amp; Back, 1950), confirmed when university students given <b>random</b> seats were more likely to become friends with their neighbours (Back, Schmukle &amp; Egloff, 2008).</div>
+    <div class="ex-row"><span class="ev a">A</span> Repeated exposure alone raises liking (the mere-exposure effect; Bornstein&rsquo;s 1989 meta-analysis of over 200 experiments).</div>
+    <div class="ex-row"><span class="ev b">B</span> Duration has a number: in one study it took roughly 50 hours together to go from acquaintance to casual friend and around 200 to become close friends (Hall, 2019).</div>
+  </div>
+</div>
+<div class="section-k">Friend signals and foe signals</div>
+<div class="card teal">
+  <div class="p-head"><span class="p-num">02</span><span class="p-name">Show you are not a threat</span></div>
+  <div class="p-ess">The brain decides friend or foe before a word is spoken.</div>
+  <div class="move"><b>The big three friend signals:</b> the <b>eyebrow flash</b> (a quick lift, about a sixth of a second, as you see someone), the <b>head tilt</b>, and a <b>real smile</b>. Practise the eyebrow flash in a mirror so it&rsquo;s natural; done badly it&rsquo;s off-putting.</div>
+  <div class="move"><b>Look for the return.</b> If they flash back, the door is open.</div>
+  <div class="move"><b>Eye contact:</b> look, glance at the mouth, back to the eyes. Holding a stranger&rsquo;s gaze too long reads as dominance or a threat.</div>
+  <div class="move"><b>Open body:</b> palms visible, forearms showing, torso turned toward the person. A sharp downward chop at the end of a sentence signals finality.</div>
+  <div class="move"><b>Mirroring</b> &mdash; matching posture and pace &mdash; is a friend signal; people rarely notice it consciously.</div>
+  <div class="move"><b>Foe signals:</b> the elevator look (head to toe), a hard stare, a scowl.</div>
+  <div class="ex">
+    <div class="ex-row"><span class="ev b">B</span> Mimicry raised liking and smoothed interactions in lab studies (Chartrand &amp; Bargh, 1999); later work shows it backfires when noticed or when the other person seems cold.</div>
+    <div class="ex-row"><span class="ev c">C</span> The eyebrow flash is a well-documented greeting across cultures in observational work (Eibl-Eibesfeldt), but its specific effect on liking hasn&rsquo;t been tested the way Schafer uses it. The head-tilt claim is similar.</div>
+    <div class="ex-row"><span class="ev d">D</span> Exact rules like &ldquo;more than one second is predatory&rdquo; are Schafer&rsquo;s field rules, not measured thresholds. Comfortable gaze length varies a lot between people and cultures.</div>
+  </div>
+</div>
+<div class="yours"><b>Your note:</b> &ldquo;I project an urban scowl, which tells people I&rsquo;m a foe rather than a friend.&rdquo; The practice: friend signals every time you enter a new place &mdash; a shop, the staff room, a gym &mdash; and note who returns them. The Work tab logs it.</div>
+<div class="section-k">Getting them to like you</div>
+<div class="card violet">
+  <div class="p-head"><span class="p-num">03</span><span class="p-name">LOVE: listen, observe, vocalize, empathize</span></div>
+  <div class="p-ess">The other person should leave feeling good about themselves.</div>
+  <div class="move"><b>Listen</b> actively; don&rsquo;t let your mind wander to your reply. <b>Observe</b> their face and body, with eye contact for about two-thirds to three-quarters of the time they speak. <b>Vocalize</b> by paraphrasing what they said. <b>Empathize</b> with an empathic statement.</div>
+  <div class="move"><b>The empathic statement:</b> start with &ldquo;So you&hellip;&rdquo; &mdash; &ldquo;So you&rsquo;re having a rough day.&rdquo; It names their state without claiming to know their feelings. Once it&rsquo;s natural, drop the &ldquo;so you.&rdquo;</div>
+  <div class="move"><b>Run out of things to say?</b> Take the last thing they said and build an empathic statement on it.</div>
+  <div class="move"><b>Let them compliment themselves:</b> &ldquo;A job like that must take real dedication&rdquo; lands better than &ldquo;you must be dedicated.&rdquo; Compliments must be sincere and earned.</div>
+  <div class="move"><b>Put the focus on them.</b> People who talk about themselves enjoy the conversation more and like the listener more.</div>
+  <div class="ex">
+    <div class="ex-row"><span class="ev b">B</span> Asking questions, especially follow-up questions, raised how much people were liked in conversation and speed-dating studies (Huang et al., 2017).</div>
+    <div class="ex-row"><span class="ev a">A</span> Talking about yourself activates the brain&rsquo;s reward system (Tamir &amp; Mitchell, 2012), the mechanism under &ldquo;let them talk.&rdquo;</div>
+    <div class="ex-row"><span class="ev b">B</span> Reflective listening &mdash; paraphrase and reflect feeling &mdash; is central to motivational interviewing, which has meta-analytic support for changing behaviour.</div>
+  </div>
+</div>
+<div class="card teal">
+  <div class="p-head"><span class="p-num">04</span><span class="p-name">Making people feel heard</span></div>
+  <div class="p-ess">From your How To Do Things notes &mdash; the same skill at home and with students.</div>
+  <div class="move"><b>Verbal affirmation:</b> &ldquo;I understand what you&rsquo;re saying.&rdquo;</div>
+  <div class="move"><b>Summarize:</b> &ldquo;If I understand correctly, your main concern is X and you&rsquo;re hoping for Y. Is that right?&rdquo; or &ldquo;Tell me more about what you mean by difficult.&rdquo;</div>
+  <div class="move"><b>Validate before solving:</b> &ldquo;It sounds like you&rsquo;re really hurt and disappointed that your friends didn&rsquo;t talk to you. That must be hard.&rdquo; Stronger than &ldquo;that must be tough.&rdquo;</div>
+  <div class="move"><b>Ask the second question:</b> instead of &ldquo;how are you,&rdquo; ask &ldquo;working on anything interesting these days?&rdquo; or &ldquo;what was the highlight?&rdquo;</div>
+  <div class="move"><b>Share an anecdote, don&rsquo;t force one:</b> &ldquo;I remember going through something similar, and what helped me was&hellip;&rdquo; Only when it lights up their point, not as a bid for attention.</div>
+  <div class="move"><b>I-statements</b> are less confrontational: &ldquo;I feel overwhelmed when the toys are everywhere. I&rsquo;d like us to clean up together now.&rdquo;</div>
+  <div class="move"><b>In family arguments,</b> aim at the other person&rsquo;s needs and worries, not at winning.</div>
+  <div class="ex">
+    <div class="ex-row"><span class="ev b">B</span> People underestimate how much strangers enjoy deeper conversation, and deep talk went better than both sides predicted (Kardas, Kumar &amp; Epley, 2022).</div>
+    <div class="ex-row"><span class="ev c">C</span> I-statements are widely taught; in experiments, people expected less anger and more cooperation from I-statements than from accusing you-statements (Kubany et al., 1992). Most of the evidence is people rating scripted messages, not real arguments, and tone matters as much as the words.</div>
+  </div>
+</div>
+<div class="card teal">
+  <div class="p-head"><span class="p-name">Presence and warmth</span></div>
+  <div class="p-ess">Also from your How To Do Things notes: how you come across before anyone speaks.</div>
+  <div class="move"><b>Project warmth, confidence and genuine interest</b> with new people. &ldquo;It&rsquo;s a pleasure to meet you&rdquo; or &ldquo;I&rsquo;m glad we got the chance to connect.&rdquo;</div>
+  <div class="move"><b>Voice:</b> clear, steady, medium pace, warm tone. It makes you seem inviting.</div>
+  <div class="move"><b>Posture:</b> relaxed but alert, shoulders back without forcing it, steady eye contact. An air of calm control reassures people, especially when things are tense.</div>
+  <div class="move"><b>Humour</b> that is uplifting and inclusive, never cynical or at someone&rsquo;s expense.</div>
+  <div class="move"><b>The heart of it is genuine enthusiasm</b> and a can-do attitude: believe the best of people and they tend to return it.</div>
+  <div class="move"><b>Be present and authentic.</b> Not the loudest in the room &mdash; the one who made a real connection happen and left people feeling valued.</div>
+  <div class="ex">
+    <div class="ex-row"><span class="ev b">B</span> People judge warmth before competence, and it carries more weight in whether they trust you (Fiske, Cuddy &amp; Glick, 2007).</div>
+    <div class="ex-row"><span class="ev b">B</span> Humour raised liking and trust in interactions in several studies; aggressive or put-down humour has the opposite effect.</div>
+  </div>
+</div>
+<div class="section-k">Closeness, curiosity and favours</div>
+<div class="card ">
+  <div class="p-head"><span class="p-num">05</span><span class="p-name">Self-disclosure, slowly</span></div>
+  <div class="p-ess">Leave a trail of breadcrumbs, not the whole loaf.</div>
+  <div class="move"><b>Two steps:</b> disclose something neither too general nor too intimate, and it must be received with care. That pair is what builds closeness.</div>
+  <div class="move"><b>Reciprocity of disclosure:</b> people who share get shared with. Feelings bring people closer than facts.</div>
+  <div class="move"><b>Too much too soon</b> reads as desperate or insecure; too many weaknesses reads as unlikeable. Release it over time.</div>
+  <div class="move"><b>People with high self-esteem</b> disclose more easily and are seen as more attractive for it.</div>
+  <div class="ex">
+    <div class="ex-row"><span class="ev a">A</span> Disclosing raises liking, and people like those who disclose to them, across a meta-analysis of 94 studies (Collins &amp; Miller, 1994). Escalating disclosure between strangers produced closeness in under an hour (Aron et al., 1997).</div>
+  </div>
+</div>
+<div class="card gold">
+  <div class="p-head"><span class="p-num">06</span><span class="p-name">Curiosity, reciprocity and the small favour</span></div>
+  <div class="move"><b>Curiosity hooks:</b> do or carry something that makes people want to ask &mdash; an object, a vague answer that invites a second question.</div>
+  <div class="move"><b>Reciprocity:</b> do something for someone and they feel bound to return it. When thanked, &ldquo;I know you&rsquo;d do the same for me&rdquo; plants it better than &ldquo;you&rsquo;re welcome.&rdquo;</div>
+  <div class="move"><b>The Ben Franklin effect:</b> ask for a small favour and people like you more, because they explain their help to themselves. Don&rsquo;t overuse it.</div>
+  <div class="move"><b>Share credit.</b> Glory has a short shelf life; goodwill a long one. Letting others share credit puts them in your debt and earns allies.</div>
+  <div class="move"><b>Give the other person a way to save face</b> when you are right and they are wrong.</div>
+  <div class="move"><b>Shared arousal:</b> people tend to attribute the good feeling from exercise or a scary film to whoever they were with.</div>
+  <div class="ex">
+    <div class="ex-row"><span class="ev a">A</span> Reciprocity is among the most replicated effects in influence research (Regan, 1971, and field studies since).</div>
+    <div class="ex-row"><span class="ev c">C</span> The Ben Franklin effect rests on a small 1969 study (Jecker &amp; Landy) with limited replication.</div>
+    <div class="ex-row"><span class="ev c">C</span> Misattribution of arousal, from the 1974 suspension-bridge study (Dutton &amp; Aron), has mixed replications; a meta-analysis found an effect, weaker than the famous result.</div>
+  </div>
+</div>
+<div class="card ">
+  <div class="p-head"><span class="p-num">07</span><span class="p-name">First impressions and the company you keep</span></div>
+  <div class="move"><b>Primacy:</b> what someone hears first colours everything after. A good word from a third party before you meet primes them.</div>
+  <div class="move"><b>Third-party compliments</b> can&rsquo;t be dismissed as flattery: &ldquo;Sean was just telling me how good your lesson was.&rdquo; It works on you too &mdash; one bad report about someone and you read every lapse as typical.</div>
+  <div class="move"><b>Gain beats steady.</b> Schafer&rsquo;s new-boss story: starting cool and warming up made a stronger, longer relationship than instant liking, like a song that takes a while to grow on you.</div>
+  <div class="move"><b>The company you keep</b> rubs off, for better or worse, in large groups.</div>
+  <div class="ex">
+    <div class="ex-row"><span class="ev a">A</span> Order of information shapes impressions (Asch, 1946) &mdash; primacy is robust.</div>
+    <div class="ex-row"><span class="ev c">C</span> The gain&ndash;loss effect (Aronson &amp; Linder, 1965) has had mixed support since. Don&rsquo;t start cold on purpose.</div>
+  </div>
+</div>
+<div class="card red">
+  <div class="p-head"><span class="p-num">08</span><span class="p-name">Scarcity, and the daughter&rsquo;s boyfriend</span></div>
+  <div class="move"><b>Scarcity:</b> early in a relationship, being always available makes you less intriguing.</div>
+  <div class="move"><b>Schafer&rsquo;s advice</b> on an unwelcome boyfriend: don&rsquo;t ban him, which makes him more attractive. Say you trust her judgement and will support her choice.</div>
+  <div class="ex">
+    <div class="ex-row"><span class="ev x">X</span> The original &ldquo;Romeo and Juliet effect&rdquo; (Driscoll et al., 1972) failed to replicate: in a large 2014 study, parents&rsquo; and friends&rsquo; <b>disapproval</b> went with <b>less</b> love and commitment, and approval with more (Sinclair et al., 2014). Schafer&rsquo;s advice still holds, for a different reason: open trust keeps her talking to you, and a ban cuts off your information.</div>
+  </div>
+</div>
+<div class="section-k">Reading people</div>
+<div class="card violet">
+  <div class="p-head"><span class="p-num">09</span><span class="p-name">Cues as questions, not facts</span></div>
+  <div class="p-ess">Notice the signal, then check it with an empathic statement.</div>
+  <div class="move"><b>Pursed lips:</b> disagreement forming. Head it off before it is said out loud &mdash; once people state a position, especially in front of others, they rarely back down. &ldquo;So you&rsquo;re not sold on this yet&hellip;&rdquo; A purse is disagreement with the idea, not dislike of you.</div>
+  <div class="move"><b>Lip bite or lips pressed together:</b> something they hesitate to say. &ldquo;It looks like you want to add something.&rdquo;</div>
+  <div class="move"><b>Touching the lips:</b> uneasy with the topic.</div>
+  <div class="move"><b>Interest:</b> leaning in, nodding, head tilt, torso and feet toward you. <b>Disinterest:</b> leaning back, eye rolls, glancing at the watch or exit, torso or feet turned away. In class, the students tilting heads and nodding are with you.</div>
+  <div class="move"><b>Joining a group:</b> feet pointing in at each other means private; one foot pointing out means open. Approach with friend signals, nod as they speak, wait for a pause.</div>
+  <div class="move"><b>Voice:</b> dropping your pitch at the end of a sentence hands the turn over. Wait for that drop before speaking. Slow and soft with normal intonation signals empathy; flat and soft signals disinterest. Make sarcasm obvious in your tone.</div>
+  <div class="move"><b>Nods:</b> a double nod speeds the speaker up; a single nod breaks their rhythm.</div>
+  <div class="move"><b>Extraverts and introverts:</b> extraverts decide fast and can be pressed; introverts mull. Start a sentence and pause: an extravert will finish it. Extraverts, pause a moment before speaking so introverts can join.</div>
+  <div class="ex">
+    <div class="ex-row"><span class="ev a">A</span> People spot lies at barely better than chance &mdash; about 54% across 206 studies (Bond &amp; DePaulo, 2006). Body language is real information but a weak, noisy signal. That is why the move is to <b>ask</b> with an empathic statement, not to conclude.</div>
+    <div class="ex-row"><span class="ev b">B</span> Falling pitch at the end of a turn is a real turn-yielding cue in conversation research (Duncan, 1972, and later prosody work).</div>
+    <div class="ex-row"><span class="ev d">D</span> Specific readings &mdash; lip purse equals disagreement, one foot out equals welcome, the sentence-completion test for extraversion &mdash; are Schafer&rsquo;s interrogation-room rules of thumb, not validated tests.</div>
+  </div>
+</div>
+<div class="section-k">Your notes on using it</div>
+<div class="yours"><b>Your note:</b> &ldquo;Practise friend signals at the shopping mall and see how people react.&rdquo; Return signals mean you&rsquo;re on the right track.</div>
+<div class="yours"><b>Your note:</b> &ldquo;If you see someone again after leaving their group, refer back to your earlier conversation&rdquo; &mdash; the conversational bridge back.</div>
+<div class="yours"><b>Your note:</b> &ldquo;In meetings or the classroom, make personal appeals to detractors by moving toward them and speaking as though directly to them.&rdquo;</div>
+<div class="yours"><b>Your note:</b> Schafer&rsquo;s bar example: go to one place often, enter with friend signals, treat the staff well because they&rsquo;re your ambassadors, and carry something that makes people curious.</div>
+<div class="section-k">The one thing</div>
+<div class="band "><b>Make them feel good about themselves.</b> Friend signals on the way in, then attention on them: listen, paraphrase, and name what they seem to feel &mdash; &ldquo;So you&hellip;&rdquo;.</div>
+
+<div class="section-k">Evidence key</div>
+<div class="key"><b>A</b> &mdash; meta-analyses or many controlled studies agree. <b>B</b> &mdash; good controlled studies, some limits. <b>C</b> &mdash; thin, mixed or mostly correlational. <b>D</b> &mdash; no real test, or the claim is the author&rsquo;s idea. <b>X</b> &mdash; tested and failed, or contradicted. Grades refer to the claim as written in your notes, not to the whole book.</div>
+
+    <div class="foot">The Like Switch &middot; Forge OS</div>
+  </div>
+
+  <!-- ===================== WORK ===================== -->
+  <div id="work">
+    <h1 style="font-size:20px;">Work</h1>
+    <div class="sub">Four tools: a friendship-formula tracker, friend-signal practice with a running return rate, an empathic-statement builder, and a LOVE debrief after conversations that matter. Everything saves on this device only. The prompts under each form appear after you save, so they can&rsquo;t shape what you write.</div>
+    <div id="tools"></div>
+    <div class="toolbar"><button class="sbtn ghost" onclick="exportAll()">Copy all entries as text</button></div>
+    <textarea id="export-box" rows="8" style="display:none;margin-top:10px;"></textarea>
+    <div class="foot">The Like Switch &middot; Forge OS</div>
+  </div>
+
+  <!-- ===================== DRILL ===================== -->
+  <div id="drill">
+    <h1 style="font-size:20px;">Which move?</h1>
+    <div class="sub">Recognition, not recall. A moment from your week: name the move Schafer would make, then reveal. Ten per round, shuffled.</div>
+    <div class="progress" id="progress"></div>
+    <div class="stage" id="stage"></div>
+    <div class="done-view" id="done">
+      <div class="big">Done</div>
+      <div class="streak" id="streak"></div>
+      <div class="bar"><button class="btn ghost" onclick="restart()">Again</button></div>
+    </div>
+  </div>
+
+</div>
+<script>
+var PKEY='forge-img-like-switch';
+var WKEY='forge-like-switch-work';
+var DKEY='forge-like-switch-drill';
+var DRILL_HINT="Name the move &middot; then reveal";
+var TOOLS=[{"id": "formula", "title": "Friendship formula tracker", "color": "", "why": "One entry per relationship you want to build or repair &mdash; a colleague, a parent, someone at the gym. Rate the four dials and choose which one to turn up next. <b>Turn up one at a time.</b>", "fields": [{"id": "who", "label": "Who", "type": "text", "ph": "New teacher in the next room"}, {"id": "prox", "label": "Proximity, 1&ndash;5", "type": "scale"}, {"id": "freq", "label": "Frequency, 1&ndash;5", "type": "scale"}, {"id": "dur", "label": "Duration, 1&ndash;5", "type": "scale"}, {"id": "inten", "label": "Intensity, 1&ndash;5", "type": "scale"}, {"id": "nextmove", "label": "Next move, and which dial", "type": "area", "ph": "Eat lunch in the staff room Tuesday (frequency)", "rows": 3}], "qs": ["Is intensity outrunning the others? Closeness that jumps ahead of time together can scare people off.", "Is the lowest dial the cheapest one to raise? Start there.", "Friendship took about 50 hours in one study. Be patient with the clock."]}, {"id": "signals", "title": "Friend-signal practice", "color": "teal", "why": "Your scowl note, put to work. Enter a place, use the signals, count the returns. The return rate is the measure.", "fields": [{"id": "place", "label": "Where", "type": "text", "ph": "Save-On, Sunday afternoon"}, {"id": "used", "label": "Signals used", "type": "checks", "opts": ["Eyebrow flash", "Head tilt", "Real smile", "Open palms", "Mirroring"]}, {"id": "tried", "label": "People signalled", "type": "select", "opts": ["1", "2", "3", "4", "5", "6", "8", "10+"]}, {"id": "returned", "label": "Signals returned", "type": "select", "opts": ["0", "1", "2", "3", "4", "5", "6", "8", "10+"]}, {"id": "note", "label": "What I noticed", "type": "area", "rows": 3}], "qs": ["Did the eyebrow flash feel natural? Schafer says practise it in the mirror first.", "Which signal got the most returns? Lead with it next time."]}, {"id": "empathic", "title": "Empathic statement builder", "color": "violet", "why": "Write what someone said, guess what they feel, then build the &ldquo;So you&hellip;&rdquo; line. Doing it on paper makes it automatic in the moment.", "fields": [{"id": "said", "label": "What they said or did", "type": "area", "ph": "Kayla: &ldquo;Whatever. It doesn&rsquo;t matter.&rdquo;", "rows": 3}, {"id": "feel", "label": "What they might feel", "type": "text"}, {"id": "line", "label": "My empathic statement", "type": "area", "ph": "So you&rsquo;re tired of explaining it.", "rows": 3}, {"id": "result", "label": "What happened when I said it", "type": "area", "rows": 3}], "qs": ["Does the line name their state, or slip in your opinion of it?", "Did you guess the feeling as a question, not a verdict? Checking beats assuming."]}, {"id": "debrief", "title": "Conversation debrief (LOVE)", "color": "gold", "why": "Right after a conversation that mattered, tick what you did. Patterns show up after a few entries.", "fields": [{"id": "who", "label": "Who and where", "type": "text"}, {"id": "did", "label": "What I did", "type": "checks", "opts": ["Listened without planning my reply", "Eye contact most of the time", "Paraphrased", "Empathic statement", "Asked a follow-up question", "Let them talk about themselves", "Shared a short anecdote"]}, {"id": "cues", "label": "Cues I noticed", "type": "text", "ph": "Lip purse when I mentioned the deadline"}, {"id": "better", "label": "What I&rsquo;d do differently", "type": "area", "rows": 3}], "qs": ["Who talked more? Schafer&rsquo;s bet is that they should have.", "Did you check any cue with a statement, or just conclude?"]}];
+var POOL=[{"prompt": "You walk into the staff room for the first time with <b>a flat, neutral face</b>.", "lines": ["<b>Foe signal by default.</b> Neutral reads as cool.", "Eyebrow flash, head tilt, real smile on the way in. Look for returns."]}, {"prompt": "A new colleague seems nice and you <b>tell her your life story</b> over the first coffee.", "lines": ["<b>Self-disclosure too fast.</b> Breadcrumbs, not the loaf.", "One moderate disclosure, received well, then let it build over time."]}, {"prompt": "Kayla says <b>&ldquo;Whatever, it doesn&rsquo;t matter.&rdquo;</b>", "lines": ["<b>Empathic statement.</b> Name her state without claiming to know it.", "&ldquo;So it feels like explaining won&rsquo;t change anything.&rdquo; Then wait."]}, {"prompt": "You&rsquo;re explaining a plan and a parent&rsquo;s <b>lips purse</b>.", "lines": ["<b>Disagreement forming.</b> Head it off before it&rsquo;s spoken.", "&ldquo;So you&rsquo;re not convinced yet. What worries you about it?&rdquo;"]}, {"prompt": "A student <b>bites her lip</b> during a discussion.", "lines": ["<b>Something she&rsquo;s hesitant to say.</b>", "&ldquo;It looks like you want to add something.&rdquo;"]}, {"prompt": "You want to build a relationship with the new admin but <b>only see her when you need something</b>.", "lines": ["<b>Friendship formula &mdash; frequency and intensity are off.</b>", "Turn up frequency first: stop by when you need nothing."]}, {"prompt": "You see someone again later, after leaving their group at a party.", "lines": ["<b>The conversational bridge back.</b>", "Refer to what you talked about earlier."]}, {"prompt": "Someone thanks you for covering their class.", "lines": ["<b>Reciprocity.</b>", "&ldquo;I know you&rsquo;d do the same for me.&rdquo;"]}, {"prompt": "You want a colleague on side and you <b>tell him he&rsquo;s very dedicated</b>.", "lines": ["<b>Compliment that may read as flattery.</b>", "Let him compliment himself: &ldquo;A program like that must take real dedication.&rdquo; Or let a third party pass it on."]}, {"prompt": "You catch yourself telling a story about you while a friend is <b>mid-problem</b>.", "lines": ["<b>LOVE &mdash; the focus belongs on them.</b>", "Listen, paraphrase, empathize. Share an anecdote only if it lights up their point."]}, {"prompt": "Your daughter brings home someone you don&rsquo;t like, and your instinct is to <b>forbid it</b>.", "lines": ["<b>Schafer: don&rsquo;t ban.</b> The Romeo-and-Juliet effect didn&rsquo;t replicate, but bans still cost you.", "Say you trust her judgement. Open trust keeps her talking to you."]}, {"prompt": "You were right in an argument with a colleague and you want him to <b>admit it</b>.", "lines": ["<b>Face-saving.</b>", "Give him a way to carry out your idea without being embarrassed."]}, {"prompt": "Students lean back, roll their eyes and look at the clock.", "lines": ["<b>Disinterest cues.</b>", "Change tack: let them talk, or move toward the detractors and speak to them directly."]}, {"prompt": "You jump in while a parent is <b>still mid-sentence</b>.", "lines": ["<b>Turn-taking.</b> Wait for the pitch to drop at the end of the sentence.", "Pause a beat before you answer, especially with quieter people."]}, {"prompt": "You need a small thing from someone who barely knows you.", "lines": ["<b>Ben Franklin, or reciprocity first.</b>", "Ask for a small favour, or give something small and unasked first. Thin evidence for Franklin; strong for giving first."]}, {"prompt": "Layna asks you <b>&ldquo;how was your day&rdquo;</b> and you say <b>&ldquo;fine.&rdquo;</b>", "lines": ["<b>The second question, in reverse.</b>", "Give her something real, then ask her the highlight of hers."]}, {"prompt": "You read a colleague&rsquo;s <b>crossed arms</b> as proof he dislikes you.", "lines": ["<b>Cues are questions, not facts.</b> Lie detection is barely above chance.", "Check it with an empathic statement instead of concluding."]}, {"prompt": "A friendship has gone stale even though you <b>see him every day</b>.", "lines": ["<b>Formula &mdash; intensity has dropped.</b>", "Real talk or a shared aim, not just more contact."]}, {"prompt": "Name <b>the one thing</b>.", "lines": ["<b>Make them feel good about themselves.</b>", "Friend signals in, then attention on them: listen, paraphrase, &ldquo;So you&hellip;&rdquo;."]}];
+var FLAGS={};
+
+FLAGS.formula=function(r){
+  var v=['prox','freq','dur','inten'].map(function(k){ return parseInt(r[k]||0,10)||0; });
+  if(v[3] && v[3]>=4 && Math.min(v[0],v[1],v[2])<=2) return flag('<b>Intensity is high while time together is low.</b> Schafer&rsquo;s soft start: build proximity, frequency and duration first.');
+  var lo=Math.min.apply(null,v.filter(function(x){return x>0;}));
+  return lo ? flag('Lowest dial is <b>'+lo+'</b>. That is usually the next one to turn.', true) : '';
+};
+FLAGS.signals=function(r,L){
+  var t=0,g=0; L.forEach(function(x){ t+=parseInt(x.tried||0,10)||0; g+=parseInt(x.returned||0,10)||0; });
+  if(!t) return '';
+  var p=Math.round(100*g/t);
+  return flag('<b>Return rate so far: '+p+'%</b> ('+g+' of '+t+' across '+L.length+' outing'+(L.length===1?'':'s')+'). Watch it climb as the signals get natural.', p>=50);
+};
+FLAGS.debrief=function(r){
+  var n=(r.did||'').split(', ').filter(Boolean).length;
+  return n<=2 ? flag('<b>Only '+n+' of the seven.</b> Pick one to add next time &mdash; the empathic statement is the cheapest.') : flag('<b>'+n+' of seven.</b>', true);
+};
+
+
+var DAY=86400000;
+function setMode(m){
+  document.getElementById('read').style.display  = (m==='read')  ? 'block' : 'none';
+  document.getElementById('work').style.display  = (m==='work')  ? 'block' : 'none';
+  document.getElementById('drill').style.display = (m==='drill') ? 'block' : 'none';
+  document.getElementById('tab-read').className  = (m==='read')  ? 'on' : '';
+  document.getElementById('tab-work').className  = (m==='work')  ? 'on' : '';
+  document.getElementById('tab-drill').className = (m==='drill') ? 'on' : '';
+  if(m==='drill'){ restart(); }
+  if(m==='work'){ renderAll(); }
+  window.scrollTo(0,0);
+}
+/* photo slot (local only, on-device) */
+function loadPhoto(){
+  var v=''; try{ v=localStorage.getItem(PKEY)||''; }catch(e){}
+  var el=document.getElementById('photo');
+  if(v){ el.style.backgroundImage='url('+v+')'; el.className='photo set'; }
+  else { el.style.backgroundImage=''; el.className='photo'; }
+}
+function pickPhoto(){ document.getElementById('photo-input').click(); }
+document.getElementById('photo-input').addEventListener('change', function(e){
+  var f=e.target.files && e.target.files[0]; if(!f) return;
+  var r=new FileReader();
+  r.onload=function(){ try{ localStorage.setItem(PKEY, r.result); }catch(err){ alert('Image too large to store on this device.'); } loadPhoto(); };
+  r.readAsDataURL(f);
+});
+var lpTimer=null;
+document.getElementById('photo').addEventListener('touchstart', function(){ lpTimer=setTimeout(function(){
+  if(confirm('Remove this image?')){ try{ localStorage.removeItem(PKEY); }catch(e){} loadPhoto(); }
+}, 650); });
+document.getElementById('photo').addEventListener('touchend', function(){ if(lpTimer) clearTimeout(lpTimer); });
+
+/* store */
+function store(){ try{ var v=JSON.parse(localStorage.getItem(WKEY)||'{}'); return (v&&typeof v==='object'&&!Array.isArray(v))?v:{}; }catch(e){ return {}; } }
+function put(s){ try{ localStorage.setItem(WKEY, JSON.stringify(s)); }catch(e){ alert('Could not save on this device.'); } }
+function list(k){ var s=store(); return Array.isArray(s[k])?s[k]:[]; }
+function pushRec(k,rec){ var s=store(); if(!Array.isArray(s[k])) s[k]=[]; rec.d=new Date().toISOString(); rec.id=Date.now()+'-'+Math.floor(Math.random()*1e4); s[k].unshift(rec); put(s); return rec; }
+function drop(k,id){ if(!confirm('Delete this entry?')) return; var s=store(); if(!Array.isArray(s[k])) return; s[k]=s[k].filter(function(r){ return r.id!==id; }); put(s); renderAll(); }
+function esc(t){ return String(t==null?'':t).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+function fdate(iso){ try{ var d=new Date(iso); return d.toLocaleDateString(undefined,{month:'short',day:'numeric',year:'numeric'}); }catch(e){ return ''; } }
+function ah(t){ return '<div class="ah">'+t+'</div>'; }
+function aq(t){ return '<div class="aq">'+t+'</div>'; }
+function flag(t,ok){ return '<div class="flag'+(ok?' ok':'')+'">'+t+'</div>'; }
+
+/* tools, built from config */
+function fid(t,f){ return 'f-'+t.id+'-'+f.id; }
+function buildTools(){
+  var box=document.getElementById('tools'), h='';
+  TOOLS.forEach(function(t,i){
+    h+='<div class="tool '+(t.color||'')+'" id="tool-'+t.id+'"><div class="tool-head" onclick="toggleTool(\'tool-'+t.id+'\')">'
+      +'<div class="tn">'+(i+1)+'</div><div class="tt">'+t.title+'</div><div class="cnt" id="cnt-'+t.id+'"></div><div class="chev">&rsaquo;</div></div>'
+      +'<div class="tool-body"><div class="why">'+t.why+'</div>';
+    t.fields.forEach(function(f){
+      var id=fid(t,f);
+      h+='<div class="fl"><label for="'+id+'">'+f.label+'</label>';
+      if(f.hint) h+='<div class="hintline">'+f.hint+'</div>';
+      if(f.type==='area') h+='<textarea id="'+id+'" rows="'+(f.rows||3)+'" placeholder="'+(f.ph||'')+'"></textarea>';
+      else if(f.type==='select'||f.type==='scale'){
+        var o=f.type==='scale'?['','1','2','3','4','5']:[''].concat(f.opts);
+        h+='<select id="'+id+'">'+o.map(function(x){ return '<option value="'+esc(x)+'">'+(x===''?'Choose…':esc(x))+'</option>'; }).join('')+'</select>';
+      } else if(f.type==='checks'){
+        h+='<div class="chips" id="'+id+'">'+f.opts.map(function(x,j){ return '<label><input type="checkbox" value="'+esc(x)+'">'+esc(x)+'</label>'; }).join('')+'</div>';
+      } else h+='<input type="text" id="'+id+'" placeholder="'+(f.ph||'')+'">';
+      h+='</div>';
+    });
+    h+='<div class="toolbar"><button class="sbtn" onclick="saveTool(\''+t.id+'\')">Save</button>'
+      +'<button class="sbtn ghost" onclick="clearTool(\''+t.id+'\',true)">Clear</button></div>'
+      +'<div class="analysis" id="a-'+t.id+'"></div>'
+      +'<div class="hist"><div class="hist-k">Your entries</div><div id="h-'+t.id+'"></div></div></div></div>';
+  });
+  box.innerHTML=h;
+}
+function toggleTool(id){ var el=document.getElementById(id); el.className = el.className.indexOf(' open')>-1 ? el.className.replace(' open','') : el.className+' open'; }
+function tool(id){ for(var i=0;i<TOOLS.length;i++) if(TOOLS[i].id===id) return TOOLS[i]; return null; }
+function readField(t,f){
+  var el=document.getElementById(fid(t,f)); if(!el) return '';
+  if(f.type==='checks'){ var a=[]; el.querySelectorAll('input').forEach(function(c){ if(c.checked) a.push(c.value); }); return a.join(', '); }
+  return (el.value||'').trim();
+}
+function clearTool(id, hideAnalysis){
+  var t=tool(id);
+  t.fields.forEach(function(f){ var el=document.getElementById(fid(t,f)); if(!el) return;
+    if(f.type==='checks') el.querySelectorAll('input').forEach(function(c){ c.checked=false; }); else el.value=''; });
+  if(hideAnalysis) document.getElementById('a-'+id).className='analysis';
+}
+function saveTool(id){
+  var t=tool(id), rec={};
+  t.fields.forEach(function(f){ rec[f.id]=readField(t,f); });
+  var need=t.fields[0];
+  if(!rec[need.id]){ alert('Fill in “'+need.label.replace(/<[^>]+>/g,'')+'” first.'); return; }
+  pushRec(id, rec);
+  clearTool(id, false);
+  var a=ah('Now look at what you wrote')+(t.qs||[]).map(aq).join('');
+  if(FLAGS[id]){ try{ a+=FLAGS[id](rec, list(id)); }catch(e){} }
+  var box=document.getElementById('a-'+id); box.innerHTML=a; box.className='analysis on';
+  renderTool(t);
+}
+function renderTool(t){
+  var L=list(t.id), h='';
+  document.getElementById('cnt-'+t.id).textContent=L.length?L.length:'';
+  if(!L.length) h='<div class="empty">Nothing saved yet.</div>';
+  L.slice(0,30).forEach(function(r){
+    h+='<div class="entry"><div class="edate">'+fdate(r.d)+'<span class="del" onclick="drop(\''+t.id+'\',\''+r.id+'\')">&times;</span></div>';
+    t.fields.forEach(function(f){ if(r[f.id]) h+='<div class="erow"><span class="el">'+f.label.replace(/<[^>]+>/g,'')+'</span>'+esc(r[f.id])+'</div>'; });
+    h+='</div>';
+  });
+  document.getElementById('h-'+t.id).innerHTML=h;
+}
+function renderAll(){ TOOLS.forEach(renderTool); if(typeof renderPattern==='function') renderPattern(); }
+function exportAll(){
+  var s=store(), out=document.title+' — Work entries\n\n';
+  TOOLS.forEach(function(t){ var L=Array.isArray(s[t.id])?s[t.id]:[]; if(!L.length) return;
+    out+='== '+t.title.replace(/<[^>]+>/g,'')+' ==\n';
+    L.forEach(function(r){ out+=fdate(r.d)+'\n'; t.fields.forEach(function(f){ if(r[f.id]) out+='  '+f.label.replace(/<[^>]+>/g,'')+': '+r[f.id]+'\n'; }); out+='\n'; });
+  });
+  var ta=document.getElementById('export-box'); ta.value=out; ta.style.display='block'; ta.select();
+  try{ document.execCommand('copy'); }catch(e){}
+}
+
+/* drill */
+var ROUND=10, STEPS=[], idx=0, revealed=false;
+var ONE = POOL[POOL.length-1];
+function startRound(){
+  var a=POOL.slice(0,POOL.length-1);
+  for(var i=a.length-1;i>0;i--){ var j=Math.floor(Math.random()*(i+1)); var t=a[i]; a[i]=a[j]; a[j]=t; }
+  STEPS=a.slice(0,ROUND-1); STEPS.push(ONE); idx=0;
+}
+function paintProgress(){
+  var p=document.getElementById('progress'); p.innerHTML='';
+  for(var i=0;i<STEPS.length;i++){ var d=document.createElement('div'); d.className='dot'+(i<idx?' done':(i===idx?' on':'')); p.appendChild(d); }
+}
+function renderStep(){
+  var st=STEPS[idx], stage=document.getElementById('stage'), b='';
+  b+='<div class="prompt">'+st.prompt+'</div>';
+  b+='<div class="hint">'+DRILL_HINT+'</div>';
+  var inner=''; for(var i=0;i<st.lines.length;i++) inner+='<div class="line">'+st.lines[i]+'</div>';
+  b+='<div class="reveal-wrap" id="rw"><div class="reveal">'+inner+'</div></div>';
+  b+='<div class="bar"><button class="btn ghost" id="revealBtn" onclick="reveal()">Reveal</button>'
+   + '<button class="btn" id="nextBtn" onclick="next()" disabled>'+(idx===STEPS.length-1?'Finish':'Next')+'</button></div>';
+  stage.innerHTML=b; revealed=false; paintProgress();
+}
+function reveal(){
+  if(revealed) return;
+  document.getElementById('rw').className='reveal-wrap on';
+  document.getElementById('revealBtn').disabled=true;
+  document.getElementById('nextBtn').disabled=false;
+  revealed=true;
+}
+function next(){
+  if(idx<STEPS.length-1){ idx++; renderStep(); window.scrollTo(0,0); return; }
+  var s=markDone();
+  document.getElementById('stage').style.display='none';
+  document.getElementById('progress').style.opacity='.35';
+  document.getElementById('streak').textContent='Drill streak: '+(s.streak||0)+' day'+((s.streak||0)===1?'':'s');
+  document.getElementById('done').className='done-view on';
+}
+function restart(){
+  startRound();
+  document.getElementById('done').className='done-view';
+  document.getElementById('stage').style.display=''; document.getElementById('progress').style.opacity='';
+  renderStep(); window.scrollTo(0,0);
+}
+function ymd(d){ return d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2); }
+function rd(){ try{ var v=JSON.parse(localStorage.getItem(DKEY)||'{}'); return (v&&typeof v==='object'&&!Array.isArray(v))?v:{}; }catch(e){ return {}; } }
+function markDone(){
+  var s=rd(), t=ymd(new Date()); if(s.last===t) return s;
+  s.streak=(s.last===ymd(new Date(Date.now()-DAY)))?(s.streak||0)+1:1; s.last=t;
+  try{ localStorage.setItem(DKEY, JSON.stringify(s)); }catch(e){}
+  return s;
+}
+/* boot */
+loadPhoto(); buildTools(); startRound(); renderAll();
+
+</script>
+</body>
+</html>

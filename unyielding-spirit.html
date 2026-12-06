@@ -1,0 +1,549 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>The Unyielding Spirit</title>
+<style>
+  :root{
+    --bg-deep:#061c40; --bg-mid:#0d3572; --accent:#4a9de8; --accent-hi:#7fbfff;
+    --ink:#eaf4ff; --ink-dim:rgba(234,244,255,.78); --ink-quiet:rgba(234,244,255,.5);
+    --gold:#f5d76e; --panel:rgba(74,157,232,.10); --line:rgba(122,175,255,.22);
+    --teal:#3fd0c0; --red:#ff8a8a; --violet:#b48cff;
+  }
+  *{ margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  html,body{ min-height:100%; font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    background:radial-gradient(ellipse at 50% -8%, #1e5aa8 0%, var(--bg-mid) 42%, var(--bg-deep) 100%);
+    background-attachment:fixed; color:var(--ink); }
+  .wrap{ max-width:680px; margin:0 auto; padding:20px 16px calc(40px + env(safe-area-inset-bottom)); }
+  .topbar{ display:flex; align-items:center; justify-content:space-between; gap:10px; margin-bottom:14px; }
+  a.back{ color:var(--ink-quiet); text-decoration:none; font-size:12px; letter-spacing:.16em; text-transform:uppercase; font-weight:700; }
+  .toggle{ display:flex; gap:4px; background:rgba(9,36,80,.5); border:1px solid var(--line); border-radius:999px; padding:3px; }
+  .toggle button{ border:0; background:transparent; color:var(--ink-dim); font-size:12.5px; font-weight:800; letter-spacing:.1em; text-transform:uppercase;
+    padding:8px 13px; border-radius:999px; cursor:pointer; }
+  .toggle button.on{ background:var(--accent); color:#06264f; }
+  h1{ font-size:26px; font-weight:300; letter-spacing:-.01em; margin:2px 0 2px; }
+  .sub{ font-size:13px; color:var(--ink-dim); margin-bottom:16px; line-height:1.5; }
+  a.inl{ color:var(--accent-hi); }
+
+  /* photo slot */
+  .photo{ position:relative; width:100%; height:170px; border-radius:16px; overflow:hidden; margin-bottom:20px;
+    border:1px dashed var(--line); background:rgba(9,36,80,.35); display:flex; align-items:center; justify-content:center;
+    background-size:cover; background-position:center; cursor:pointer; }
+  .photo.set{ border-style:solid; }
+  .photo .ph-hint{ font-size:12.5px; letter-spacing:.16em; text-transform:uppercase; color:var(--ink-quiet); font-weight:700; text-align:center; padding:0 20px; }
+  .photo .ph-edit{ position:absolute; right:10px; bottom:10px; background:rgba(6,30,70,.72); color:#fff; font-size:11px; letter-spacing:.12em;
+    text-transform:uppercase; font-weight:800; padding:7px 12px; border-radius:999px; display:none; }
+  .photo.set .ph-edit{ display:block; }
+  .photo.set .ph-hint{ display:none; }
+
+  /* cards */
+  .card{ background:var(--panel); border:1px solid var(--line); border-left:4px solid var(--accent); border-radius:14px; padding:15px 16px; margin-bottom:13px; }
+  .card.teal{ border-left-color:var(--teal); background:rgba(63,208,192,.08); }
+  .card.gold{ border-left-color:var(--gold); background:rgba(245,215,110,.08); }
+  .card.red{ border-left-color:var(--red); background:rgba(255,138,138,.08); }
+  .card.violet{ border-left-color:var(--violet); background:rgba(180,140,255,.09); }
+  .p-head{ display:flex; align-items:baseline; gap:9px; margin-bottom:4px; flex-wrap:wrap; }
+  .p-num{ font-size:12px; font-weight:800; color:var(--accent-hi); letter-spacing:.1em; }
+  .p-name{ font-size:18px; font-weight:700; }
+  .p-ess{ font-size:13.5px; color:var(--ink-dim); font-style:italic; line-height:1.5; margin-bottom:10px; }
+  .trig{ font-size:13px; line-height:1.5; margin:4px 0 8px; color:var(--ink-dim); }
+  .trig b{ color:var(--gold); font-weight:800; letter-spacing:.04em; }
+  .move{ font-size:14px; line-height:1.55; margin:7px 0; padding-left:15px; position:relative; }
+  .move:before{ content:'\2192'; position:absolute; left:0; color:var(--accent); font-weight:700; }
+  .move b{ color:var(--accent-hi); font-weight:700; }
+  .card.teal .move b{ color:#8ff0e4; } .card.teal .move:before{ color:var(--teal); }
+  .card.red .move b{ color:#ffc0c0; } .card.red .move:before{ color:var(--red); }
+  .card.violet .move b{ color:#d4bcff; } .card.violet .move:before{ color:var(--violet); }
+  .ex{ margin-top:11px; padding-top:10px; border-top:1px solid var(--line); }
+  .ex-row{ font-size:13.5px; line-height:1.55; margin:6px 0; }
+  .ex-row .tag{ display:inline-block; min-width:78px; font-size:10.5px; font-weight:800; letter-spacing:.12em; text-transform:uppercase; color:var(--teal); }
+  .note{ font-size:12.5px; color:var(--ink-quiet); line-height:1.5; margin-top:9px; }
+  .section-k{ font-size:11px; letter-spacing:.24em; text-transform:uppercase; color:var(--accent); font-weight:800; margin:22px 0 10px; }
+  .group-k{ font-size:12.5px; letter-spacing:.1em; text-transform:uppercase; color:var(--teal); font-weight:800; margin:16px 0 6px; }
+  .band{ background:rgba(245,215,110,.10); border-left:4px solid var(--gold); border-radius:12px; padding:13px 15px; font-size:14px; line-height:1.6; margin-bottom:13px; }
+  .band b{ color:var(--gold); }
+  .band.warn{ background:rgba(255,138,138,.10); border-left-color:var(--red); }
+  .band.warn b{ color:var(--red); }
+  .band.vio{ background:rgba(180,140,255,.11); border-left-color:var(--violet); }
+  .band.vio b{ color:#d4bcff; }
+  .para{ font-size:14px; line-height:1.6; margin:7px 0; }
+  .para b{ color:var(--accent-hi); }
+  .card.teal .para b{ color:#8ff0e4; }
+  .card.red .para b{ color:#ffc0c0; }
+  .q{ font-size:14px; line-height:1.55; margin:6px 0 6px 4px; padding-left:12px; border-left:2px solid var(--gold); }
+  .step{ display:flex; gap:11px; font-size:14px; line-height:1.55; margin:9px 0; }
+  .step .n{ flex:0 0 22px; height:22px; border-radius:50%; background:rgba(74,157,232,.22); border:1px solid var(--line);
+    display:flex; align-items:center; justify-content:center; font-size:11.5px; font-weight:800; color:var(--accent-hi); margin-top:1px; }
+  .step b{ color:var(--accent-hi); }
+
+  /* evidence pills */
+  .ev{ display:inline-block; font-size:10px; font-weight:800; letter-spacing:.1em; padding:2px 7px; border-radius:999px;
+    border:1px solid var(--line); color:var(--ink-quiet); vertical-align:middle; }
+  .ev.a{ background:rgba(74,157,232,.26); color:#cfe6ff; border-color:rgba(122,175,255,.5); }
+  .ev.b{ background:rgba(74,157,232,.14); color:#b7d8ff; }
+  .ev.c{ background:rgba(245,215,110,.14); color:#f0dc9a; border-color:rgba(245,215,110,.35); }
+  .ev.d{ background:rgba(255,255,255,.06); color:var(--ink-quiet); }
+  .ev.x{ background:rgba(255,138,138,.16); color:#ffb3b3; border-color:rgba(255,138,138,.4); }
+  .key{ font-size:12px; color:var(--ink-quiet); line-height:1.7; }
+  .key b{ color:var(--ink-dim); }
+
+  /* ---------- WORK tab ---------- */
+  #work{ display:none; }
+  #drill{ display:none; }
+  .tool{ background:var(--panel); border:1px solid var(--line); border-left:4px solid var(--accent); border-radius:14px; margin-bottom:13px; overflow:hidden; }
+  .tool.teal{ border-left-color:var(--teal); background:rgba(63,208,192,.07); }
+  .tool.violet{ border-left-color:var(--violet); background:rgba(180,140,255,.08); }
+  .tool.gold{ border-left-color:var(--gold); background:rgba(245,215,110,.07); }
+  .tool-head{ display:flex; align-items:center; gap:10px; padding:14px 16px; cursor:pointer; }
+  .tool-head .tn{ flex:0 0 24px; height:24px; border-radius:50%; background:rgba(74,157,232,.22); border:1px solid var(--line);
+    display:flex; align-items:center; justify-content:center; font-size:11.5px; font-weight:800; color:var(--accent-hi); }
+  .tool-head .tt{ flex:1; font-size:16px; font-weight:700; line-height:1.3; }
+  .tool-head .cnt{ font-size:10.5px; font-weight:800; letter-spacing:.1em; color:var(--ink-quiet); }
+  .tool-head .chev{ color:var(--ink-quiet); font-size:15px; transition:transform .25s; }
+  .tool.open .tool-head .chev{ transform:rotate(90deg); }
+  .tool-body{ display:none; padding:0 16px 16px; }
+  .tool.open .tool-body{ display:block; }
+  .why{ font-size:13px; line-height:1.55; color:var(--ink-dim); border-top:1px solid var(--line); padding-top:11px; margin-bottom:12px; }
+  .why b{ color:var(--gold); }
+  .fl{ margin-bottom:11px; }
+  .fl label{ display:block; font-size:11px; letter-spacing:.14em; text-transform:uppercase; font-weight:800; color:var(--accent-hi); margin-bottom:5px; }
+  .fl .hintline{ font-size:12px; color:var(--ink-quiet); line-height:1.45; margin-bottom:6px; }
+  textarea, input[type=text], select{ width:100%; background:rgba(5,22,52,.55); border:1px solid var(--line); border-radius:10px;
+    color:var(--ink); font-size:14.5px; line-height:1.5; padding:10px 12px; font-family:inherit; resize:vertical; }
+  textarea:focus, input[type=text]:focus, select:focus{ outline:2px solid var(--accent); outline-offset:0; border-color:transparent; }
+  textarea::placeholder, input::placeholder{ color:rgba(234,244,255,.3); }
+  select{ appearance:none; -webkit-appearance:none; background-image:linear-gradient(45deg,transparent 50%,var(--accent-hi) 50%),linear-gradient(135deg,var(--accent-hi) 50%,transparent 50%);
+    background-position:calc(100% - 17px) 18px, calc(100% - 12px) 18px; background-size:5px 5px,5px 5px; background-repeat:no-repeat; padding-right:34px; }
+  select option{ background:#0b2547; color:#eaf4ff; }
+  .twocol{ display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+  @media (max-width:520px){ .twocol{ grid-template-columns:1fr; } }
+  .colhd{ font-size:10.5px; letter-spacing:.12em; text-transform:uppercase; font-weight:800; margin-bottom:5px; }
+  .colhd.l{ color:var(--red); } .colhd.r{ color:var(--accent-hi); }
+  .rung{ display:flex; gap:9px; align-items:flex-start; margin-bottom:8px; }
+  .rung .rn{ flex:0 0 20px; height:20px; border-radius:50%; background:rgba(180,140,255,.2); border:1px solid var(--line);
+    display:flex; align-items:center; justify-content:center; font-size:10.5px; font-weight:800; color:#d4bcff; margin-top:9px; }
+  .rung .rl{ flex:1; }
+  .rung .rl .rlab{ font-size:10.5px; letter-spacing:.1em; text-transform:uppercase; font-weight:800; color:var(--ink-quiet); margin-bottom:3px; }
+  .chk{ display:flex; align-items:flex-start; gap:10px; font-size:14px; line-height:1.5; margin:9px 0; cursor:pointer; }
+  .chk input{ flex:0 0 19px; width:19px; height:19px; margin-top:1px; accent-color:var(--accent); }
+  .chk span b{ color:var(--accent-hi); }
+  .toolbar{ display:flex; gap:9px; margin-top:13px; flex-wrap:wrap; }
+  .sbtn{ border:0; border-radius:999px; padding:11px 20px; font-size:13px; font-weight:800; letter-spacing:.08em; text-transform:uppercase;
+    cursor:pointer; background:rgba(255,255,255,.94); color:#0b2547; }
+  .sbtn.ghost{ background:rgba(9,36,80,.6); color:#fff; border:1px solid var(--line); }
+  .sbtn.danger{ background:rgba(255,138,138,.16); color:#ffb3b3; border:1px solid rgba(255,138,138,.4); }
+  .sbtn:disabled{ opacity:.35; cursor:default; }
+  .analysis{ display:none; margin-top:13px; background:rgba(245,215,110,.09); border-left:4px solid var(--gold); border-radius:12px; padding:13px 15px; }
+  .analysis.on{ display:block; }
+  .analysis .ah{ font-size:10.5px; letter-spacing:.16em; text-transform:uppercase; font-weight:800; color:var(--gold); margin-bottom:8px; }
+  .analysis .aq{ font-size:14px; line-height:1.55; margin:8px 0; padding-left:14px; position:relative; }
+  .analysis .aq:before{ content:'\2192'; position:absolute; left:0; color:var(--gold); font-weight:700; }
+  .analysis .aq b{ color:var(--gold); }
+  .flag{ font-size:13.5px; line-height:1.55; margin:8px 0; padding:9px 11px; border-radius:9px; background:rgba(255,138,138,.12); border-left:3px solid var(--red); }
+  .flag b{ color:#ffc0c0; }
+  .flag.ok{ background:rgba(63,208,192,.11); border-left-color:var(--teal); }
+  .flag.ok b{ color:#8ff0e4; }
+  .hist{ margin-top:14px; border-top:1px solid var(--line); padding-top:11px; }
+  .hist-k{ font-size:10.5px; letter-spacing:.16em; text-transform:uppercase; font-weight:800; color:var(--ink-quiet); margin-bottom:8px; }
+  .entry{ background:rgba(5,22,52,.4); border:1px solid var(--line); border-radius:10px; padding:10px 12px; margin-bottom:8px; }
+  .entry .edate{ font-size:10.5px; letter-spacing:.12em; text-transform:uppercase; font-weight:800; color:var(--accent-hi); margin-bottom:5px;
+    display:flex; justify-content:space-between; align-items:center; gap:8px; }
+  .entry .edate .del{ color:var(--ink-quiet); cursor:pointer; font-size:15px; line-height:1; padding:0 4px; }
+  .entry .erow{ font-size:13px; line-height:1.5; color:var(--ink-dim); margin:4px 0; white-space:pre-wrap; }
+  .entry .erow .el{ font-size:10px; letter-spacing:.1em; text-transform:uppercase; font-weight:800; color:var(--ink-quiet); display:block; }
+  .empty{ font-size:12.5px; color:var(--ink-quiet); font-style:italic; }
+  .pattern{ background:rgba(63,208,192,.09); border-left:4px solid var(--teal); border-radius:12px; padding:13px 15px; margin-bottom:13px; font-size:13.5px; line-height:1.6; }
+  .pattern b{ color:#8ff0e4; }
+
+  /* drill */
+  .progress{ display:flex; gap:5px; justify-content:center; margin:14px 0 8px; }
+  .dot{ height:3px; flex:1; max-width:40px; background:rgba(255,255,255,.15); border-radius:2px; transition:background .3s; }
+  .dot.on{ background:var(--accent); } .dot.done{ background:var(--accent-hi); }
+  .stage{ display:flex; flex-direction:column; align-items:center; text-align:center; padding:22px 4px 8px; }
+  .prompt{ font-size:clamp(19px,5vw,26px); font-weight:300; line-height:1.4; max-width:600px; }
+  .prompt b{ font-weight:700; color:var(--accent-hi); }
+  .hint{ font-size:12px; letter-spacing:.14em; text-transform:uppercase; color:var(--ink-quiet); margin-top:18px; font-weight:700; }
+  .reveal-wrap{ margin-top:0; width:100%; max-width:600px; opacity:0; transform:translateY(6px); max-height:0; overflow:hidden;
+    transition:opacity .35s ease, transform .35s ease, max-height .4s ease, margin-top .35s ease; pointer-events:none; }
+  .reveal-wrap.on{ opacity:1; transform:translateY(0); pointer-events:auto; max-height:60vh; overflow:auto; margin-top:18px; }
+  .reveal{ background:rgba(74,157,232,.14); border-left:4px solid var(--accent); border-radius:12px; padding:15px 17px; text-align:left; }
+  .reveal .line{ font-size:15.5px; line-height:1.55; margin-bottom:6px; } .reveal .line:last-child{ margin-bottom:0; }
+  .reveal .line b{ color:var(--accent-hi); }
+  .bar{ display:flex; gap:12px; justify-content:center; margin-top:18px; }
+  .btn{ border:0; border-radius:999px; padding:13px 26px; font-size:14px; font-weight:800; letter-spacing:.08em; text-transform:uppercase;
+    cursor:pointer; background:rgba(255,255,255,.94); color:#0b2547; min-width:130px; box-shadow:0 4px 18px rgba(6,30,70,.35); }
+  .btn.ghost{ background:rgba(9,36,80,.55); color:#fff; }
+  .btn:disabled{ opacity:.35; cursor:default; }
+  .btn:focus-visible, .toggle button:focus-visible, .sbtn:focus-visible{ outline:2px solid var(--gold); outline-offset:2px; }
+  .foot{ text-align:center; font-size:11px; letter-spacing:.16em; text-transform:uppercase; color:var(--ink-quiet); margin-top:16px; font-weight:700; }
+  .done-view{ display:none; text-align:center; padding:30px 0; }
+  .done-view.on{ display:block; }
+  .done-view .big{ font-size:32px; font-weight:200; letter-spacing:.05em; }
+  .done-view .streak{ margin-top:20px; font-size:13px; letter-spacing:.16em; text-transform:uppercase; color:var(--accent-hi); font-weight:800; }
+  @media (prefers-reduced-motion: reduce){ *{ transition:none!important; } }
+
+  
+  /* ---------- notes-protocol additions ---------- */
+  .seealso{ font-size:13px; line-height:1.6; color:var(--ink-dim); margin:4px 0 14px; }
+  .seealso a{ color:var(--accent-hi); }
+  .acr{ display:flex; gap:10px; font-size:14px; line-height:1.55; margin:8px 0; }
+  .acr .L{ flex:0 0 26px; height:26px; border-radius:8px; background:rgba(74,157,232,.22); border:1px solid var(--line);
+    display:flex; align-items:center; justify-content:center; font-weight:800; color:var(--accent-hi); }
+  .acr.bad .L{ background:rgba(255,138,138,.16); color:#ffc0c0; }
+  .acr b{ color:var(--accent-hi); } .acr.bad b{ color:#ffc0c0; }
+  .yours{ font-size:13.5px; line-height:1.55; margin:8px 0; padding:9px 12px; border-radius:9px; background:rgba(180,140,255,.10); border-left:3px solid var(--violet); }
+  .yours b{ color:#d4bcff; }
+  .chips{ display:flex; flex-wrap:wrap; gap:6px; }
+  .chips label{ display:flex; align-items:center; gap:6px; font-size:13px; background:rgba(5,22,52,.5); border:1px solid var(--line); border-radius:999px; padding:6px 11px; cursor:pointer; text-transform:none; letter-spacing:0; font-weight:600; color:var(--ink); margin:0; }
+  .chips input{ accent-color:var(--accent); }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="topbar">
+    <a href="./protocols.html" class="back">&larr; Protocols</a>
+    <div class="toggle">
+      <button id="tab-read" class="on" onclick="setMode('read')">Read</button>
+      <button id="tab-work" onclick="setMode('work')">Work</button>
+      <button id="tab-drill" onclick="setMode('drill')">Drill</button>
+    </div>
+  </div>
+
+  <!-- ===================== READ ===================== -->
+  <div id="read">
+    <h1>The Unyielding Spirit</h1>
+    <div class="sub">Built from the resilience, fear and self-doubt notes in your How To Do Things list, most of them pasted from one book that the list doesn&rsquo;t name: the evidence bank, taking doubt apart, failure as data, fear of judgment and the unknown, pressure, grit, and choosing your arenas, each set against the research.</div>
+
+    <div class="photo" id="photo" onclick="pickPhoto()">
+      <div class="ph-hint">Tap to add an image</div>
+      <div class="ph-edit">Change</div>
+    </div>
+    <input type="file" id="photo-input" accept="image/*" style="display:none">
+
+<div class="band "><b>The premise.</b> An unyielding spirit is forged in sustained effort, not in easy moments. The first step isn&rsquo;t to get rid of negative thoughts but to understand them, face them clearly and take their power apart. Confidence that lasts isn&rsquo;t a feeling you summon; it&rsquo;s a conviction built from evidence &mdash; a library of times you&rsquo;ve already come through.</div>
+<div class="seealso">Most of these notes were pasted from one book that your list doesn&rsquo;t name; its passages keep calling the goal &ldquo;an unyielding spirit,&rdquo; so the page takes that name. Overlaps with your other pages, repeated here so this one stands alone: self-belief in <a href="./who-am-i.html">Who Am I to Do This?</a>, persistence in <a href="./mental-strength.html">Mental Strength</a>, pressure in <a href="./resilience.html">Resilience</a> and <a href="./inoculation.html">Inoculation</a>, arenas in <a href="./cheng-chi.html">Cheng &middot; Ch&rsquo;i</a>, and the four elements in <a href="./tough.html">Tough</a>.</div>
+<div class="section-k">The five ideas</div>
+<div class="card ">
+  <div class="p-head"><span class="p-num">01</span><span class="p-name">Build the evidence bank</span></div>
+  <div class="p-ess">&ldquo;I&rsquo;ve been through tough times before, and I can get through this too.&rdquo;</div>
+  <div class="move"><b>Self-efficacy isn&rsquo;t a birthright.</b> It&rsquo;s built from past successes, big and small. Every goal met and every hard thing survived adds a brick to the wall.</div>
+  <div class="move"><b>Keep a success journal.</b> Record every accomplishment, however small. When doubt comes, reread it: concrete proof beats the whisper.</div>
+  <div class="move"><b>Recall past wins on purpose, regularly,</b> not only when you&rsquo;re low.</div>
+  <div class="move"><b>Break big goals into daily steps</b> you can finish. Each one is a small win and a brick.</div>
+  <div class="move"><b>Pick arenas that suit your strengths.</b> Not avoiding weakness &mdash; prioritizing where you can grow fastest and win decisively.</div>
+  <div class="move"><b>Skills build belief.</b> Each new competence makes the next challenge feel less daunting.</div>
+  <div class="move"><b>Discipline and belief feed each other.</b> The more disciplined you are, the more you believe in yourself, which makes discipline easier.</div>
+  <div class="ex">
+    <div class="ex-row"><span class="ev b">B</span> Bandura&rsquo;s research puts <b>mastery experience</b> &mdash; having actually done it &mdash; as the strongest source of self-efficacy, ahead of encouragement or watching others.</div>
+    <div class="ex-row"><span class="ev b">B</span> Recording progress makes goal attainment more likely than keeping it in your head (Harkin et al., 2016) &mdash; the success journal is a progress record.</div>
+  </div>
+</div>
+<div class="card teal">
+  <div class="p-head"><span class="p-num">02</span><span class="p-name">Take the doubt apart</span></div>
+  <div class="p-ess">Ask where the belief came from and whether it&rsquo;s fact or fear.</div>
+  <div class="move"><b>Name the recurring doubts.</b> Where did each one start? Is it based on reality, or on fear?</div>
+  <div class="move"><b>Cross-examine it:</b> what evidence says it&rsquo;s true? What evidence says it&rsquo;s false? Under scrutiny, most doubts aren&rsquo;t built on objective reality.</div>
+  <div class="move"><b>Find the origin.</b> Understand that the belief came from past circumstances, then pile up evidence against it.</div>
+  <div class="move"><b>Watch your self-talk</b> and steer it: not &ldquo;I&rsquo;m not good at this&rdquo; but &ldquo;this is hard, and I can build the skill to do it.&rdquo;</div>
+  <div class="move"><b>Observe thoughts without judgement.</b> Noticing your inner talk shows you the negative patterns before they derail you. A thought is a thought, not a fact.</div>
+  <div class="ex">
+    <div class="ex-row"><span class="ev a">A</span> Examining a belief&rsquo;s evidence and writing a more accurate one is cognitive restructuring, the core of CBT, with large meta-analytic support (Hofmann et al., 2012).</div>
+    <div class="ex-row"><span class="ev a">A</span> Instructional and motivational self-talk improves performance (meta-analysis of 32 studies, ES = .48; Hatzigeorgiadis et al., 2011).</div>
+  </div>
+</div>
+<div class="card violet">
+  <div class="p-head"><span class="p-num">03</span><span class="p-name">Failure is data</span></div>
+  <div class="p-ess">Not an endpoint. A data point.</div>
+  <div class="move"><b>Fear of failure often shows up as procrastination.</b> The antidote isn&rsquo;t guaranteeing success; it&rsquo;s changing what counts as failure.</div>
+  <div class="move"><b>Ask what you can learn.</b> What went wrong? What lessons are in it? How should it change the next attempt? Dissect the strategy, the outside factors and your own execution.</div>
+  <div class="move"><b>Watch the story you tell.</b> Setbacks read as proof of inadequacy build a victim mindset; read as a test of your mettle, they build resilience.</div>
+  <div class="move"><b>Feel it, then move.</b> Acknowledge pain, frustration and disappointment. Once processed, detach and focus on the next action.</div>
+  <div class="move"><b>Speak to yourself as to a friend or teammate</b> after a mistake. Self-compassion speeds recovery, lowers fear of failure, and frees energy for solving the problem.</div>
+  <div class="move"><b>Take imperfect action.</b> Self-doubt grows in inaction. Start before you feel ready; each step chips at the doubt.</div>
+  <div class="move"><b>Resilience comes from meeting adversity, not avoiding it.</b> People achieve because of their struggles, not in spite of them.</div>
+  <div class="ex">
+    <div class="ex-row"><span class="ev b">B</span> After a failure, people prompted to be self-compassionate spent <b>more</b> effort improving, not less (Breines &amp; Chen, 2012).</div>
+    <div class="ex-row"><span class="ev a">A</span> Reappraising a situation reduces negative emotion with fewer costs than suppressing it (Gross, 2002, and many studies since).</div>
+    <div class="ex-row"><span class="ev b">B</span> People who had faced <b>some</b> adversity showed better mental health than those with none or a lot (Seery, Holman &amp; Silver, 2010). Moderate struggle helps; it is not &ldquo;the more the better.&rdquo;</div>
+  </div>
+</div>
+<div class="card teal">
+  <div class="p-head"><span class="p-num">04</span><span class="p-name">Fear of judgment and the unknown</span></div>
+  <div class="move"><b>Judgment:</b> others&rsquo; opinions don&rsquo;t define your value. Build an internal compass of your own values, and let it be the judge.</div>
+  <div class="move"><b>Practise speaking up</b> in low-stakes settings first, then widen the circle. Most people are too busy with their own lives to scrutinize yours.</div>
+  <div class="move"><b>Weigh criticism by source and intent.</b> Valid criticism is a roadmap for refinement. Unfounded or malicious criticism tests whether you can stay unfazed by noise.</div>
+  <div class="move"><b>Build a filter.</b> You can&rsquo;t engage with every comment. Let the constructive through and deflect the noise.</div>
+  <div class="move"><b>The unknown:</b> take small, deliberate steps out of your comfort zone &mdash; a new route, a stranger, a project that stretches you. Each one widens your tolerance for uncertainty.</div>
+  <div class="move"><b>Journal past times you handled uncertainty,</b> and how. It becomes a blueprint of your own resilience.</div>
+  <div class="ex">
+    <div class="ex-row"><span class="ev a">A</span> Graded exposure, stepping into feared situations a little at a time, is the most consistently effective treatment for anxiety across many meta-analyses.</div>
+    <div class="ex-row"><span class="ev b">B</span> People overestimate how much others notice them, the spotlight effect (Gilovich, Medvec &amp; Savitsky, 2000).</div>
+  </div>
+</div>
+<div class="card gold">
+  <div class="p-head"><span class="p-num">05</span><span class="p-name">Under pressure</span></div>
+  <div class="p-ess">Preparation, not bluffing.</div>
+  <div class="move"><b>Pressure means it matters.</b> High achievers read pressure as a sign their effort is significant.</div>
+  <div class="move"><b>Focus on what you control:</b> effort, strategy, mindset. You can&rsquo;t control every event, but you always control your response.</div>
+  <div class="move"><b>Prepare meticulously.</b> Planning removes variables and gives you control in big events. Real intimidation comes from the confidence of preparation and competence.</div>
+  <div class="move"><b>Rehearse mentally:</b> see yourself performing well and getting past obstacles. Rehearsal makes the real event familiar, which feels like control.</div>
+  <div class="move"><b>Rehearse distractions too,</b> and see yourself bringing attention back to the present.</div>
+  <div class="move"><b>Project calm control:</b> steady eye contact, open relaxed posture, clear and steady voice, decisive movement. The outward signal reinforces the inner resolve.</div>
+  <div class="move"><b>Premortem:</b> imagine it&rsquo;s a year from now and the goal failed. What caused it? Prevent that now.</div>
+  <div class="move"><b>Connect the action to the larger goal</b> in stressful moments. A clear vision of what you&rsquo;re striving for is what you endure for.</div>
+  <div class="move"><b>Learn, plan, act, reflect</b> &mdash; the cycle behind sustained excellence in any competitive arena.</div>
+  <div class="ex">
+    <div class="ex-row"><span class="ev b">B</span> Imagining that an event has already happened raised the number of reasons people could generate for its outcome by about 30% (Mitchell, Russo &amp; Pennington, 1989) &mdash; the research behind Klein&rsquo;s premortem.</div>
+    <div class="ex-row"><span class="ev b">B</span> Reading arousal as useful improved exam scores and stress physiology (Jamieson et al., 2010).</div>
+    <div class="ex-row"><span class="ev a">A</span> Mental practice improves performance (d &asymp; .53; Driskell et al., 1994).</div>
+  </div>
+</div>
+<div class="section-k">Grit and the daily routine</div>
+<div class="card teal">
+  <div class="p-head"><span class="p-name">Passion lights it; discipline keeps it moving</span></div>
+  <div class="move"><b>Grit is passion plus perseverance:</b> hard work on something that matters to you, for a long time, especially when it&rsquo;s hard. A smouldering ember, not a flash fire.</div>
+  <div class="move"><b>Discipline is doing what needs doing regardless of how you feel.</b> Build it like a muscle: start with 30 minutes a day on the project, then grow it.</div>
+  <div class="move"><b>A daily routine</b> moves you toward the goal without waiting for inspiration, and cuts decision fatigue.</div>
+  <div class="move"><b>Remove friction</b> from daily processes. A cluttered workspace distracts; a clear desk helps focus.</div>
+  <div class="move"><b>Purpose anchors you.</b> A clear why turns setbacks into detours instead of verdicts. Align actions with your values.</div>
+  <div class="move"><b>Gratitude helps resilience.</b> Write it, or say it to people. It shifts attention from scarcity to what you have.</div>
+  <div class="move"><b>Support makes risk easier.</b> People who feel backed by family take more chances; a harmonious family makes each member more confident.</div>
+  <div class="ex">
+    <div class="ex-row"><span class="ev c">C</span> Grit predicts performance only modestly, and largely overlaps with conscientiousness; perseverance carries most of what effect there is (Cred&eacute;, Tynan &amp; Harms, 2017).</div>
+    <div class="ex-row"><span class="ev c">C</span> Gratitude exercises have small effects on wellbeing, smaller than often claimed (Davis et al., 2016).</div>
+    <div class="ex-row"><span class="ev x">X</span> The idea that self-control is a limited fuel that runs out with use failed a large multi-lab replication (Hagger et al., 2016). Routines still help, because they remove decisions, not because willpower drains.</div>
+    <div class="ex-row"><span class="ev b">B</span> Secure support makes people more willing to take on challenges (Feeney, 2004).</div>
+  </div>
+</div>
+<div class="section-k">Choosing your arenas</div>
+<div class="para">When you choose an arena, choose it to win decisively.</div>
+<div class="step"><div class="n">1</div><div><b>Name the arenas</b> where you want to perform &mdash; career, the business, family, health.</div></div>
+<div class="step"><div class="n">2</div><div><b>Define success in each,</b> written down, specific and measurable.</div></div>
+<div class="step"><div class="n">3</div><div><b>For each arena, answer five questions:</b> Where do I stand now (expertise, resources, reputation, limits)? What is my ambition here? What is the win condition &mdash; which numbers will tell me I&rsquo;ve arrived? What are the main obstacles? What are my natural advantages and disadvantages?</div></div>
+<div class="ex" style="border-top:0;padding-top:0"><div class="ex-row"><span class="ev a">A</span> Specific, measurable goals beat vague ones (Locke &amp; Latham, 2002). The arena questions themselves are the book&rsquo;s framework; <a class="inl" href="./cheng-chi.html">Cheng &middot; Ch&rsquo;i</a> covers choosing ground where you&rsquo;re strong.</div></div>
+<div class="section-k">The one thing</div>
+<div class="band "><b>Add a brick every day, and read the wall when doubt comes.</b> Write the win, cross-examine the doubt, treat the setback as data, and take the next imperfect step.</div>
+
+<div class="section-k">Evidence key</div>
+<div class="key"><b>A</b> &mdash; meta-analyses or many controlled studies agree. <b>B</b> &mdash; good controlled studies, some limits. <b>C</b> &mdash; thin, mixed or mostly correlational. <b>D</b> &mdash; no real test, or the claim is the author&rsquo;s idea. <b>X</b> &mdash; tested and failed, or contradicted. Grades refer to the claim as written in your notes, not to the whole book.</div>
+
+    <div class="foot">The Unyielding Spirit &middot; Forge OS</div>
+  </div>
+
+  <!-- ===================== WORK ===================== -->
+  <div id="work">
+    <h1 style="font-size:20px;">Work</h1>
+    <div class="sub">Six tools: the success journal, a doubt cross-examination, setback as data, a premortem, an arena audit, and a gratitude line. Everything saves on this device only. The prompts under each form appear after you save, so they can&rsquo;t shape what you write.</div>
+    <div id="tools"></div>
+    <div class="toolbar"><button class="sbtn ghost" onclick="exportAll()">Copy all entries as text</button></div>
+    <textarea id="export-box" rows="8" style="display:none;margin-top:10px;"></textarea>
+    <div class="foot">The Unyielding Spirit &middot; Forge OS</div>
+  </div>
+
+  <!-- ===================== DRILL ===================== -->
+  <div id="drill">
+    <h1 style="font-size:20px;">Which move?</h1>
+    <div class="sub">Recognition, not recall. A moment from your week: name the move that fits, then reveal. Ten per round, shuffled.</div>
+    <div class="progress" id="progress"></div>
+    <div class="stage" id="stage"></div>
+    <div class="done-view" id="done">
+      <div class="big">Done</div>
+      <div class="streak" id="streak"></div>
+      <div class="bar"><button class="btn ghost" onclick="restart()">Again</button></div>
+    </div>
+  </div>
+
+</div>
+<script>
+var PKEY='forge-img-unyielding-spirit';
+var WKEY='forge-unyielding-spirit-work';
+var DKEY='forge-unyielding-spirit-drill';
+var DRILL_HINT="Name the move &middot; then reveal";
+var TOOLS=[{"id": "wins", "title": "Success journal (the evidence bank)", "color": "", "why": "Every win, however small, with what it proves. When doubt comes, the history below is your counter-argument.", "fields": [{"id": "win", "label": "What I did", "type": "area", "ph": "Kept my cool when the class blew up and got them back in five minutes", "rows": 3}, {"id": "proves", "label": "What it proves about me", "type": "text", "ph": "I can hold a room under pressure"}, {"id": "arena", "label": "Arena", "type": "select", "opts": ["Teaching", "Business and writing", "Family", "Health and training", "Other"]}], "qs": ["Is what it proves specific, not a general compliment to yourself?", "Reread three old entries now. That is the practice."]}, {"id": "doubt", "title": "Doubt cross-examination", "color": "teal", "why": "One recurring doubt per entry. Origin, evidence both ways, verdict. A doubt that survives the evidence is worth working on; most don&rsquo;t survive.", "fields": [{"id": "doubt", "label": "The doubt", "type": "area", "ph": "I&rsquo;m not the sort of person who succeeds in business.", "rows": 3}, {"id": "origin", "label": "Where it came from", "type": "area", "rows": 3}, {"id": "for", "label": "Evidence it&rsquo;s true", "type": "area", "rows": 3}, {"id": "against", "label": "Evidence it&rsquo;s false", "type": "area", "rows": 3}, {"id": "verdict", "label": "Verdict: fact or fear?", "type": "select", "opts": ["Mostly fear", "Mixed", "Mostly fact"]}, {"id": "rewrite", "label": "What I&rsquo;ll tell myself instead", "type": "text"}], "qs": ["If the verdict was &ldquo;mostly fact,&rdquo; what skill would change it? That&rsquo;s a goal, not a verdict on you.", "Does the rewrite sound like a coach talking to a teammate?"]}, {"id": "setback", "title": "Setback as data", "color": "violet", "why": "Within a day of a setback. Feel it first, then mine it.", "fields": [{"id": "what", "label": "What happened", "type": "area", "rows": 3}, {"id": "felt", "label": "What I felt (named, not judged)", "type": "text"}, {"id": "wrong", "label": "What went wrong: strategy, outside factors, execution", "type": "area", "rows": 3}, {"id": "lesson", "label": "The lesson", "type": "area", "rows": 3}, {"id": "nextstep", "label": "Next action", "type": "text"}, {"id": "friend", "label": "What I&rsquo;d say to a friend in the same spot", "type": "area", "rows": 3}], "qs": ["Is the story &ldquo;this proves I&rsquo;m not good enough&rdquo; or &ldquo;this is a test I can learn from&rdquo;?", "Is the next action small enough to do in the next 48 hours?"]}, {"id": "premortem", "title": "Premortem", "color": "gold", "why": "It&rsquo;s a year from now and the goal failed. Write the causes like a post-mortem report, then the prevention.", "fields": [{"id": "goal", "label": "The goal", "type": "text"}, {"id": "causes", "label": "Why it failed", "type": "area", "hint": "Write as many as you can, as if it already happened.", "rows": 5}, {"id": "prevent", "label": "What I&rsquo;ll do now to prevent the top two", "type": "area", "rows": 3}], "qs": ["Did you include causes that are about you, not only circumstances?", "Which prevention can start this week?"]}, {"id": "arena", "title": "Arena audit", "color": "teal", "why": "The five questions for one arena. Revisit each term.", "fields": [{"id": "arena", "label": "Arena", "type": "text", "ph": "The Self-Evidence course"}, {"id": "now", "label": "Where I stand now", "type": "area", "rows": 3}, {"id": "ambition", "label": "My ambition here", "type": "area", "rows": 3}, {"id": "win", "label": "Win condition (numbers)", "type": "area", "rows": 3}, {"id": "obstacles", "label": "Main obstacles", "type": "area", "rows": 3}, {"id": "edge", "label": "My advantages and disadvantages", "type": "area", "rows": 3}], "qs": ["Does the win condition have a number and a date?", "Are your advantages actually being used in your current plan?"]}, {"id": "grat", "title": "Gratitude line", "color": "", "why": "One line, different each time, with the reason. The reason is the working part.", "fields": [{"id": "thing", "label": "Grateful for", "type": "text"}, {"id": "why", "label": "Why it matters", "type": "text"}], "qs": ["Did you say it to the person, if there is one?"]}];
+var POOL=[{"prompt": "Doubt hits the night before the observation: <b>&ldquo;I&rsquo;m not a good enough teacher.&rdquo;</b>", "lines": ["<b>The evidence bank.</b>", "Read the success journal. Then cross-examine: evidence for, evidence against."]}, {"prompt": "You&rsquo;ve been <b>&ldquo;getting ready&rdquo;</b> to launch the course for months.", "lines": ["<b>Imperfect action.</b> Self-doubt grows in inaction.", "Take one good-enough step this week."]}, {"prompt": "The course launch sold two copies and you think <b>&ldquo;I&rsquo;m no good at this.&rdquo;</b>", "lines": ["<b>Failure is data.</b>", "What went wrong: strategy, outside factors, execution? What changes next time?"]}, {"prompt": "After a bad lesson you&rsquo;re <b>calling yourself an idiot</b> on the drive home.", "lines": ["<b>Self-compassion.</b>", "What would you say to a teammate in your spot? Say that. It leads to more effort, not less."]}, {"prompt": "A colleague criticizes your lesson plan <b>in the staff room</b>.", "lines": ["<b>Weigh criticism by source and intent.</b>", "Valid? A roadmap. Unfounded or malicious? Noise, and a test of staying unfazed."]}, {"prompt": "You&rsquo;re nervous about <b>speaking up</b> at the staff meeting.", "lines": ["<b>Fear of judgment &mdash; practise in low stakes first.</b>", "Most people are thinking about themselves. Say one thing; widen next time."]}, {"prompt": "You avoid the new gym because <b>you don&rsquo;t know how it works</b>.", "lines": ["<b>Fear of the unknown &mdash; small deliberate steps.</b>", "Go once, at a quiet time. Each step widens your tolerance."]}, {"prompt": "Before a big event your stomach is tight and you read it as <b>a bad sign</b>.", "lines": ["<b>Pressure means it matters.</b>", "Read the arousal as your body getting ready. Then prepare, don&rsquo;t bluff."]}, {"prompt": "You&rsquo;re planning the course launch and <b>everything looks fine</b>.", "lines": ["<b>Premortem.</b>", "It&rsquo;s a year out and it failed. Why? Prevent the top two now."]}, {"prompt": "You set &ldquo;<b>be more successful</b>&rdquo; as this year&rsquo;s goal.", "lines": ["<b>Arena audit &mdash; define the win condition.</b>", "Which arena? What number, by when?"]}, {"prompt": "You can&rsquo;t settle to work because the <b>desk is buried</b>.", "lines": ["<b>Remove friction.</b>", "Clear it first. Clutter pulls attention."]}, {"prompt": "You only open the success journal <b>when you&rsquo;re already low</b>.", "lines": ["<b>Recall wins regularly, on purpose.</b>", "Read three entries each Sunday, not only in the hole."]}, {"prompt": "You keep saying <b>&ldquo;I always mess this up.&rdquo;</b>", "lines": ["<b>Self-talk &mdash; steer it.</b>", "&ldquo;This is hard, and I can build the skill.&rdquo; Then find the evidence for that."]}, {"prompt": "Something you can&rsquo;t control wrecked the week&rsquo;s plan.", "lines": ["<b>Control your response.</b>", "Effort, strategy and mindset are yours. What&rsquo;s the next move?"]}, {"prompt": "Kayla had a rough week and you want her to <b>build confidence</b>.", "lines": ["<b>Mastery experience.</b>", "Help her break a goal into daily steps she can finish and keep her own list of wins."]}, {"prompt": "You&rsquo;re trying to grind through by <b>willpower alone</b>, expecting it to run out by 3 p.m.", "lines": ["<b>Routine, not willpower.</b> The fuel-tank model failed replication.", "Build the routine so there&rsquo;s nothing to decide."]}, {"prompt": "Your gratitude list says <b>&ldquo;my family&rdquo;</b> for the fifth day running.", "lines": ["<b>Different each time, with the reason.</b>", "Something specific today, and why it matters."]}, {"prompt": "Name <b>the one thing</b>.", "lines": ["<b>Add a brick every day, and read the wall when doubt comes.</b>", "Write the win, cross-examine the doubt, treat the setback as data, take the next imperfect step."]}];
+var FLAGS={};
+
+FLAGS.wins=function(r,L){ return flag('<b>'+L.length+' brick'+(L.length===1?'':'s')+' in the wall.</b>', true); };
+FLAGS.doubt=function(r){ return r.against ? flag('<b>Counter-evidence written.</b>', true) : flag('<b>No evidence against the doubt yet.</b> That column is where it loses its power.'); };
+FLAGS.setback=function(r){ return (/\b(always|never|useless|idiot|hopeless|can't do anything)\b/i.test((r.wrong||'')+' '+(r.lesson||''))) ? flag('<b>Absolute words in your analysis.</b> &ldquo;Always&rdquo; and &ldquo;never&rdquo; turn data back into a verdict.') : ''; };
+FLAGS.grat=function(r,L){ var same=L.slice(1).filter(function(x){ return (x.thing||'').toLowerCase()===(r.thing||'').toLowerCase(); }).length; return same ? flag('<b>You&rsquo;ve written this one before.</b> Look for something new.') : ''; };
+
+
+var DAY=86400000;
+function setMode(m){
+  document.getElementById('read').style.display  = (m==='read')  ? 'block' : 'none';
+  document.getElementById('work').style.display  = (m==='work')  ? 'block' : 'none';
+  document.getElementById('drill').style.display = (m==='drill') ? 'block' : 'none';
+  document.getElementById('tab-read').className  = (m==='read')  ? 'on' : '';
+  document.getElementById('tab-work').className  = (m==='work')  ? 'on' : '';
+  document.getElementById('tab-drill').className = (m==='drill') ? 'on' : '';
+  if(m==='drill'){ restart(); }
+  if(m==='work'){ renderAll(); }
+  window.scrollTo(0,0);
+}
+/* photo slot (local only, on-device) */
+function loadPhoto(){
+  var v=''; try{ v=localStorage.getItem(PKEY)||''; }catch(e){}
+  var el=document.getElementById('photo');
+  if(v){ el.style.backgroundImage='url('+v+')'; el.className='photo set'; }
+  else { el.style.backgroundImage=''; el.className='photo'; }
+}
+function pickPhoto(){ document.getElementById('photo-input').click(); }
+document.getElementById('photo-input').addEventListener('change', function(e){
+  var f=e.target.files && e.target.files[0]; if(!f) return;
+  var r=new FileReader();
+  r.onload=function(){ try{ localStorage.setItem(PKEY, r.result); }catch(err){ alert('Image too large to store on this device.'); } loadPhoto(); };
+  r.readAsDataURL(f);
+});
+var lpTimer=null;
+document.getElementById('photo').addEventListener('touchstart', function(){ lpTimer=setTimeout(function(){
+  if(confirm('Remove this image?')){ try{ localStorage.removeItem(PKEY); }catch(e){} loadPhoto(); }
+}, 650); });
+document.getElementById('photo').addEventListener('touchend', function(){ if(lpTimer) clearTimeout(lpTimer); });
+
+/* store */
+function store(){ try{ var v=JSON.parse(localStorage.getItem(WKEY)||'{}'); return (v&&typeof v==='object'&&!Array.isArray(v))?v:{}; }catch(e){ return {}; } }
+function put(s){ try{ localStorage.setItem(WKEY, JSON.stringify(s)); }catch(e){ alert('Could not save on this device.'); } }
+function list(k){ var s=store(); return Array.isArray(s[k])?s[k]:[]; }
+function pushRec(k,rec){ var s=store(); if(!Array.isArray(s[k])) s[k]=[]; rec.d=new Date().toISOString(); rec.id=Date.now()+'-'+Math.floor(Math.random()*1e4); s[k].unshift(rec); put(s); return rec; }
+function drop(k,id){ if(!confirm('Delete this entry?')) return; var s=store(); if(!Array.isArray(s[k])) return; s[k]=s[k].filter(function(r){ return r.id!==id; }); put(s); renderAll(); }
+function esc(t){ return String(t==null?'':t).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+function fdate(iso){ try{ var d=new Date(iso); return d.toLocaleDateString(undefined,{month:'short',day:'numeric',year:'numeric'}); }catch(e){ return ''; } }
+function ah(t){ return '<div class="ah">'+t+'</div>'; }
+function aq(t){ return '<div class="aq">'+t+'</div>'; }
+function flag(t,ok){ return '<div class="flag'+(ok?' ok':'')+'">'+t+'</div>'; }
+
+/* tools, built from config */
+function fid(t,f){ return 'f-'+t.id+'-'+f.id; }
+function buildTools(){
+  var box=document.getElementById('tools'), h='';
+  TOOLS.forEach(function(t,i){
+    h+='<div class="tool '+(t.color||'')+'" id="tool-'+t.id+'"><div class="tool-head" onclick="toggleTool(\'tool-'+t.id+'\')">'
+      +'<div class="tn">'+(i+1)+'</div><div class="tt">'+t.title+'</div><div class="cnt" id="cnt-'+t.id+'"></div><div class="chev">&rsaquo;</div></div>'
+      +'<div class="tool-body"><div class="why">'+t.why+'</div>';
+    t.fields.forEach(function(f){
+      var id=fid(t,f);
+      h+='<div class="fl"><label for="'+id+'">'+f.label+'</label>';
+      if(f.hint) h+='<div class="hintline">'+f.hint+'</div>';
+      if(f.type==='area') h+='<textarea id="'+id+'" rows="'+(f.rows||3)+'" placeholder="'+(f.ph||'')+'"></textarea>';
+      else if(f.type==='select'||f.type==='scale'){
+        var o=f.type==='scale'?['','1','2','3','4','5']:[''].concat(f.opts);
+        h+='<select id="'+id+'">'+o.map(function(x){ return '<option value="'+esc(x)+'">'+(x===''?'Choose…':esc(x))+'</option>'; }).join('')+'</select>';
+      } else if(f.type==='checks'){
+        h+='<div class="chips" id="'+id+'">'+f.opts.map(function(x,j){ return '<label><input type="checkbox" value="'+esc(x)+'">'+esc(x)+'</label>'; }).join('')+'</div>';
+      } else h+='<input type="text" id="'+id+'" placeholder="'+(f.ph||'')+'">';
+      h+='</div>';
+    });
+    h+='<div class="toolbar"><button class="sbtn" onclick="saveTool(\''+t.id+'\')">Save</button>'
+      +'<button class="sbtn ghost" onclick="clearTool(\''+t.id+'\',true)">Clear</button></div>'
+      +'<div class="analysis" id="a-'+t.id+'"></div>'
+      +'<div class="hist"><div class="hist-k">Your entries</div><div id="h-'+t.id+'"></div></div></div></div>';
+  });
+  box.innerHTML=h;
+}
+function toggleTool(id){ var el=document.getElementById(id); el.className = el.className.indexOf(' open')>-1 ? el.className.replace(' open','') : el.className+' open'; }
+function tool(id){ for(var i=0;i<TOOLS.length;i++) if(TOOLS[i].id===id) return TOOLS[i]; return null; }
+function readField(t,f){
+  var el=document.getElementById(fid(t,f)); if(!el) return '';
+  if(f.type==='checks'){ var a=[]; el.querySelectorAll('input').forEach(function(c){ if(c.checked) a.push(c.value); }); return a.join(', '); }
+  return (el.value||'').trim();
+}
+function clearTool(id, hideAnalysis){
+  var t=tool(id);
+  t.fields.forEach(function(f){ var el=document.getElementById(fid(t,f)); if(!el) return;
+    if(f.type==='checks') el.querySelectorAll('input').forEach(function(c){ c.checked=false; }); else el.value=''; });
+  if(hideAnalysis) document.getElementById('a-'+id).className='analysis';
+}
+function saveTool(id){
+  var t=tool(id), rec={};
+  t.fields.forEach(function(f){ rec[f.id]=readField(t,f); });
+  var need=t.fields[0];
+  if(!rec[need.id]){ alert('Fill in “'+need.label.replace(/<[^>]+>/g,'')+'” first.'); return; }
+  pushRec(id, rec);
+  clearTool(id, false);
+  var a=ah('Now look at what you wrote')+(t.qs||[]).map(aq).join('');
+  if(FLAGS[id]){ try{ a+=FLAGS[id](rec, list(id)); }catch(e){} }
+  var box=document.getElementById('a-'+id); box.innerHTML=a; box.className='analysis on';
+  renderTool(t);
+}
+function renderTool(t){
+  var L=list(t.id), h='';
+  document.getElementById('cnt-'+t.id).textContent=L.length?L.length:'';
+  if(!L.length) h='<div class="empty">Nothing saved yet.</div>';
+  L.slice(0,30).forEach(function(r){
+    h+='<div class="entry"><div class="edate">'+fdate(r.d)+'<span class="del" onclick="drop(\''+t.id+'\',\''+r.id+'\')">&times;</span></div>';
+    t.fields.forEach(function(f){ if(r[f.id]) h+='<div class="erow"><span class="el">'+f.label.replace(/<[^>]+>/g,'')+'</span>'+esc(r[f.id])+'</div>'; });
+    h+='</div>';
+  });
+  document.getElementById('h-'+t.id).innerHTML=h;
+}
+function renderAll(){ TOOLS.forEach(renderTool); if(typeof renderPattern==='function') renderPattern(); }
+function exportAll(){
+  var s=store(), out=document.title+' — Work entries\n\n';
+  TOOLS.forEach(function(t){ var L=Array.isArray(s[t.id])?s[t.id]:[]; if(!L.length) return;
+    out+='== '+t.title.replace(/<[^>]+>/g,'')+' ==\n';
+    L.forEach(function(r){ out+=fdate(r.d)+'\n'; t.fields.forEach(function(f){ if(r[f.id]) out+='  '+f.label.replace(/<[^>]+>/g,'')+': '+r[f.id]+'\n'; }); out+='\n'; });
+  });
+  var ta=document.getElementById('export-box'); ta.value=out; ta.style.display='block'; ta.select();
+  try{ document.execCommand('copy'); }catch(e){}
+}
+
+/* drill */
+var ROUND=10, STEPS=[], idx=0, revealed=false;
+var ONE = POOL[POOL.length-1];
+function startRound(){
+  var a=POOL.slice(0,POOL.length-1);
+  for(var i=a.length-1;i>0;i--){ var j=Math.floor(Math.random()*(i+1)); var t=a[i]; a[i]=a[j]; a[j]=t; }
+  STEPS=a.slice(0,ROUND-1); STEPS.push(ONE); idx=0;
+}
+function paintProgress(){
+  var p=document.getElementById('progress'); p.innerHTML='';
+  for(var i=0;i<STEPS.length;i++){ var d=document.createElement('div'); d.className='dot'+(i<idx?' done':(i===idx?' on':'')); p.appendChild(d); }
+}
+function renderStep(){
+  var st=STEPS[idx], stage=document.getElementById('stage'), b='';
+  b+='<div class="prompt">'+st.prompt+'</div>';
+  b+='<div class="hint">'+DRILL_HINT+'</div>';
+  var inner=''; for(var i=0;i<st.lines.length;i++) inner+='<div class="line">'+st.lines[i]+'</div>';
+  b+='<div class="reveal-wrap" id="rw"><div class="reveal">'+inner+'</div></div>';
+  b+='<div class="bar"><button class="btn ghost" id="revealBtn" onclick="reveal()">Reveal</button>'
+   + '<button class="btn" id="nextBtn" onclick="next()" disabled>'+(idx===STEPS.length-1?'Finish':'Next')+'</button></div>';
+  stage.innerHTML=b; revealed=false; paintProgress();
+}
+function reveal(){
+  if(revealed) return;
+  document.getElementById('rw').className='reveal-wrap on';
+  document.getElementById('revealBtn').disabled=true;
+  document.getElementById('nextBtn').disabled=false;
+  revealed=true;
+}
+function next(){
+  if(idx<STEPS.length-1){ idx++; renderStep(); window.scrollTo(0,0); return; }
+  var s=markDone();
+  document.getElementById('stage').style.display='none';
+  document.getElementById('progress').style.opacity='.35';
+  document.getElementById('streak').textContent='Drill streak: '+(s.streak||0)+' day'+((s.streak||0)===1?'':'s');
+  document.getElementById('done').className='done-view on';
+}
+function restart(){
+  startRound();
+  document.getElementById('done').className='done-view';
+  document.getElementById('stage').style.display=''; document.getElementById('progress').style.opacity='';
+  renderStep(); window.scrollTo(0,0);
+}
+function ymd(d){ return d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2); }
+function rd(){ try{ var v=JSON.parse(localStorage.getItem(DKEY)||'{}'); return (v&&typeof v==='object'&&!Array.isArray(v))?v:{}; }catch(e){ return {}; } }
+function markDone(){
+  var s=rd(), t=ymd(new Date()); if(s.last===t) return s;
+  s.streak=(s.last===ymd(new Date(Date.now()-DAY)))?(s.streak||0)+1:1; s.last=t;
+  try{ localStorage.setItem(DKEY, JSON.stringify(s)); }catch(e){}
+  return s;
+}
+/* boot */
+loadPhoto(); buildTools(); startRound(); renderAll();
+
+</script>
+</body>
+</html>
