@@ -1,0 +1,629 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Everyday OODA</title>
+<style>
+  :root{
+    --bg-deep:#061c40; --bg-mid:#0d3572; --accent:#4a9de8; --accent-hi:#7fbfff;
+    --ink:#eaf4ff; --ink-dim:rgba(234,244,255,.78); --ink-quiet:rgba(234,244,255,.5);
+    --gold:#f5d76e; --panel:rgba(74,157,232,.10); --line:rgba(122,175,255,.22);
+    --teal:#3fd0c0; --red:#ff8a8a; --violet:#b48cff;
+  }
+  *{ margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  html,body{ min-height:100%; font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    background:radial-gradient(ellipse at 50% -8%, #1e5aa8 0%, var(--bg-mid) 42%, var(--bg-deep) 100%);
+    background-attachment:fixed; color:var(--ink); }
+  .wrap{ max-width:680px; margin:0 auto; padding:20px 16px calc(40px + env(safe-area-inset-bottom)); }
+  .topbar{ display:flex; align-items:center; justify-content:space-between; gap:10px; margin-bottom:14px; }
+  a.back{ color:var(--ink-quiet); text-decoration:none; font-size:12px; letter-spacing:.16em; text-transform:uppercase; font-weight:700; }
+  .toggle{ display:flex; gap:4px; background:rgba(9,36,80,.5); border:1px solid var(--line); border-radius:999px; padding:3px; }
+  .toggle button{ border:0; background:transparent; color:var(--ink-dim); font-size:12.5px; font-weight:800; letter-spacing:.1em; text-transform:uppercase;
+    padding:8px 13px; border-radius:999px; cursor:pointer; }
+  .toggle button.on{ background:var(--accent); color:#06264f; }
+  h1{ font-size:26px; font-weight:300; letter-spacing:-.01em; margin:2px 0 2px; }
+  .sub{ font-size:13px; color:var(--ink-dim); margin-bottom:16px; line-height:1.5; }
+  a.inl{ color:var(--accent-hi); }
+
+  /* photo slot */
+  .photo{ position:relative; width:100%; height:170px; border-radius:16px; overflow:hidden; margin-bottom:20px;
+    border:1px dashed var(--line); background:rgba(9,36,80,.35); display:flex; align-items:center; justify-content:center;
+    background-size:cover; background-position:center; cursor:pointer; }
+  .photo.set{ border-style:solid; }
+  .photo .ph-hint{ font-size:12.5px; letter-spacing:.16em; text-transform:uppercase; color:var(--ink-quiet); font-weight:700; text-align:center; padding:0 20px; }
+  .photo .ph-edit{ position:absolute; right:10px; bottom:10px; background:rgba(6,30,70,.72); color:#fff; font-size:11px; letter-spacing:.12em;
+    text-transform:uppercase; font-weight:800; padding:7px 12px; border-radius:999px; display:none; }
+  .photo.set .ph-edit{ display:block; }
+  .photo.set .ph-hint{ display:none; }
+
+  /* cards */
+  .card{ background:var(--panel); border:1px solid var(--line); border-left:4px solid var(--accent); border-radius:14px; padding:15px 16px; margin-bottom:13px; }
+  .card.teal{ border-left-color:var(--teal); background:rgba(63,208,192,.08); }
+  .card.gold{ border-left-color:var(--gold); background:rgba(245,215,110,.08); }
+  .card.red{ border-left-color:var(--red); background:rgba(255,138,138,.08); }
+  .card.violet{ border-left-color:var(--violet); background:rgba(180,140,255,.09); }
+  .p-head{ display:flex; align-items:baseline; gap:9px; margin-bottom:4px; flex-wrap:wrap; }
+  .p-num{ font-size:12px; font-weight:800; color:var(--accent-hi); letter-spacing:.1em; }
+  .p-name{ font-size:18px; font-weight:700; }
+  .p-ess{ font-size:13.5px; color:var(--ink-dim); font-style:italic; line-height:1.5; margin-bottom:10px; }
+  .trig{ font-size:13px; line-height:1.5; margin:4px 0 8px; color:var(--ink-dim); }
+  .trig b{ color:var(--gold); font-weight:800; letter-spacing:.04em; }
+  .move{ font-size:14px; line-height:1.55; margin:7px 0; padding-left:15px; position:relative; }
+  .move:before{ content:'\2192'; position:absolute; left:0; color:var(--accent); font-weight:700; }
+  .move b{ color:var(--accent-hi); font-weight:700; }
+  .card.teal .move b{ color:#8ff0e4; } .card.teal .move:before{ color:var(--teal); }
+  .card.red .move b{ color:#ffc0c0; } .card.red .move:before{ color:var(--red); }
+  .card.violet .move b{ color:#d4bcff; } .card.violet .move:before{ color:var(--violet); }
+  .ex{ margin-top:11px; padding-top:10px; border-top:1px solid var(--line); }
+  .ex-row{ font-size:13.5px; line-height:1.55; margin:6px 0; }
+  .ex-row .tag{ display:inline-block; min-width:78px; font-size:10.5px; font-weight:800; letter-spacing:.12em; text-transform:uppercase; color:var(--teal); }
+  .note{ font-size:12.5px; color:var(--ink-quiet); line-height:1.5; margin-top:9px; }
+  .section-k{ font-size:11px; letter-spacing:.24em; text-transform:uppercase; color:var(--accent); font-weight:800; margin:22px 0 10px; }
+  .group-k{ font-size:12.5px; letter-spacing:.1em; text-transform:uppercase; color:var(--teal); font-weight:800; margin:16px 0 6px; }
+  .band{ background:rgba(245,215,110,.10); border-left:4px solid var(--gold); border-radius:12px; padding:13px 15px; font-size:14px; line-height:1.6; margin-bottom:13px; }
+  .band b{ color:var(--gold); }
+  .band.warn{ background:rgba(255,138,138,.10); border-left-color:var(--red); }
+  .band.warn b{ color:var(--red); }
+  .band.vio{ background:rgba(180,140,255,.11); border-left-color:var(--violet); }
+  .band.vio b{ color:#d4bcff; }
+  .para{ font-size:14px; line-height:1.6; margin:7px 0; }
+  .para b{ color:var(--accent-hi); }
+  .card.teal .para b{ color:#8ff0e4; }
+  .card.red .para b{ color:#ffc0c0; }
+  .q{ font-size:14px; line-height:1.55; margin:6px 0 6px 4px; padding-left:12px; border-left:2px solid var(--gold); }
+  .step{ display:flex; gap:11px; font-size:14px; line-height:1.55; margin:9px 0; }
+  .step .n{ flex:0 0 22px; height:22px; border-radius:50%; background:rgba(74,157,232,.22); border:1px solid var(--line);
+    display:flex; align-items:center; justify-content:center; font-size:11.5px; font-weight:800; color:var(--accent-hi); margin-top:1px; }
+  .step b{ color:var(--accent-hi); }
+
+  /* evidence pills */
+  .ev{ display:inline-block; font-size:10px; font-weight:800; letter-spacing:.1em; padding:2px 7px; border-radius:999px;
+    border:1px solid var(--line); color:var(--ink-quiet); vertical-align:middle; }
+  .ev.a{ background:rgba(74,157,232,.26); color:#cfe6ff; border-color:rgba(122,175,255,.5); }
+  .ev.b{ background:rgba(74,157,232,.14); color:#b7d8ff; }
+  .ev.c{ background:rgba(245,215,110,.14); color:#f0dc9a; border-color:rgba(245,215,110,.35); }
+  .ev.d{ background:rgba(255,255,255,.06); color:var(--ink-quiet); }
+  .ev.x{ background:rgba(255,138,138,.16); color:#ffb3b3; border-color:rgba(255,138,138,.4); }
+  .key{ font-size:12px; color:var(--ink-quiet); line-height:1.7; }
+  .key b{ color:var(--ink-dim); }
+
+  /* ---------- WORK tab ---------- */
+  #work{ display:none; }
+  #drill{ display:none; }
+  .tool{ background:var(--panel); border:1px solid var(--line); border-left:4px solid var(--accent); border-radius:14px; margin-bottom:13px; overflow:hidden; }
+  .tool.teal{ border-left-color:var(--teal); background:rgba(63,208,192,.07); }
+  .tool.violet{ border-left-color:var(--violet); background:rgba(180,140,255,.08); }
+  .tool.gold{ border-left-color:var(--gold); background:rgba(245,215,110,.07); }
+  .tool-head{ display:flex; align-items:center; gap:10px; padding:14px 16px; cursor:pointer; }
+  .tool-head .tn{ flex:0 0 24px; height:24px; border-radius:50%; background:rgba(74,157,232,.22); border:1px solid var(--line);
+    display:flex; align-items:center; justify-content:center; font-size:11.5px; font-weight:800; color:var(--accent-hi); }
+  .tool-head .tt{ flex:1; font-size:16px; font-weight:700; line-height:1.3; }
+  .tool-head .cnt{ font-size:10.5px; font-weight:800; letter-spacing:.1em; color:var(--ink-quiet); }
+  .tool-head .chev{ color:var(--ink-quiet); font-size:15px; transition:transform .25s; }
+  .tool.open .tool-head .chev{ transform:rotate(90deg); }
+  .tool-body{ display:none; padding:0 16px 16px; }
+  .tool.open .tool-body{ display:block; }
+  .why{ font-size:13px; line-height:1.55; color:var(--ink-dim); border-top:1px solid var(--line); padding-top:11px; margin-bottom:12px; }
+  .why b{ color:var(--gold); }
+  .fl{ margin-bottom:11px; }
+  .fl label{ display:block; font-size:11px; letter-spacing:.14em; text-transform:uppercase; font-weight:800; color:var(--accent-hi); margin-bottom:5px; }
+  .fl .hintline{ font-size:12px; color:var(--ink-quiet); line-height:1.45; margin-bottom:6px; }
+  textarea, input[type=text], select{ width:100%; background:rgba(5,22,52,.55); border:1px solid var(--line); border-radius:10px;
+    color:var(--ink); font-size:14.5px; line-height:1.5; padding:10px 12px; font-family:inherit; resize:vertical; }
+  textarea:focus, input[type=text]:focus, select:focus{ outline:2px solid var(--accent); outline-offset:0; border-color:transparent; }
+  textarea::placeholder, input::placeholder{ color:rgba(234,244,255,.3); }
+  select{ appearance:none; -webkit-appearance:none; background-image:linear-gradient(45deg,transparent 50%,var(--accent-hi) 50%),linear-gradient(135deg,var(--accent-hi) 50%,transparent 50%);
+    background-position:calc(100% - 17px) 18px, calc(100% - 12px) 18px; background-size:5px 5px,5px 5px; background-repeat:no-repeat; padding-right:34px; }
+  select option{ background:#0b2547; color:#eaf4ff; }
+  .twocol{ display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+  @media (max-width:520px){ .twocol{ grid-template-columns:1fr; } }
+  .colhd{ font-size:10.5px; letter-spacing:.12em; text-transform:uppercase; font-weight:800; margin-bottom:5px; }
+  .colhd.l{ color:var(--red); } .colhd.r{ color:var(--accent-hi); }
+  .rung{ display:flex; gap:9px; align-items:flex-start; margin-bottom:8px; }
+  .rung .rn{ flex:0 0 20px; height:20px; border-radius:50%; background:rgba(180,140,255,.2); border:1px solid var(--line);
+    display:flex; align-items:center; justify-content:center; font-size:10.5px; font-weight:800; color:#d4bcff; margin-top:9px; }
+  .rung .rl{ flex:1; }
+  .rung .rl .rlab{ font-size:10.5px; letter-spacing:.1em; text-transform:uppercase; font-weight:800; color:var(--ink-quiet); margin-bottom:3px; }
+  .chk{ display:flex; align-items:flex-start; gap:10px; font-size:14px; line-height:1.5; margin:9px 0; cursor:pointer; }
+  .chk input{ flex:0 0 19px; width:19px; height:19px; margin-top:1px; accent-color:var(--accent); }
+  .chk span b{ color:var(--accent-hi); }
+  .toolbar{ display:flex; gap:9px; margin-top:13px; flex-wrap:wrap; }
+  .sbtn{ border:0; border-radius:999px; padding:11px 20px; font-size:13px; font-weight:800; letter-spacing:.08em; text-transform:uppercase;
+    cursor:pointer; background:rgba(255,255,255,.94); color:#0b2547; }
+  .sbtn.ghost{ background:rgba(9,36,80,.6); color:#fff; border:1px solid var(--line); }
+  .sbtn.danger{ background:rgba(255,138,138,.16); color:#ffb3b3; border:1px solid rgba(255,138,138,.4); }
+  .sbtn:disabled{ opacity:.35; cursor:default; }
+  .analysis{ display:none; margin-top:13px; background:rgba(245,215,110,.09); border-left:4px solid var(--gold); border-radius:12px; padding:13px 15px; }
+  .analysis.on{ display:block; }
+  .analysis .ah{ font-size:10.5px; letter-spacing:.16em; text-transform:uppercase; font-weight:800; color:var(--gold); margin-bottom:8px; }
+  .analysis .aq{ font-size:14px; line-height:1.55; margin:8px 0; padding-left:14px; position:relative; }
+  .analysis .aq:before{ content:'\2192'; position:absolute; left:0; color:var(--gold); font-weight:700; }
+  .analysis .aq b{ color:var(--gold); }
+  .flag{ font-size:13.5px; line-height:1.55; margin:8px 0; padding:9px 11px; border-radius:9px; background:rgba(255,138,138,.12); border-left:3px solid var(--red); }
+  .flag b{ color:#ffc0c0; }
+  .flag.ok{ background:rgba(63,208,192,.11); border-left-color:var(--teal); }
+  .flag.ok b{ color:#8ff0e4; }
+  .hist{ margin-top:14px; border-top:1px solid var(--line); padding-top:11px; }
+  .hist-k{ font-size:10.5px; letter-spacing:.16em; text-transform:uppercase; font-weight:800; color:var(--ink-quiet); margin-bottom:8px; }
+  .entry{ background:rgba(5,22,52,.4); border:1px solid var(--line); border-radius:10px; padding:10px 12px; margin-bottom:8px; }
+  .entry .edate{ font-size:10.5px; letter-spacing:.12em; text-transform:uppercase; font-weight:800; color:var(--accent-hi); margin-bottom:5px;
+    display:flex; justify-content:space-between; align-items:center; gap:8px; }
+  .entry .edate .del{ color:var(--ink-quiet); cursor:pointer; font-size:15px; line-height:1; padding:0 4px; }
+  .entry .erow{ font-size:13px; line-height:1.5; color:var(--ink-dim); margin:4px 0; white-space:pre-wrap; }
+  .entry .erow .el{ font-size:10px; letter-spacing:.1em; text-transform:uppercase; font-weight:800; color:var(--ink-quiet); display:block; }
+  .empty{ font-size:12.5px; color:var(--ink-quiet); font-style:italic; }
+  .pattern{ background:rgba(63,208,192,.09); border-left:4px solid var(--teal); border-radius:12px; padding:13px 15px; margin-bottom:13px; font-size:13.5px; line-height:1.6; }
+  .pattern b{ color:#8ff0e4; }
+
+  /* drill */
+  .progress{ display:flex; gap:5px; justify-content:center; margin:14px 0 8px; }
+  .dot{ height:3px; flex:1; max-width:40px; background:rgba(255,255,255,.15); border-radius:2px; transition:background .3s; }
+  .dot.on{ background:var(--accent); } .dot.done{ background:var(--accent-hi); }
+  .stage{ display:flex; flex-direction:column; align-items:center; text-align:center; padding:22px 4px 8px; }
+  .prompt{ font-size:clamp(19px,5vw,26px); font-weight:300; line-height:1.4; max-width:600px; }
+  .prompt b{ font-weight:700; color:var(--accent-hi); }
+  .hint{ font-size:12px; letter-spacing:.14em; text-transform:uppercase; color:var(--ink-quiet); margin-top:18px; font-weight:700; }
+  .reveal-wrap{ margin-top:0; width:100%; max-width:600px; opacity:0; transform:translateY(6px); max-height:0; overflow:hidden;
+    transition:opacity .35s ease, transform .35s ease, max-height .4s ease, margin-top .35s ease; pointer-events:none; }
+  .reveal-wrap.on{ opacity:1; transform:translateY(0); pointer-events:auto; max-height:60vh; overflow:auto; margin-top:18px; }
+  .reveal{ background:rgba(74,157,232,.14); border-left:4px solid var(--accent); border-radius:12px; padding:15px 17px; text-align:left; }
+  .reveal .line{ font-size:15.5px; line-height:1.55; margin-bottom:6px; } .reveal .line:last-child{ margin-bottom:0; }
+  .reveal .line b{ color:var(--accent-hi); }
+  .bar{ display:flex; gap:12px; justify-content:center; margin-top:18px; }
+  .btn{ border:0; border-radius:999px; padding:13px 26px; font-size:14px; font-weight:800; letter-spacing:.08em; text-transform:uppercase;
+    cursor:pointer; background:rgba(255,255,255,.94); color:#0b2547; min-width:130px; box-shadow:0 4px 18px rgba(6,30,70,.35); }
+  .btn.ghost{ background:rgba(9,36,80,.55); color:#fff; }
+  .btn:disabled{ opacity:.35; cursor:default; }
+  .btn:focus-visible, .toggle button:focus-visible, .sbtn:focus-visible{ outline:2px solid var(--gold); outline-offset:2px; }
+  .foot{ text-align:center; font-size:11px; letter-spacing:.16em; text-transform:uppercase; color:var(--ink-quiet); margin-top:16px; font-weight:700; }
+  .done-view{ display:none; text-align:center; padding:30px 0; }
+  .done-view.on{ display:block; }
+  .done-view .big{ font-size:32px; font-weight:200; letter-spacing:.05em; }
+  .done-view .streak{ margin-top:20px; font-size:13px; letter-spacing:.16em; text-transform:uppercase; color:var(--accent-hi); font-weight:800; }
+  @media (prefers-reduced-motion: reduce){ *{ transition:none!important; } }
+
+  /* ---------- Tough additions ---------- */
+  .due{ border-radius:12px; padding:12px 15px; font-size:13.5px; line-height:1.55; margin-bottom:13px; background:rgba(74,157,232,.12); border-left:4px solid var(--accent); }
+  .due b{ color:var(--accent-hi); }
+  .due.now{ background:rgba(255,138,138,.12); border-left-color:var(--red); }
+  .due.now b{ color:#ffc0c0; }
+  .stepk{ font-size:11px; letter-spacing:.2em; text-transform:uppercase; font-weight:800; color:var(--gold); margin:16px 0 6px; }
+  .stepk:first-of-type{ margin-top:4px; }
+  .ro{ background:rgba(5,22,52,.45); border:1px solid var(--line); border-radius:10px; padding:10px 12px; font-size:13.5px; line-height:1.55;
+    color:var(--ink-dim); white-space:pre-wrap; min-height:60px; max-height:260px; overflow:auto; }
+  .ro.empty{ font-style:italic; color:var(--ink-quiet); }
+  .gaprow{ background:rgba(5,22,52,.35); border:1px solid var(--line); border-radius:12px; padding:11px 12px 4px; margin-bottom:10px; }
+  .gaprow .gh{ display:flex; justify-content:space-between; align-items:center; font-size:10.5px; letter-spacing:.14em; text-transform:uppercase; font-weight:800; color:var(--violet); margin-bottom:8px; }
+  .gaprow .gh span.x{ color:var(--ink-quiet); cursor:pointer; font-size:15px; padding:0 4px; letter-spacing:0; }
+  .saved-note{ font-size:12px; color:var(--teal); font-weight:700; letter-spacing:.06em; margin-top:8px; min-height:16px; }
+  .quote{ font-size:15px; line-height:1.6; font-style:italic; color:var(--ink); margin:6px 0 4px; }
+  .quote-by{ font-size:11.5px; letter-spacing:.12em; text-transform:uppercase; font-weight:800; color:var(--ink-quiet); margin-bottom:6px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="topbar">
+    <a href="./protocols.html" class="back">&larr; Protocols</a>
+    <div class="toggle">
+      <button id="tab-read" class="on" onclick="setMode('read')">Read</button>
+      <button id="tab-work" onclick="setMode('work')">Work</button>
+      <button id="tab-drill" onclick="setMode('drill')">Drill</button>
+    </div>
+  </div>
+
+  <!-- ===================== READ ===================== -->
+  <div id="read">
+    <h1>Everyday OODA</h1>
+    <div class="sub">Built from your notes on <i>Everyday OODA for Mindful Decisions</i>, your own OODA notes and Rumelt&rsquo;s <i>Good Strategy/Bad Strategy</i>. The loop for small daily decisions, Rumelt&rsquo;s kernel for the medium-sized problems, and your own OODA ideas set up as hypotheses to test. How to observe lives on <a class="inl" href="./think-like-boyd.html">Think Like Boyd</a>, the bias catalogue on <a class="inl" href="./bias.html">Bias</a>, big strategy on <a class="inl" href="./making-of-a-strategist.html">The Making of a Strategist</a>.</div>
+
+    <div class="photo" id="photo" onclick="pickPhoto()">
+      <div class="ph-hint">Tap to add an image</div>
+      <div class="ph-edit">Change</div>
+    </div>
+    <input type="file" id="photo-input" accept="image/*" style="display:none">
+
+    <div class="band"><b>The premise.</b> What to wear, which route to take, which email to answer first: every small decision is a rep. Cycled deliberately, the reps build the orientation you&rsquo;ll need when the stakes are high, and they take the edge off the anxiety of uncertainty, because you have a grip on the situation even while it&rsquo;s still moving.</div>
+
+    <div class="section-k">The loop, for a Tuesday</div>
+    <div class="card">
+      <div class="p-head"><span class="p-num">O</span><span class="p-name">Observe, with an intention</span></div>
+      <div class="move"><b>Set the intention first.</b> Knowing what you&rsquo;re after tells you what to look at and what to ignore, and it strengthens orientation before you&rsquo;ve seen anything.</div>
+      <div class="move"><b>Scan the room as you enter.</b> Moods, who defers to whom, how close people are. Active observing, not passive absorbing. The full method is on <a class="inl" href="./think-like-boyd.html">Think Like Boyd</a>.</div>
+    </div>
+    <div class="card">
+      <div class="p-head"><span class="p-num">O</span><span class="p-name">Orient: costs and reality</span></div>
+      <div class="move"><b>Price the options.</b> Time, money, energy. Busy week? Choose the simple lesson with few resources. Make that a conscious choice instead of getting carried away trying to get everything done.</div>
+      <div class="move"><b>Accept reality.</b> Rickson Gracie&rsquo;s reading of orientation: see things as they are, not as you&rsquo;d like them.</div>
+      <div class="move"><b>Check the frame.</b> &ldquo;Crisis&rdquo; and &ldquo;opportunity&rdquo; describe the same facts and push you toward different moves. Reframe it once before deciding. More on <a class="inl" href="./bias.html">Bias</a>.</div>
+      <div class="move"><b>Check the &ldquo;why&rdquo; behind people.</b> When someone misses a deadline, laziness is the easy explanation; workload, a sick kid or a broken printer are often the real one. Read people by their constraints first.</div>
+    </div>
+    <div class="card">
+      <div class="p-head"><span class="p-num">D</span><span class="p-name">Decide: good enough</span></div>
+      <div class="move"><b>Aim for good enough, on time.</b> Name what counts as good enough before you look, then take the first option that clears it. Perfect is rarely on offer, and the search costs more than the difference.</div>
+      <div class="move"><b>Watch for regret-dodging.</b> Fear of future regret pushes you to delay or take the safe-but-worse option when the data already points somewhere. If you&rsquo;ve oriented well and you&rsquo;re still waiting, that&rsquo;s the fear talking.</div>
+      <div class="ex"><div class="ex-row"><span class="ev b">B</span> In Schwartz and colleagues&rsquo; 2002 studies, people who habitually hunt for the best option (maximizers) reported less happiness and optimism and more regret and depression than people who settle for good enough. Correlational, and the scale has been questioned, but it fits the book&rsquo;s point.</div></div>
+    </div>
+    <div class="card">
+      <div class="p-head"><span class="p-num">A</span><span class="p-name">Act, then watch</span></div>
+      <div class="move"><b>Act, and keep observing.</b> A guest cancels, a recipe is harder than it looked: re-orient, decide again, act again. The loop doesn&rsquo;t end at the action; it restarts there.</div>
+      <div class="move"><b>Mind the tank.</b> Tired and stressed, you observe less and lean harder on shortcuts. Notice when you&rsquo;re depleted and slow down, ask someone, or park non-urgent decisions.</div>
+      <div class="ex"><div class="ex-row"><span class="ev c">C</span> Qualify &ldquo;decision fatigue.&rdquo; The popular version rests on ego depletion, and a 23-lab preregistered replication found an effect of d = 0.04, with a confidence interval that included zero (Hagger et al., 2016). Being tired still matters; the idea of a tank that empties with every choice is shaky.</div></div>
+    </div>
+
+    <div class="section-k">Rumelt: the kernel</div>
+    <div class="card violet">
+      <div class="move"><b>Diagnosis.</b> What is actually going on? Identify the critical factors and the biggest obstacle to progress.</div>
+      <div class="move"><b>Guiding policy.</b> The overall approach to that obstacle: strength against weakness, or strength against the most promising opening.</div>
+      <div class="move"><b>Coherent actions.</b> Steps that reinforce each other to carry out the policy. Not implementation details, and not a goal restated.</div>
+      <div class="move"><b>What you won&rsquo;t do.</b> Good strategy is as much about what you leave out. Coherence creates strength the parts don&rsquo;t have alone.</div>
+      <div class="move"><b>Spot bad strategy.</b> It skips the diagnosis, avoids choosing, tries to satisfy every demand at once, and hides behind a slogan like &ldquo;let&rsquo;s win.&rdquo; A goal is not a strategy.</div>
+      <div class="ex"><div class="ex-row"><span class="ev d">D</span> Rumelt&rsquo;s kernel comes from case studies and consulting, not experiments. It earns its place as a checklist that catches slogans posing as plans, which you can test on your own problems in tool 2.</div></div>
+    </div>
+
+    <div class="section-k">Your OODA ideas, as hypotheses</div>
+    <div class="sub" style="margin-top:-4px;">Self-Evidence treatment: each idea from your notes, what the research already says, and what would show it wrong. Tool 3 is where you test the ones still open.</div>
+    <div class="card">
+      <div class="move"><b>&ldquo;The 10,000 hours aren&rsquo;t muscle memory; they shorten the loop by building pattern recognition.&rdquo;</b> Practice matters, but less than the slogan claims. In the biggest meta-analysis, deliberate practice explained about 12% of performance differences overall: 26% in games, 21% in music, 18% in sports, 4% in education and under 1% in professions (Macnamara et al., 2014). The pattern-recognition part is your hypothesis to test. <span class="ev a">A</span></div>
+      <div class="move"><b>&ldquo;NHL players born early in the year succeed because early wins built a stronger orientation.&rdquo;</b> The birth-month effect is real and well documented. The standard explanation is selection: relatively older kids get picked and then get better coaching and more practice. Among NHL elites the effect weakens and even reverses. Your orientation version is a rival hypothesis, not yet tested. <span class="ev b">B</span></div>
+      <div class="move"><b>&ldquo;Raise the challenges and orientation strengthens; two jobs feel manageable because Japan was harder.&rdquo;</b> This is stress inoculation, and <a class="inl" href="./inoculation.html">Inoculation</a> already runs it as graded drills.</div>
+      <div class="move"><b>&ldquo;Rank your core values and your orientation strengthens.&rdquo;</b> Now built: tool 4 on <a class="inl" href="./tough.html">Tough</a>.</div>
+      <div class="move"><b>&ldquo;Confidence is the absence of mental chatter.&rdquo;</b> Fits how practised skills run without conscious control. Untested as stated. <span class="ev c">C</span></div>
+      <div class="move"><b>&ldquo;Whoever decides first has the strongest orientation, so follow them if they turn out right.&rdquo;</b> Careful: judging by whether they turned out right is outcome bias, and speed can be bluster. Test it by writing down who you&rsquo;d follow <i>before</i> the result is in. <span class="ev d">D</span></div>
+      <div class="move"><b>&ldquo;The archetype you identify with sets your orientation.&rdquo;</b> Plausible, close to the identity work on <a class="inl" href="./tough.html">Tough</a>, untested. <span class="ev d">D</span></div>
+      <div class="move"><b>&ldquo;Provoke emotion in an opponent (trash talk) to disrupt their decisions.&rdquo;</b> Boyd&rsquo;s &ldquo;folding the enemy back inside himself.&rdquo; Doctrine from war and sport, not experiment. <span class="ev d">D</span></div>
+    </div>
+
+    <div class="band vio"><b>The one thing.</b> Small decisions are reps. Set the intention, price the options, take the first one that&rsquo;s good enough, and watch what happens.</div>
+
+    <div class="section-k">Evidence key</div>
+    <div class="key"><span class="ev a">A</span> <b>meta-analytic or repeatedly replicated</b> &middot; <span class="ev b">B</span> <b>solid studies, limited replication or correlational</b> &middot; <span class="ev c">C</span> <b>mixed, thin or qualified</b> &middot; <span class="ev d">D</span> <b>doctrine or anecdote, no real test</b>. Ungraded points are the book&rsquo;s framework. Grades were checked against the sources at build time (Dec 6 2026).</div>
+
+    <div class="foot">Everyday OODA &middot; Forge OS</div>
+  </div>
+
+  <!-- ===================== WORK ===================== -->
+  <div id="work">
+    <h1 style="font-size:21px;">Work</h1>
+    <div class="sub">Everything saves to this device only. Tool 1 is for the daily reps, tool 2 for a problem worth an hour, tool 3 for your own theories.</div>
+    <div class="pattern" id="pattern"></div>
+
+    <!-- 1 loop log -->
+    <div class="tool open" id="t1">
+      <div class="tool-head" onclick="toggleTool('t1')"><div class="tn">1</div><div class="tt">Loop log</div><div class="cnt" id="c-loop"></div><div class="chev">&#9656;</div></div>
+      <div class="tool-body">
+        <div class="why">One decision, the four stages in a line each, and a forecast. Come back later and mark how it turned out; the page tracks your hit rate.</div>
+        <div class="fl"><label>The decision</label><input type="text" id="lp-what" placeholder="Which lesson to run Friday"></div>
+        <div class="fl"><label>Observe &middot; my intention</label><input type="text" id="lp-int" placeholder="What I'm trying to get out of this"></div>
+        <div class="fl"><label>Orient &middot; the costs</label><input type="text" id="lp-cost" placeholder="Time, money, energy"></div>
+        <div class="fl"><label>Decide &middot; good enough means&hellip;</label><input type="text" id="lp-ge" placeholder="The bar, set before choosing"></div>
+        <div class="fl"><label>Act &middot; what I chose</label><input type="text" id="lp-choice"></div>
+        <div class="twocol">
+          <div class="fl"><label>Took me</label><select id="lp-time"><option value="">&mdash;</option><option value="1">Under a minute</option><option value="5">A few minutes</option><option value="30">Half an hour</option><option value="60">Longer</option></select></div>
+          <div class="fl"><label>How sure it works, %</label><input type="number" id="lp-conf" min="0" max="100" inputmode="numeric"></div>
+        </div>
+        <div class="toolbar"><button class="sbtn" onclick="saveLoop()">Log decision</button></div>
+        <div class="analysis" id="a-loop"></div>
+        <div class="hist" id="h-loop"></div>
+      </div>
+    </div>
+
+    <!-- 2 kernel -->
+    <div class="tool violet" id="t2">
+      <div class="tool-head" onclick="toggleTool('t2')"><div class="tn">2</div><div class="tt">Strategy kernel</div><div class="cnt" id="c-kern"></div><div class="chev">&#9656;</div></div>
+      <div class="tool-body">
+        <div class="why">Rumelt&rsquo;s three parts plus what you won&rsquo;t do. The page flags the classic bad-strategy tells: no diagnosis, a goal posing as a policy, actions that don&rsquo;t hang together.</div>
+        <div class="fl"><label>The challenge</label><input type="text" id="kn-ch" placeholder="Selling the Self-Evidence course with two hours a week"></div>
+        <div class="fl"><label>Diagnosis &middot; what&rsquo;s really going on</label><textarea id="kn-diag" rows="3" placeholder="The critical factor and the biggest obstacle"></textarea></div>
+        <div class="fl"><label>Guiding policy &middot; the approach</label><textarea id="kn-pol" rows="2" placeholder="My strength against the obstacle's weakness"></textarea></div>
+        <div class="fl"><label>Coherent actions</label><div class="hintline">One per line. Each should make the others stronger.</div><textarea id="kn-act" rows="4"></textarea></div>
+        <div class="fl"><label>What I won&rsquo;t do</label><textarea id="kn-not" rows="2"></textarea></div>
+        <div class="toolbar"><button class="sbtn" onclick="saveKern()">Save kernel</button><button class="sbtn ghost" onclick="loadKern()">Start from last</button></div>
+        <div class="analysis" id="a-kern"></div>
+        <div class="hist" id="h-kern"></div>
+      </div>
+    </div>
+
+    <!-- 3 hypothesis lab -->
+    <div class="tool teal" id="t3">
+      <div class="tool-head" onclick="toggleTool('t3')"><div class="tn">3</div><div class="tt">Hypothesis lab</div><div class="cnt" id="c-hyp"></div><div class="chev">&#9656;</div></div>
+      <div class="tool-body">
+        <div class="why">Your OODA ideas, run the Self-Evidence way: the claim, what would prove it <b>wrong</b>, how you&rsquo;ll check, then the result.</div>
+        <div class="fl"><label>The claim</label><select id="hy-pick" onchange="pickHyp()"><option value="">Write my own&hellip;</option></select></div>
+        <div class="fl"><textarea id="hy-claim" rows="2" placeholder="Deciding first means a stronger orientation"></textarea></div>
+        <div class="fl"><label>What would prove it wrong</label><textarea id="hy-wrong" rows="2"></textarea></div>
+        <div class="fl"><label>How I&rsquo;ll check, and by when</label><input type="text" id="hy-test"></div>
+        <div class="toolbar"><button class="sbtn" onclick="saveHyp()">Open the test</button></div>
+        <div class="analysis" id="a-hyp"></div>
+        <div class="hist" id="h-hyp"></div>
+      </div>
+    </div>
+
+    <div class="toolbar" style="justify-content:center;margin-top:18px;">
+      <button class="sbtn ghost" onclick="exportAll()">Export everything</button>
+      <button class="sbtn danger" onclick="wipeAll()">Erase all</button>
+    </div>
+    <div class="foot">Everyday OODA &middot; Forge OS</div>
+  </div>
+
+  <div id="drill">
+    <h1 style="font-size:20px;">Which stage?</h1>
+    <div class="sub">Recognition, not recall. A situation from your week: name the stage or the trap (observe, orient, decide, act, the kernel), then reveal. Ten per round, shuffled.</div>
+    <div class="progress" id="progress"></div>
+    <div class="stage" id="stage"></div>
+    <div class="done-view" id="done">
+      <div class="big">Done</div>
+      <div class="streak" id="streak"></div>
+      <div class="bar"><button class="btn ghost" onclick="restart()">Again</button></div>
+    </div>
+  </div>
+
+</div>
+<script>
+/* ---------------- mode ---------------- */
+function setMode(m){
+  document.getElementById('read').style.display  = (m==='read')  ? 'block' : 'none';
+  document.getElementById('work').style.display  = (m==='work')  ? 'block' : 'none';
+  document.getElementById('drill').style.display = (m==='drill') ? 'block' : 'none';
+  document.getElementById('tab-read').className  = (m==='read')  ? 'on' : '';
+  document.getElementById('tab-work').className  = (m==='work')  ? 'on' : '';
+  document.getElementById('tab-drill').className = (m==='drill') ? 'on' : '';
+  if(m==='drill'){ restart(); }
+  if(m==='work'){ renderAll(); }
+  window.scrollTo(0,0);
+}
+
+/* ---------------- photo slot (local only, on-device) ---------------- */
+var PKEY='forge-img-everyday-ooda';
+function loadPhoto(){
+  var v=''; try{ v=localStorage.getItem(PKEY)||''; }catch(e){}
+  var el=document.getElementById('photo');
+  if(v){ el.style.backgroundImage='url('+v+')'; el.className='photo set'; }
+  else { el.style.backgroundImage=''; el.className='photo'; }
+}
+function pickPhoto(){ document.getElementById('photo-input').click(); }
+document.getElementById('photo-input').addEventListener('change', function(e){
+  var f=e.target.files && e.target.files[0]; if(!f) return;
+  var r=new FileReader();
+  r.onload=function(){ try{ localStorage.setItem(PKEY, r.result); }catch(err){ alert('Image too large to store on this device.'); } loadPhoto(); };
+  r.readAsDataURL(f);
+});
+var lpTimer=null;
+document.getElementById('photo').addEventListener('touchstart', function(){ lpTimer=setTimeout(function(){
+  if(confirm('Remove this image?')){ try{ localStorage.removeItem(PKEY); }catch(e){} loadPhoto(); }
+}, 650); });
+document.getElementById('photo').addEventListener('touchend', function(){ if(lpTimer) clearTimeout(lpTimer); });
+
+/* ---------------- store ---------------- */
+var WKEY='forge-everyday-ooda-work';
+function store(){ try{ var v=JSON.parse(localStorage.getItem(WKEY)||'{}'); return (v&&typeof v==='object'&&!Array.isArray(v))?v:{}; }catch(e){ return {}; } }
+function put(s){ try{ localStorage.setItem(WKEY, JSON.stringify(s)); }catch(e){ alert('Could not save on this device.'); } }
+function list(k){ var s=store(); return Array.isArray(s[k])?s[k]:[]; }
+function push(k,rec){ var s=store(); if(!Array.isArray(s[k])) s[k]=[]; rec.d=new Date().toISOString(); rec.id=Date.now()+'-'+Math.floor(Math.random()*1e4); s[k].unshift(rec); put(s); return rec; }
+function drop(k,id){ if(!confirm('Delete this entry?')) return; var s=store(); if(!Array.isArray(s[k])) return; s[k]=s[k].filter(function(r){ return r.id!==id; }); put(s); renderAll(); }
+function val(id){ var e=document.getElementById(id); return e?(e.value||'').trim():''; }
+function setv(id,v){ var e=document.getElementById(id); if(e) e.value=v||''; }
+function esc(t){ return String(t==null?'':t).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+function fdate(iso){ try{ var d=new Date(iso); return d.toLocaleDateString(undefined,{month:'short',day:'numeric',year:'numeric'}); }catch(e){ return ''; } }
+function toggleTool(id){ var el=document.getElementById(id); el.className = el.className.indexOf(' open')>-1 ? el.className.replace(' open','') : el.className+' open'; }
+function showA(id, html){ var a=document.getElementById(id); a.innerHTML=html; a.className='analysis on'; }
+function ah(t){ return '<div class="ah">'+t+'</div>'; }
+function aq(t){ return '<div class="aq">'+t+'</div>'; }
+function flag(t,ok){ return '<div class="flag'+(ok?' ok':'')+'">'+t+'</div>'; }
+function row(l,v){ return v?'<div class="erow"><span class="el">'+l+'</span>'+esc(v)+'</div>':''; }
+function lines(t){ return String(t||'').split(/\n+/).map(function(x){ return x.trim(); }).filter(Boolean); }
+var DAY=86400000;
+
+
+/* ---------------- everyday ooda tools ---------------- */
+var HYPS=[
+ 'Practice shortens my loop through pattern recognition, not muscle memory',
+ 'Early wins build a stronger orientation (the birth-month idea)',
+ 'Raising the challenges I take on strengthens my orientation',
+ 'Ranking my core values makes daily decisions faster',
+ 'Confidence is the absence of mental chatter',
+ 'The person who decides first usually has the stronger orientation',
+ 'The archetype I identify with shapes how I read events'
+];
+function pickHyp(){ var v=document.getElementById('hy-pick').value; if(v) setv('hy-claim',v); }
+function saveLoop(){
+  var c=parseInt(val('lp-conf'),10);
+  var r={ what:val('lp-what'), intent:val('lp-int'), cost:val('lp-cost'), ge:val('lp-ge'), choice:val('lp-choice'), mins:document.getElementById('lp-time').value, conf:isNaN(c)?null:Math.max(0,Math.min(100,c)), result:'' };
+  if(!r.what){ alert('Name the decision.'); return; }
+  push('loop',r);
+  var h=ah('Logged');
+  if(!r.intent) h+=aq('No intention set. What were you trying to get? It decides what you look at.');
+  if(!r.ge) h+=flag('No good-enough bar. Set it <b>before</b> choosing, or you&rsquo;ll drift into hunting for the best.');
+  if(r.mins==='60' || r.mins==='30') h+=aq('That took a while. Was it worth the time, or was the bar never set?');
+  if(r.conf==null) h+=aq('Add a percentage next time; the hit rate needs it.');
+  h+=flag('Come back when you know how it went and tap <b>Mark result</b> on the entry.',true);
+  ['lp-what','lp-int','lp-cost','lp-ge','lp-choice','lp-conf'].forEach(function(i){ setv(i,''); }); document.getElementById('lp-time').value='';
+  showA('a-loop',h); renderAll();
+}
+function markResult(id){
+  var res=prompt('How did it turn out? Type yes, partly or no.'); if(!res) return;
+  res=res.trim().toLowerCase(); if(['yes','partly','no'].indexOf(res)<0){ alert('Type yes, partly or no.'); return; }
+  var note=prompt('One line: what did you learn? (optional)')||'';
+  var s=store(); (s.loop||[]).forEach(function(r){ if(r.id===id){ r.result=res; r.lesson=note; } }); put(s); renderAll();
+}
+function saveKern(){
+  var r={ ch:val('kn-ch'), diag:val('kn-diag'), pol:val('kn-pol'), act:val('kn-act'), not:val('kn-not') };
+  if(!r.ch){ alert('Name the challenge.'); return; }
+  push('kern',r);
+  var h=ah('Kernel saved');
+  if(!r.diag) h+=flag('<b>No diagnosis.</b> Rumelt&rsquo;s first tell of bad strategy: it skips what&rsquo;s actually going on.');
+  else if(r.diag.split(/\s+/).length<8) h+=aq('Short diagnosis. Have you named the critical factor and the biggest obstacle, or just the symptom?');
+  if(/\b(win|be the best|succeed|grow|increase|improve|maximi[sz]e|more)\b/i.test(r.pol) || /\d/.test(r.pol)) h+=flag('<b>Your guiding policy reads like a goal.</b> A policy says <i>how</i> you&rsquo;ll get past the obstacle, not what you want.');
+  var acts=lines(r.act);
+  if(acts.length<2) h+=aq('Fewer than two actions. Coherence needs at least two things reinforcing each other.');
+  if(acts.length>7) h+=aq(acts.length+' actions. Is this a strategy or a wish list? Rumelt: focus.');
+  if(!r.not) h+=flag('<b>Nothing you won&rsquo;t do.</b> Good strategy is as much about what you leave out.');
+  if(r.diag && r.pol && acts.length>=2 && r.not) h+=flag('All four parts present. Now ask: does each action make the others stronger?',true);
+  showA('a-kern',h); renderAll();
+}
+function loadKern(){ var p=list('kern')[0]; if(!p){ alert('No kernel saved yet.'); return; } setv('kn-ch',p.ch); setv('kn-diag',p.diag); setv('kn-pol',p.pol); setv('kn-act',p.act); setv('kn-not',p.not); }
+function saveHyp(){
+  var r={ claim:val('hy-claim'), wrong:val('hy-wrong'), test:val('hy-test'), result:'' };
+  if(!r.claim){ alert('Write the claim.'); return; }
+  push('hyp',r);
+  var h=ah('Test opened');
+  if(!r.wrong) h+=flag('<b>Nothing could prove it wrong.</b> Then it isn&rsquo;t a hypothesis yet. What result would make you drop it?');
+  if(!r.test) h+=aq('No check and no date. When will you know?');
+  ['hy-claim','hy-wrong','hy-test'].forEach(function(i){ setv(i,''); }); document.getElementById('hy-pick').value='';
+  showA('a-hyp',h); renderAll();
+}
+function closeHyp(id){
+  var res=prompt('Result? Type held, failed or unclear.'); if(!res) return;
+  res=res.trim().toLowerCase(); if(['held','failed','unclear'].indexOf(res)<0){ alert('Type held, failed or unclear.'); return; }
+  var note=prompt('What did you find? (one line)')||'';
+  var s=store(); (s.hyp||[]).forEach(function(r){ if(r.id===id){ r.result=res; r.found=note; } }); put(s); renderAll();
+}
+function renderHist(key, boxId, cntId, fn, label){
+  var arr=list(key), box=document.getElementById(boxId), cnt=document.getElementById(cntId);
+  if(cnt) cnt.textContent = arr.length ? arr.length : '';
+  if(!arr.length){ box.innerHTML='<div class="hist-k">'+label+'</div><div class="empty">Nothing saved yet.</div>'; return; }
+  var h='<div class="hist-k">'+label+' &middot; '+arr.length+'</div>';
+  arr.slice(0,30).forEach(function(r){ h+='<div class="entry"><div class="edate"><span>'+fdate(r.d)+'</span><span class="del" onclick="drop(\''+key+'\',\''+r.id+'\')">&times;</span></div>'+fn(r)+'</div>'; });
+  box.innerHTML=h;
+}
+var MINS={'1':'under a minute','5':'a few minutes','30':'half an hour','60':'longer'};
+function renderAll(){
+  renderHist('loop','h-loop','c-loop',function(r){
+    var b=row('Decision',r.what)+row('Intention',r.intent)+row('Costs',r.cost)+row('Good enough',r.ge)+row('Chose',r.choice)+row('Took',MINS[r.mins]||'')+row('Sure',r.conf!=null?r.conf+'%':'');
+    b+= r.result ? row('Result',r.result+(r.lesson?' · '+r.lesson:'')) : '<div class="toolbar" style="margin-top:6px;"><button class="sbtn ghost" onclick="markResult(\''+r.id+'\')">Mark result</button></div>';
+    return b; },'Decisions');
+  renderHist('kern','h-kern','c-kern',function(r){ return row('Challenge',r.ch)+row('Diagnosis',r.diag)+row('Policy',r.pol)+row('Actions',r.act)+row('Won’t do',r.not); },'Kernels');
+  renderHist('hyp','h-hyp','c-hyp',function(r){
+    var b=row('Claim',r.claim)+row('Wrong if',r.wrong)+row('Check',r.test);
+    b+= r.result ? row('Result',r.result+(r.found?' · '+r.found:'')) : '<div class="toolbar" style="margin-top:6px;"><button class="sbtn ghost" onclick="closeHyp(\''+r.id+'\')">Close the test</button></div>';
+    return b; },'Tests');
+  var sel=document.getElementById('hy-pick'); if(sel.options.length<2){ HYPS.forEach(function(x){ var o=document.createElement('option'); o.value=x; o.textContent=x; sel.appendChild(o); }); }
+  paintPattern();
+}
+function paintPattern(){
+  var el=document.getElementById('pattern'), lp=list('loop');
+  var done=lp.filter(function(r){ return r.result; });
+  if(!lp.length){ el.innerHTML='<b>No decisions logged yet.</b> Log a few small ones this week. Once you mark results, this box shows your hit rate and whether your confidence matches it.'; return; }
+  var b='<b>'+lp.length+' decision'+(lp.length===1?'':'s')+' logged</b>, '+done.length+' with a result. ';
+  if(done.length>=3){
+    var score=function(x){ return x==='yes'?1:(x==='partly'?0.5:0); };
+    var hit=done.reduce(function(s,r){ return s+score(r.result); },0)/done.length;
+    var cs=done.filter(function(r){ return r.conf!=null; });
+    b+='Hit rate <b>'+Math.round(hit*100)+'%</b>. ';
+    if(cs.length>=3){ var avg=cs.reduce(function(s,r){ return s+r.conf; },0)/cs.length; var gap=Math.round(avg-hit*100); b+='Average confidence <b>'+Math.round(avg)+'%</b>'+(Math.abs(gap)<=10?', well calibrated.':(gap>0?', so you&rsquo;re <b>overconfident by '+gap+' points</b>.':', so you&rsquo;re <b>underconfident by '+(-gap)+' points</b>.'))+' '; }
+  }
+  var ge=lp.filter(function(r){ return r.ge; }).length;
+  b+='Good-enough bar set in <b>'+ge+' of '+lp.length+'</b>.';
+  el.innerHTML=b;
+}
+
+function exportAll(){
+  var s=store(), out='EVERYDAY OODA — WORK LOG'+'\nExported '+new Date().toLocaleString()+'\n';
+  var secs=[['loop','Loop log'],['kern','Strategy kernels'],['hyp','Hypothesis lab']];
+  secs.forEach(function(p){
+    var arr=Array.isArray(s[p[0]])?s[p[0]]:[]; if(!arr.length) return;
+    out+='\n\n=== '+p[1]+' ('+arr.length+') ===\n';
+    arr.forEach(function(r){ out+='\n-- '+fdate(r.d)+'\n'; for(var f in r){ if(f==='d'||f==='id') continue; if(r[f]!==''&&r[f]!=null) out+=f+': '+r[f]+'\n'; } });
+  });
+  var w=window.open('','_blank');
+  if(w){ w.document.write('<pre style="white-space:pre-wrap;font:14px -apple-system,sans-serif;padding:18px;">'+esc(out)+'</pre>'); w.document.close(); }
+  else { alert('Allow pop-ups to export.'); }
+}
+function wipeAll(){
+  if(!confirm('Erase every saved entry on this device? This cannot be undone.')) return;
+  if(!confirm('Really erase all of it?')) return;
+  try{ localStorage.removeItem(WKEY); }catch(e){}
+  renderAll();
+}
+
+/* ---------------- drill ---------------- */
+var POOL = [
+  { prompt:'Twenty minutes comparing three almost identical USB-C cables online.',
+    lines:['<b>Decide: good enough.</b> Set the bar (works with your laptop, under $20), take the first that clears it.','The search is costing more than the difference between the options.'] },
+  { prompt:'Busy week, and you start building an elaborate lesson with three printed handouts.',
+    lines:['<b>Orient: price the options.</b> Time, money, energy.','Choose the simple lesson on purpose. Make it a conscious call, not momentum.'] },
+  { prompt:'A colleague misses the deadline for shared marks. Your first thought: <b>&ldquo;He doesn&rsquo;t care.&rdquo;</b>',
+    lines:['<b>Orient: read people by their constraints.</b> Personality is the easy explanation; the situation is often the real one.','Ask what got in the way before deciding what he is.'] },
+  { prompt:'You walk into a parent meeting already thinking about your next class.',
+    lines:['<b>Observe: set the intention, scan the room.</b>','What do you want from this meeting? Then read moods and who defers to whom.'] },
+  { prompt:'The data says one plan is better, but you keep delaying in case you regret it.',
+    lines:['<b>Decide: regret-dodging.</b> Fear of future regret is stalling a decision the orientation already made.','Name what you&rsquo;d regret more: the choice, or the delay.'] },
+  { prompt:'A test result comes back worse than expected. You call it <b>a disaster</b>.',
+    lines:['<b>Orient: check the frame.</b> &ldquo;Crisis&rdquo; and &ldquo;opportunity&rdquo; push toward different moves.','Reframe once (what this tells you to reteach), then decide.'] },
+  { prompt:'Midway through the plan, a student is absent who was key to the group activity.',
+    lines:['<b>Act, then watch.</b> The loop restarts at the action.','Re-orient, decide the new grouping, act. Don&rsquo;t defend the old plan.'] },
+  { prompt:'Your course plan reads: <b>&ldquo;Grow the audience and make it the best course out there.&rdquo;</b>',
+    lines:['<b>Bad strategy: a goal posing as a strategy.</b>','Rumelt&rsquo;s kernel: diagnosis (what&rsquo;s actually stopping growth?), a guiding policy, coherent actions.'] },
+  { prompt:'You list nine things to do for the course this term, all at once.',
+    lines:['<b>Bad strategy: no focus.</b> Good strategy is as much about what you won&rsquo;t do.','Pick the two or three that reinforce each other. Write down what you&rsquo;re dropping.'] },
+  { prompt:'A rival course is bigger and slicker. You plan to copy what they do, only better.',
+    lines:['<b>Guiding policy: strength against weakness.</b> Copying plays to their strength.','Where are you strong and they weak? Twenty years of action research is not something they can copy.'] },
+  { prompt:'You&rsquo;re exhausted at 10 p.m. and about to decide whether to change next week&rsquo;s whole unit.',
+    lines:['<b>Mind the tank.</b> Tired, you observe less and lean on shortcuts.','Park a non-urgent decision until morning. (The clock isn&rsquo;t the problem; the tiredness is.)'] },
+  { prompt:'The person who spoke first in the meeting turned out right, so you decide to always follow her lead.',
+    lines:['<b>Outcome bias.</b> Judging the decider by one result rewards luck and bluster.','Test it: write down who you&rsquo;d follow <i>before</i> the results are in, and keep score.'] },
+  { prompt:'You notice you&rsquo;ve explained a new idea with &ldquo;10,000 hours proves it.&rdquo;',
+    lines:['<b>Check the claim.</b> Practice explains about 12% of performance differences overall.','Make it a hypothesis with a way to be wrong. Tool 3.'] },
+  { prompt:'Name <b>the one thing</b>.',
+    lines:['<b>Small decisions are reps.</b>','Set the intention, price the options, take the first that&rsquo;s good enough, and watch what happens.'] }
+];
+var ROUND=10, STEPS=[], idx=0, revealed=false;
+var ONE = POOL[POOL.length-1];
+function startRound(){
+  var a=POOL.slice(0,POOL.length-1);
+  for(var i=a.length-1;i>0;i--){ var j=Math.floor(Math.random()*(i+1)); var t=a[i]; a[i]=a[j]; a[j]=t; }
+  STEPS=a.slice(0,ROUND-1); STEPS.push(ONE); idx=0;
+}
+function paintProgress(){
+  var p=document.getElementById('progress'); p.innerHTML='';
+  for(var i=0;i<STEPS.length;i++){ var d=document.createElement('div'); d.className='dot'+(i<idx?' done':(i===idx?' on':'')); p.appendChild(d); }
+}
+function renderStep(){
+  var st=STEPS[idx], stage=document.getElementById('stage'), b='';
+  b+='<div class="prompt">'+st.prompt+'</div>';
+  b+='<div class="hint">Name the element &middot; then reveal</div>';
+  var inner=''; for(var i=0;i<st.lines.length;i++) inner+='<div class="line">'+st.lines[i]+'</div>';
+  b+='<div class="reveal-wrap" id="rw"><div class="reveal">'+inner+'</div></div>';
+  b+='<div class="bar"><button class="btn ghost" id="revealBtn" onclick="reveal()">Reveal</button>'
+   + '<button class="btn" id="nextBtn" onclick="next()" disabled>'+(idx===STEPS.length-1?'Finish':'Next')+'</button></div>';
+  stage.innerHTML=b; revealed=false; paintProgress();
+}
+function reveal(){
+  if(revealed) return;
+  document.getElementById('rw').className='reveal-wrap on';
+  document.getElementById('revealBtn').disabled=true;
+  document.getElementById('nextBtn').disabled=false;
+  revealed=true;
+}
+function next(){
+  if(idx<STEPS.length-1){ idx++; renderStep(); window.scrollTo(0,0); return; }
+  var s=markDone();
+  document.getElementById('stage').style.display='none';
+  document.getElementById('progress').style.opacity='.35';
+  document.getElementById('streak').textContent='Drill streak: '+(s.streak||0)+' day'+((s.streak||0)===1?'':'s');
+  document.getElementById('done').className='done-view on';
+}
+function restart(){
+  startRound();
+  document.getElementById('done').className='done-view';
+  document.getElementById('stage').style.display=''; document.getElementById('progress').style.opacity='';
+  renderStep(); window.scrollTo(0,0);
+}
+var DKEY='forge-everyday-ooda-drill';
+function ymd(d){ return d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2); }
+function rd(){ try{ var v=JSON.parse(localStorage.getItem(DKEY)||'{}'); return (v&&typeof v==='object'&&!Array.isArray(v))?v:{}; }catch(e){ return {}; } }
+function markDone(){
+  var s=rd(), t=ymd(new Date()); if(s.last===t) return s;
+  s.streak=(s.last===ymd(new Date(Date.now()-DAY)))?(s.streak||0)+1:1; s.last=t;
+  try{ localStorage.setItem(DKEY, JSON.stringify(s)); }catch(e){}
+  return s;
+}
+
+/* ---------------- boot ---------------- */
+loadPhoto();
+startRound();
+renderAll();
+</script>
+</body>
+</html>

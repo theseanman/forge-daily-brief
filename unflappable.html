@@ -1,0 +1,639 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Unflappable</title>
+<style>
+  :root{
+    --bg-deep:#061c40; --bg-mid:#0d3572; --accent:#4a9de8; --accent-hi:#7fbfff;
+    --ink:#eaf4ff; --ink-dim:rgba(234,244,255,.78); --ink-quiet:rgba(234,244,255,.5);
+    --gold:#f5d76e; --panel:rgba(74,157,232,.10); --line:rgba(122,175,255,.22);
+    --teal:#3fd0c0; --red:#ff8a8a; --violet:#b48cff;
+  }
+  *{ margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  html,body{ min-height:100%; font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    background:radial-gradient(ellipse at 50% -8%, #1e5aa8 0%, var(--bg-mid) 42%, var(--bg-deep) 100%);
+    background-attachment:fixed; color:var(--ink); }
+  .wrap{ max-width:680px; margin:0 auto; padding:20px 16px calc(40px + env(safe-area-inset-bottom)); }
+  .topbar{ display:flex; align-items:center; justify-content:space-between; gap:10px; margin-bottom:14px; }
+  a.back{ color:var(--ink-quiet); text-decoration:none; font-size:12px; letter-spacing:.16em; text-transform:uppercase; font-weight:700; }
+  .toggle{ display:flex; gap:4px; background:rgba(9,36,80,.5); border:1px solid var(--line); border-radius:999px; padding:3px; }
+  .toggle button{ border:0; background:transparent; color:var(--ink-dim); font-size:12.5px; font-weight:800; letter-spacing:.1em; text-transform:uppercase;
+    padding:8px 13px; border-radius:999px; cursor:pointer; }
+  .toggle button.on{ background:var(--accent); color:#06264f; }
+  h1{ font-size:26px; font-weight:300; letter-spacing:-.01em; margin:2px 0 2px; }
+  .sub{ font-size:13px; color:var(--ink-dim); margin-bottom:16px; line-height:1.5; }
+  a.inl{ color:var(--accent-hi); }
+
+  /* photo slot */
+  .photo{ position:relative; width:100%; height:170px; border-radius:16px; overflow:hidden; margin-bottom:20px;
+    border:1px dashed var(--line); background:rgba(9,36,80,.35); display:flex; align-items:center; justify-content:center;
+    background-size:cover; background-position:center; cursor:pointer; }
+  .photo.set{ border-style:solid; }
+  .photo .ph-hint{ font-size:12.5px; letter-spacing:.16em; text-transform:uppercase; color:var(--ink-quiet); font-weight:700; text-align:center; padding:0 20px; }
+  .photo .ph-edit{ position:absolute; right:10px; bottom:10px; background:rgba(6,30,70,.72); color:#fff; font-size:11px; letter-spacing:.12em;
+    text-transform:uppercase; font-weight:800; padding:7px 12px; border-radius:999px; display:none; }
+  .photo.set .ph-edit{ display:block; }
+  .photo.set .ph-hint{ display:none; }
+
+  /* cards */
+  .card{ background:var(--panel); border:1px solid var(--line); border-left:4px solid var(--accent); border-radius:14px; padding:15px 16px; margin-bottom:13px; }
+  .card.teal{ border-left-color:var(--teal); background:rgba(63,208,192,.08); }
+  .card.gold{ border-left-color:var(--gold); background:rgba(245,215,110,.08); }
+  .card.red{ border-left-color:var(--red); background:rgba(255,138,138,.08); }
+  .card.violet{ border-left-color:var(--violet); background:rgba(180,140,255,.09); }
+  .p-head{ display:flex; align-items:baseline; gap:9px; margin-bottom:4px; flex-wrap:wrap; }
+  .p-num{ font-size:12px; font-weight:800; color:var(--accent-hi); letter-spacing:.1em; }
+  .p-name{ font-size:18px; font-weight:700; }
+  .p-ess{ font-size:13.5px; color:var(--ink-dim); font-style:italic; line-height:1.5; margin-bottom:10px; }
+  .trig{ font-size:13px; line-height:1.5; margin:4px 0 8px; color:var(--ink-dim); }
+  .trig b{ color:var(--gold); font-weight:800; letter-spacing:.04em; }
+  .move{ font-size:14px; line-height:1.55; margin:7px 0; padding-left:15px; position:relative; }
+  .move:before{ content:'\2192'; position:absolute; left:0; color:var(--accent); font-weight:700; }
+  .move b{ color:var(--accent-hi); font-weight:700; }
+  .card.teal .move b{ color:#8ff0e4; } .card.teal .move:before{ color:var(--teal); }
+  .card.red .move b{ color:#ffc0c0; } .card.red .move:before{ color:var(--red); }
+  .card.violet .move b{ color:#d4bcff; } .card.violet .move:before{ color:var(--violet); }
+  .ex{ margin-top:11px; padding-top:10px; border-top:1px solid var(--line); }
+  .ex-row{ font-size:13.5px; line-height:1.55; margin:6px 0; }
+  .ex-row .tag{ display:inline-block; min-width:78px; font-size:10.5px; font-weight:800; letter-spacing:.12em; text-transform:uppercase; color:var(--teal); }
+  .note{ font-size:12.5px; color:var(--ink-quiet); line-height:1.5; margin-top:9px; }
+  .section-k{ font-size:11px; letter-spacing:.24em; text-transform:uppercase; color:var(--accent); font-weight:800; margin:22px 0 10px; }
+  .group-k{ font-size:12.5px; letter-spacing:.1em; text-transform:uppercase; color:var(--teal); font-weight:800; margin:16px 0 6px; }
+  .band{ background:rgba(245,215,110,.10); border-left:4px solid var(--gold); border-radius:12px; padding:13px 15px; font-size:14px; line-height:1.6; margin-bottom:13px; }
+  .band b{ color:var(--gold); }
+  .band.warn{ background:rgba(255,138,138,.10); border-left-color:var(--red); }
+  .band.warn b{ color:var(--red); }
+  .band.vio{ background:rgba(180,140,255,.11); border-left-color:var(--violet); }
+  .band.vio b{ color:#d4bcff; }
+  .para{ font-size:14px; line-height:1.6; margin:7px 0; }
+  .para b{ color:var(--accent-hi); }
+  .card.teal .para b{ color:#8ff0e4; }
+  .card.red .para b{ color:#ffc0c0; }
+  .q{ font-size:14px; line-height:1.55; margin:6px 0 6px 4px; padding-left:12px; border-left:2px solid var(--gold); }
+  .step{ display:flex; gap:11px; font-size:14px; line-height:1.55; margin:9px 0; }
+  .step .n{ flex:0 0 22px; height:22px; border-radius:50%; background:rgba(74,157,232,.22); border:1px solid var(--line);
+    display:flex; align-items:center; justify-content:center; font-size:11.5px; font-weight:800; color:var(--accent-hi); margin-top:1px; }
+  .step b{ color:var(--accent-hi); }
+
+  /* evidence pills */
+  .ev{ display:inline-block; font-size:10px; font-weight:800; letter-spacing:.1em; padding:2px 7px; border-radius:999px;
+    border:1px solid var(--line); color:var(--ink-quiet); vertical-align:middle; }
+  .ev.a{ background:rgba(74,157,232,.26); color:#cfe6ff; border-color:rgba(122,175,255,.5); }
+  .ev.b{ background:rgba(74,157,232,.14); color:#b7d8ff; }
+  .ev.c{ background:rgba(245,215,110,.14); color:#f0dc9a; border-color:rgba(245,215,110,.35); }
+  .ev.d{ background:rgba(255,255,255,.06); color:var(--ink-quiet); }
+  .ev.x{ background:rgba(255,138,138,.16); color:#ffb3b3; border-color:rgba(255,138,138,.4); }
+  .key{ font-size:12px; color:var(--ink-quiet); line-height:1.7; }
+  .key b{ color:var(--ink-dim); }
+
+  /* ---------- WORK tab ---------- */
+  #work{ display:none; }
+  #drill{ display:none; }
+  .tool{ background:var(--panel); border:1px solid var(--line); border-left:4px solid var(--accent); border-radius:14px; margin-bottom:13px; overflow:hidden; }
+  .tool.teal{ border-left-color:var(--teal); background:rgba(63,208,192,.07); }
+  .tool.violet{ border-left-color:var(--violet); background:rgba(180,140,255,.08); }
+  .tool.gold{ border-left-color:var(--gold); background:rgba(245,215,110,.07); }
+  .tool-head{ display:flex; align-items:center; gap:10px; padding:14px 16px; cursor:pointer; }
+  .tool-head .tn{ flex:0 0 24px; height:24px; border-radius:50%; background:rgba(74,157,232,.22); border:1px solid var(--line);
+    display:flex; align-items:center; justify-content:center; font-size:11.5px; font-weight:800; color:var(--accent-hi); }
+  .tool-head .tt{ flex:1; font-size:16px; font-weight:700; line-height:1.3; }
+  .tool-head .cnt{ font-size:10.5px; font-weight:800; letter-spacing:.1em; color:var(--ink-quiet); }
+  .tool-head .chev{ color:var(--ink-quiet); font-size:15px; transition:transform .25s; }
+  .tool.open .tool-head .chev{ transform:rotate(90deg); }
+  .tool-body{ display:none; padding:0 16px 16px; }
+  .tool.open .tool-body{ display:block; }
+  .why{ font-size:13px; line-height:1.55; color:var(--ink-dim); border-top:1px solid var(--line); padding-top:11px; margin-bottom:12px; }
+  .why b{ color:var(--gold); }
+  .fl{ margin-bottom:11px; }
+  .fl label{ display:block; font-size:11px; letter-spacing:.14em; text-transform:uppercase; font-weight:800; color:var(--accent-hi); margin-bottom:5px; }
+  .fl .hintline{ font-size:12px; color:var(--ink-quiet); line-height:1.45; margin-bottom:6px; }
+  textarea, input[type=text], select{ width:100%; background:rgba(5,22,52,.55); border:1px solid var(--line); border-radius:10px;
+    color:var(--ink); font-size:14.5px; line-height:1.5; padding:10px 12px; font-family:inherit; resize:vertical; }
+  textarea:focus, input[type=text]:focus, select:focus{ outline:2px solid var(--accent); outline-offset:0; border-color:transparent; }
+  textarea::placeholder, input::placeholder{ color:rgba(234,244,255,.3); }
+  select{ appearance:none; -webkit-appearance:none; background-image:linear-gradient(45deg,transparent 50%,var(--accent-hi) 50%),linear-gradient(135deg,var(--accent-hi) 50%,transparent 50%);
+    background-position:calc(100% - 17px) 18px, calc(100% - 12px) 18px; background-size:5px 5px,5px 5px; background-repeat:no-repeat; padding-right:34px; }
+  select option{ background:#0b2547; color:#eaf4ff; }
+  .twocol{ display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+  @media (max-width:520px){ .twocol{ grid-template-columns:1fr; } }
+  .colhd{ font-size:10.5px; letter-spacing:.12em; text-transform:uppercase; font-weight:800; margin-bottom:5px; }
+  .colhd.l{ color:var(--red); } .colhd.r{ color:var(--accent-hi); }
+  .rung{ display:flex; gap:9px; align-items:flex-start; margin-bottom:8px; }
+  .rung .rn{ flex:0 0 20px; height:20px; border-radius:50%; background:rgba(180,140,255,.2); border:1px solid var(--line);
+    display:flex; align-items:center; justify-content:center; font-size:10.5px; font-weight:800; color:#d4bcff; margin-top:9px; }
+  .rung .rl{ flex:1; }
+  .rung .rl .rlab{ font-size:10.5px; letter-spacing:.1em; text-transform:uppercase; font-weight:800; color:var(--ink-quiet); margin-bottom:3px; }
+  .chk{ display:flex; align-items:flex-start; gap:10px; font-size:14px; line-height:1.5; margin:9px 0; cursor:pointer; }
+  .chk input{ flex:0 0 19px; width:19px; height:19px; margin-top:1px; accent-color:var(--accent); }
+  .chk span b{ color:var(--accent-hi); }
+  .toolbar{ display:flex; gap:9px; margin-top:13px; flex-wrap:wrap; }
+  .sbtn{ border:0; border-radius:999px; padding:11px 20px; font-size:13px; font-weight:800; letter-spacing:.08em; text-transform:uppercase;
+    cursor:pointer; background:rgba(255,255,255,.94); color:#0b2547; }
+  .sbtn.ghost{ background:rgba(9,36,80,.6); color:#fff; border:1px solid var(--line); }
+  .sbtn.danger{ background:rgba(255,138,138,.16); color:#ffb3b3; border:1px solid rgba(255,138,138,.4); }
+  .sbtn:disabled{ opacity:.35; cursor:default; }
+  .analysis{ display:none; margin-top:13px; background:rgba(245,215,110,.09); border-left:4px solid var(--gold); border-radius:12px; padding:13px 15px; }
+  .analysis.on{ display:block; }
+  .analysis .ah{ font-size:10.5px; letter-spacing:.16em; text-transform:uppercase; font-weight:800; color:var(--gold); margin-bottom:8px; }
+  .analysis .aq{ font-size:14px; line-height:1.55; margin:8px 0; padding-left:14px; position:relative; }
+  .analysis .aq:before{ content:'\2192'; position:absolute; left:0; color:var(--gold); font-weight:700; }
+  .analysis .aq b{ color:var(--gold); }
+  .flag{ font-size:13.5px; line-height:1.55; margin:8px 0; padding:9px 11px; border-radius:9px; background:rgba(255,138,138,.12); border-left:3px solid var(--red); }
+  .flag b{ color:#ffc0c0; }
+  .flag.ok{ background:rgba(63,208,192,.11); border-left-color:var(--teal); }
+  .flag.ok b{ color:#8ff0e4; }
+  .hist{ margin-top:14px; border-top:1px solid var(--line); padding-top:11px; }
+  .hist-k{ font-size:10.5px; letter-spacing:.16em; text-transform:uppercase; font-weight:800; color:var(--ink-quiet); margin-bottom:8px; }
+  .entry{ background:rgba(5,22,52,.4); border:1px solid var(--line); border-radius:10px; padding:10px 12px; margin-bottom:8px; }
+  .entry .edate{ font-size:10.5px; letter-spacing:.12em; text-transform:uppercase; font-weight:800; color:var(--accent-hi); margin-bottom:5px;
+    display:flex; justify-content:space-between; align-items:center; gap:8px; }
+  .entry .edate .del{ color:var(--ink-quiet); cursor:pointer; font-size:15px; line-height:1; padding:0 4px; }
+  .entry .erow{ font-size:13px; line-height:1.5; color:var(--ink-dim); margin:4px 0; white-space:pre-wrap; }
+  .entry .erow .el{ font-size:10px; letter-spacing:.1em; text-transform:uppercase; font-weight:800; color:var(--ink-quiet); display:block; }
+  .empty{ font-size:12.5px; color:var(--ink-quiet); font-style:italic; }
+  .pattern{ background:rgba(63,208,192,.09); border-left:4px solid var(--teal); border-radius:12px; padding:13px 15px; margin-bottom:13px; font-size:13.5px; line-height:1.6; }
+  .pattern b{ color:#8ff0e4; }
+
+  /* drill */
+  .progress{ display:flex; gap:5px; justify-content:center; margin:14px 0 8px; }
+  .dot{ height:3px; flex:1; max-width:40px; background:rgba(255,255,255,.15); border-radius:2px; transition:background .3s; }
+  .dot.on{ background:var(--accent); } .dot.done{ background:var(--accent-hi); }
+  .stage{ display:flex; flex-direction:column; align-items:center; text-align:center; padding:22px 4px 8px; }
+  .prompt{ font-size:clamp(19px,5vw,26px); font-weight:300; line-height:1.4; max-width:600px; }
+  .prompt b{ font-weight:700; color:var(--accent-hi); }
+  .hint{ font-size:12px; letter-spacing:.14em; text-transform:uppercase; color:var(--ink-quiet); margin-top:18px; font-weight:700; }
+  .reveal-wrap{ margin-top:0; width:100%; max-width:600px; opacity:0; transform:translateY(6px); max-height:0; overflow:hidden;
+    transition:opacity .35s ease, transform .35s ease, max-height .4s ease, margin-top .35s ease; pointer-events:none; }
+  .reveal-wrap.on{ opacity:1; transform:translateY(0); pointer-events:auto; max-height:60vh; overflow:auto; margin-top:18px; }
+  .reveal{ background:rgba(74,157,232,.14); border-left:4px solid var(--accent); border-radius:12px; padding:15px 17px; text-align:left; }
+  .reveal .line{ font-size:15.5px; line-height:1.55; margin-bottom:6px; } .reveal .line:last-child{ margin-bottom:0; }
+  .reveal .line b{ color:var(--accent-hi); }
+  .bar{ display:flex; gap:12px; justify-content:center; margin-top:18px; }
+  .btn{ border:0; border-radius:999px; padding:13px 26px; font-size:14px; font-weight:800; letter-spacing:.08em; text-transform:uppercase;
+    cursor:pointer; background:rgba(255,255,255,.94); color:#0b2547; min-width:130px; box-shadow:0 4px 18px rgba(6,30,70,.35); }
+  .btn.ghost{ background:rgba(9,36,80,.55); color:#fff; }
+  .btn:disabled{ opacity:.35; cursor:default; }
+  .btn:focus-visible, .toggle button:focus-visible, .sbtn:focus-visible{ outline:2px solid var(--gold); outline-offset:2px; }
+  .foot{ text-align:center; font-size:11px; letter-spacing:.16em; text-transform:uppercase; color:var(--ink-quiet); margin-top:16px; font-weight:700; }
+  .done-view{ display:none; text-align:center; padding:30px 0; }
+  .done-view.on{ display:block; }
+  .done-view .big{ font-size:32px; font-weight:200; letter-spacing:.05em; }
+  .done-view .streak{ margin-top:20px; font-size:13px; letter-spacing:.16em; text-transform:uppercase; color:var(--accent-hi); font-weight:800; }
+  @media (prefers-reduced-motion: reduce){ *{ transition:none!important; } }
+
+  /* ---------- Tough additions ---------- */
+  .due{ border-radius:12px; padding:12px 15px; font-size:13.5px; line-height:1.55; margin-bottom:13px; background:rgba(74,157,232,.12); border-left:4px solid var(--accent); }
+  .due b{ color:var(--accent-hi); }
+  .due.now{ background:rgba(255,138,138,.12); border-left-color:var(--red); }
+  .due.now b{ color:#ffc0c0; }
+  .stepk{ font-size:11px; letter-spacing:.2em; text-transform:uppercase; font-weight:800; color:var(--gold); margin:16px 0 6px; }
+  .stepk:first-of-type{ margin-top:4px; }
+  .ro{ background:rgba(5,22,52,.45); border:1px solid var(--line); border-radius:10px; padding:10px 12px; font-size:13.5px; line-height:1.55;
+    color:var(--ink-dim); white-space:pre-wrap; min-height:60px; max-height:260px; overflow:auto; }
+  .ro.empty{ font-style:italic; color:var(--ink-quiet); }
+  .gaprow{ background:rgba(5,22,52,.35); border:1px solid var(--line); border-radius:12px; padding:11px 12px 4px; margin-bottom:10px; }
+  .gaprow .gh{ display:flex; justify-content:space-between; align-items:center; font-size:10.5px; letter-spacing:.14em; text-transform:uppercase; font-weight:800; color:var(--violet); margin-bottom:8px; }
+  .gaprow .gh span.x{ color:var(--ink-quiet); cursor:pointer; font-size:15px; padding:0 4px; letter-spacing:0; }
+  .saved-note{ font-size:12px; color:var(--teal); font-weight:700; letter-spacing:.06em; margin-top:8px; min-height:16px; }
+  .quote{ font-size:15px; line-height:1.6; font-style:italic; color:var(--ink); margin:6px 0 4px; }
+  .quote-by{ font-size:11.5px; letter-spacing:.12em; text-transform:uppercase; font-weight:800; color:var(--ink-quiet); margin-bottom:6px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="topbar">
+    <a href="./protocols.html" class="back">&larr; Protocols</a>
+    <div class="toggle">
+      <button id="tab-read" class="on" onclick="setMode('read')">Read</button>
+      <button id="tab-work" onclick="setMode('work')">Work</button>
+      <button id="tab-drill" onclick="setMode('drill')">Drill</button>
+    </div>
+  </div>
+
+  <!-- ===================== READ ===================== -->
+  <div id="read">
+    <h1>Unflappable</h1>
+    <div class="sub">Built from your reading notes on <i>Unflappable</i>: staying steady when stress, self-doubt or a bad day pushes. What the book asks you to do, the research that backs or qualifies each piece, and four tools in Work. Mindfulness practice itself lives in <a class="inl" href="./off-autopilot.html">Off Autopilot</a>, breathing in <a class="inl" href="./sigh.html">Sigh</a>, bedtime in <a class="inl" href="./sleep.html">Sleep</a>; this page doesn&rsquo;t repeat them.</div>
+
+    <div class="photo" id="photo" onclick="pickPhoto()">
+      <div class="ph-hint">Tap to add an image</div>
+      <div class="ph-edit">Change</div>
+    </div>
+    <input type="file" id="photo-input" accept="image/*" style="display:none">
+
+    <div class="band"><b>The premise.</b> Feeling overwhelmed is a signal that something needs attention, not a verdict on you. Negative thoughts and feelings don&rsquo;t define you; they are what an overloaded nervous system produces. The goal is to stop being a <b>reactor</b> and become a <b>deliberate responder</b>: pause, assess, then respond.</div>
+
+    <div class="section-k">The six moves</div>
+
+    <div class="card">
+      <div class="p-head"><span class="p-num">01</span><span class="p-name">Name it</span></div>
+      <div class="move"><b>Say &ldquo;I&rsquo;m feeling anger,&rdquo; not &ldquo;I am angry.&rdquo;</b> Labelling the emotion is the first act of the rational brain taking back the wheel, and the wording keeps the feeling separate from who you are.</div>
+      <div class="move"><b>Same with thoughts.</b> &ldquo;I&rsquo;m having the thought that I&rsquo;m a failure&rdquo; is a different statement from &ldquo;I am a failure.&rdquo; The gap between them is room to choose.</div>
+      <div class="ex"><div class="ex-row"><span class="ev b">B</span> Putting feelings into words dampens the brain&rsquo;s threat response (affect labelling; Lieberman et al., 2007). <span class="ev c">C</span> The specific &ldquo;I&rsquo;m feeling&rdquo; wording is a sensible extension of that and of decentring practice in <a class="inl" href="./off-autopilot.html">Off Autopilot</a>, but I found no study testing that exact phrasing against &ldquo;I am.&rdquo;</div></div>
+    </div>
+
+    <div class="card">
+      <div class="p-head"><span class="p-num">02</span><span class="p-name">Log it</span></div>
+      <div class="move"><b>Keep a stress log.</b> Date and time, a very specific account of the trigger (&ldquo;unexpected email moving a deadline,&rdquo; not &ldquo;work&rdquo;), the thoughts you were having, and what you did.</div>
+      <div class="move"><b>Look for the pattern.</b> The point isn&rsquo;t the single entry; it&rsquo;s the repeat trigger, the time of day, the response you keep falling into. Tool 1 in Work does the counting.</div>
+      <div class="ex"><div class="ex-row"><span class="ev a">A</span> Monitoring promotes change, more so when it is physically recorded (Harkin et al., 2016, the same evidence behind the check-ins on <a class="inl" href="./tough.html">Tough</a>).</div></div>
+    </div>
+
+    <div class="card">
+      <div class="p-head"><span class="p-num">03</span><span class="p-name">The compassion break</span></div>
+      <div class="move"><b>Mindfulness.</b> Recognize the pain without judging it or fighting it: &ldquo;This is a hard moment.&rdquo;</div>
+      <div class="move"><b>Common humanity.</b> Everyone, however successful, makes mistakes and hurts. &ldquo;It&rsquo;s common to be nervous before speaking.&rdquo;</div>
+      <div class="move"><b>Kindness.</b> Words of support, hand over your heart. On a bad day, write yourself a letter as a good friend would: the pain makes sense, and you still have the qualities that will get you through.</div>
+      <div class="move"><b>Why bother.</b> The book treats self-compassion as the antidote to self-doubt, which shows up as perfectionism, seeking validation, procrastination, avoiding challenges and indecision. Harsh self-criticism deepens the inadequacy it is reacting to.</div>
+      <div class="ex"><div class="ex-row"><span class="ev a">A</span> Self-compassion interventions improved outcomes across 11 psychosocial measures in a meta-analysis of 27 randomized trials (Ferrari et al., 2019). A later meta-analysis of 56 trials found small to medium reductions in depression, anxiety and stress right after, and smaller effects at follow-up (Han &amp; Kim, 2023). Real, not magic.</div></div>
+    </div>
+
+    <div class="card">
+      <div class="p-head"><span class="p-num">04</span><span class="p-name">Fail like a learner</span></div>
+      <div class="move"><b>Failure is feedback.</b> If it is an endpoint and a verdict on your worth, you&rsquo;ll avoid it at any cost. If it is data on what didn&rsquo;t work, it loses its grip.</div>
+      <div class="move"><b>Accept being a beginner.</b> Anything new comes with an awkward stretch. Set the intention to learn, not to be flawless on day one, and count each correct note as a win.</div>
+      <div class="move"><b>Shrink the steps.</b> Smaller goals mean more chances to succeed, fewer setbacks, and a growing can-do attitude. Celebrate the minor wins on purpose, including good interactions.</div>
+    </div>
+
+    <div class="card">
+      <div class="p-head"><span class="p-num">05</span><span class="p-name">Use your strengths</span></div>
+      <div class="move"><b>When adversity hits, ask which strength fits.</b> Once you know your strengths, the question &ldquo;which of mine solves this?&rdquo; turns a threat into a familiar job.</div>
+      <div class="move"><b>Keep the chart.</b> Three columns: the challenge, the action you took, the strength you used. Tool 3 in Work, which also shows which strengths you lean on most.</div>
+      <div class="ex"><div class="ex-row"><span class="ev b">B</span> Using a signature strength in a new way each day for a week raised happiness and lowered depressive symptoms in Seligman and colleagues&rsquo; 2005 trial. Later trials found practising <i>lesser</i> strengths worked about as well, so the active ingredient may be deliberate use, not which strength. Your strengths list from <a class="inl" href="./tough.html">Tough</a> tool 5 is the place to start.</div></div>
+    </div>
+
+    <div class="card">
+      <div class="p-head"><span class="p-num">06</span><span class="p-name">Act before you feel like it</span></div>
+      <div class="move"><b>Action precedes motivation.</b> When you&rsquo;re flat, waiting for motivation is waiting for rain in a drought. Do one thing that gives you a sense of accomplishment and one that gives you pleasure, whatever your mood, and let the mood follow.</div>
+      <div class="move"><b>Keep it small and concrete.</b> The method works because it is about observable behaviour, not untangling your thoughts first. That is what makes it usable on a foggy day.</div>
+      <div class="ex"><div class="ex-row"><span class="ev a">A</span> This is behavioural activation. Across 26 randomized trials with 1,524 people, it beat control conditions for depression (Ekers et al., 2014). It is built as a treatment, so for real depression it belongs with professional help; for an ordinary flat day the same small-steps logic applies. Tool 4 logs your mood before and after, so you can see the lift for yourself.</div></div>
+    </div>
+
+    <div class="section-k">Small habits from the book</div>
+    <div class="card teal">
+      <div class="move"><b>Phone with a purpose.</b> Before you pick it up, ask &ldquo;What is my intention?&rdquo; Notice whether it leaves you energized, drained or anxious. <span class="ev d">D</span></div>
+      <div class="move"><b>Breathe at the doorway.</b> At each transition, such as school to home, take a few breaths and notice what you see before you walk in. <span class="ev d">D</span></div>
+      <div class="move"><b>Protect the last hour.</b> No work email or stressful conversation before bed; write down tomorrow&rsquo;s must-dos so they leave your head. The rest is on <a class="inl" href="./sleep.html">Sleep</a> and <a class="inl" href="./evening.html">Evening</a>.</div>
+      <div class="move"><b>Interrupt the autopilot.</b> Mindfulness is a pause between stimulus and response, the space where choice lives. Practice it on <a class="inl" href="./off-autopilot.html">Off Autopilot</a>.</div>
+    </div>
+
+    <div class="band vio"><b>The one thing.</b> Pause, name it, then choose. &ldquo;I&rsquo;m feeling anger&rdquo; is already a response, not a reaction.</div>
+
+    <div class="section-k">Evidence key</div>
+    <div class="key"><span class="ev a">A</span> <b>meta-analytic or repeatedly replicated</b> &middot; <span class="ev b">B</span> <b>solid studies, limited replication or correlational</b> &middot; <span class="ev c">C</span> <b>mixed, thin or an extension of the evidence</b> &middot; <span class="ev d">D</span> <b>book advice, no real test</b>. Ungraded points are the book&rsquo;s framework. Grades were checked against the sources at build time (Dec 6 2026).</div>
+
+    <div class="foot">Unflappable &middot; Forge OS</div>
+  </div>
+
+  <!-- ===================== WORK ===================== -->
+  <div id="work">
+    <h1 style="font-size:21px;">Work</h1>
+    <div class="sub">Everything saves to this device only. Log soon after it happens, while it&rsquo;s fresh; the patterns appear after a week or two.</div>
+    <div class="pattern" id="pattern"></div>
+
+    <!-- 1 stress log -->
+    <div class="tool open" id="t1">
+      <div class="tool-head" onclick="toggleTool('t1')"><div class="tn">1</div><div class="tt">Stress log</div><div class="cnt" id="c-log"></div><div class="chev">&#9656;</div></div>
+      <div class="tool-body">
+        <div class="why">The time is stamped for you. Be <b>specific</b> about the trigger; &ldquo;work&rdquo; teaches you nothing, &ldquo;parent email at 9 p.m.&rdquo; does.</div>
+        <div class="fl"><label>The trigger</label><input type="text" id="lg-trig" placeholder="Exactly what set it off"></div>
+        <div class="fl"><label>Name it</label><div class="hintline">&ldquo;I&rsquo;m feeling&hellip;&rdquo;</div><input type="text" id="lg-emo" placeholder="I'm feeling frustration"></div>
+        <div class="fl"><label>How strong, 1 to 10</label><input type="number" id="lg-int" min="1" max="10" inputmode="numeric"></div>
+        <div class="fl"><label>The thoughts I was having</label><textarea id="lg-thought" rows="2"></textarea></div>
+        <div class="fl"><label>What I did</label><select id="lg-resp"><option value="">&mdash; choose &mdash;</option><option value="responded">Paused, assessed, responded</option><option value="reacted">Reacted</option><option value="vented">Vented or complained</option><option value="avoided">Avoided it</option><option value="stewed">Stewed on it</option></select></div>
+        <div class="fl"><label>What helped, or what I&rsquo;ll try next time</label><input type="text" id="lg-help"></div>
+        <div class="toolbar"><button class="sbtn" onclick="saveLog()">Log it</button></div>
+        <div class="analysis" id="a-log"></div>
+        <div class="hist" id="h-log"></div>
+      </div>
+    </div>
+
+    <!-- 2 compassion break -->
+    <div class="tool teal" id="t2">
+      <div class="tool-head" onclick="toggleTool('t2')"><div class="tn">2</div><div class="tt">Compassion break</div><div class="cnt" id="c-cb"></div><div class="chev">&#9656;</div></div>
+      <div class="tool-body">
+        <div class="why">Three lines, two minutes, hand on your heart if you&rsquo;re alone. For the bad days, the letter from a friend.</div>
+        <div class="fl"><label>1 &middot; Mindfulness: what&rsquo;s hard right now</label><input type="text" id="cb-1" placeholder="This is a hard moment because&hellip;"></div>
+        <div class="fl"><label>2 &middot; Common humanity</label><input type="text" id="cb-2" placeholder="Everyone who teaches has days like this"></div>
+        <div class="fl"><label>3 &middot; Kindness: what you&rsquo;d say to a friend</label><textarea id="cb-3" rows="2"></textarea></div>
+        <div class="fl"><label>Letter from a friend (optional)</label><textarea id="cb-letter" rows="4" placeholder="Dear Sean, what you're feeling makes sense&hellip;"></textarea></div>
+        <div class="fl"><label>The self-criticism I caught</label><div class="hintline">Optional. The exact words, so you can spot them next time.</div><input type="text" id="cb-crit"></div>
+        <div class="toolbar"><button class="sbtn" onclick="saveCb()">Save</button></div>
+        <div class="analysis" id="a-cb"></div>
+        <div class="hist" id="h-cb"></div>
+      </div>
+    </div>
+
+    <!-- 3 strengths chart -->
+    <div class="tool violet" id="t3">
+      <div class="tool-head" onclick="toggleTool('t3')"><div class="tn">3</div><div class="tt">Strengths chart</div><div class="cnt" id="c-str"></div><div class="chev">&#9656;</div></div>
+      <div class="tool-body">
+        <div class="why">Challenge &middot; action taken &middot; strength used. Over time this becomes evidence of what you can handle.</div>
+        <div class="fl"><label>The challenge</label><input type="text" id="st-ch"></div>
+        <div class="fl"><label>The action I took</label><input type="text" id="st-act"></div>
+        <div class="fl"><label>The strength I used</label><input type="text" id="st-str" list="st-list" placeholder="Persistence, humour, planning&hellip;"><datalist id="st-list"></datalist></div>
+        <div class="toolbar"><button class="sbtn" onclick="saveStr()">Add to chart</button></div>
+        <div class="analysis" id="a-str"></div>
+        <div class="hist" id="h-str"></div>
+      </div>
+    </div>
+
+    <!-- 4 act first -->
+    <div class="tool" id="t4">
+      <div class="tool-head" onclick="toggleTool('t4')"><div class="tn">4</div><div class="tt">Act before you feel like it</div><div class="cnt" id="c-ba"></div><div class="chev">&#9656;</div></div>
+      <div class="tool-body">
+        <div class="why">Rate your mood, do the thing, rate it again. The before-and-after numbers are your own evidence that action comes first.</div>
+        <div class="fl"><label>The activity</label><input type="text" id="ba-act" placeholder="Ten-minute walk, fix the drawer, call Dad&hellip;"></div>
+        <div class="fl"><label>Kind</label><select id="ba-kind"><option value="mastery">Accomplishment</option><option value="pleasure">Pleasure</option><option value="both">Both</option></select></div>
+        <div class="twocol">
+          <div class="fl"><label>Mood before, 1&ndash;10</label><input type="number" id="ba-pre" min="1" max="10" inputmode="numeric"></div>
+          <div class="fl"><label>Mood after, 1&ndash;10</label><input type="number" id="ba-post" min="1" max="10" inputmode="numeric"></div>
+        </div>
+        <div class="toolbar"><button class="sbtn" onclick="saveBa()">Log it</button></div>
+        <div class="analysis" id="a-ba"></div>
+        <div class="hist" id="h-ba"></div>
+      </div>
+    </div>
+
+    <div class="toolbar" style="justify-content:center;margin-top:18px;">
+      <button class="sbtn ghost" onclick="exportAll()">Export everything</button>
+      <button class="sbtn danger" onclick="wipeAll()">Erase all</button>
+    </div>
+    <div class="foot">Unflappable &middot; Forge OS</div>
+  </div>
+
+  <div id="drill">
+    <h1 style="font-size:20px;">Which move?</h1>
+    <div class="sub">Recognition, not recall. A situation from your week: name the move it calls for (name it, log it, compassion break, strengths, act first, the pause), then reveal. Ten per round, shuffled.</div>
+    <div class="progress" id="progress"></div>
+    <div class="stage" id="stage"></div>
+    <div class="done-view" id="done">
+      <div class="big">Done</div>
+      <div class="streak" id="streak"></div>
+      <div class="bar"><button class="btn ghost" onclick="restart()">Again</button></div>
+    </div>
+  </div>
+
+</div>
+<script>
+/* ---------------- mode ---------------- */
+function setMode(m){
+  document.getElementById('read').style.display  = (m==='read')  ? 'block' : 'none';
+  document.getElementById('work').style.display  = (m==='work')  ? 'block' : 'none';
+  document.getElementById('drill').style.display = (m==='drill') ? 'block' : 'none';
+  document.getElementById('tab-read').className  = (m==='read')  ? 'on' : '';
+  document.getElementById('tab-work').className  = (m==='work')  ? 'on' : '';
+  document.getElementById('tab-drill').className = (m==='drill') ? 'on' : '';
+  if(m==='drill'){ restart(); }
+  if(m==='work'){ renderAll(); }
+  window.scrollTo(0,0);
+}
+
+/* ---------------- photo slot (local only, on-device) ---------------- */
+var PKEY='forge-img-unflappable';
+function loadPhoto(){
+  var v=''; try{ v=localStorage.getItem(PKEY)||''; }catch(e){}
+  var el=document.getElementById('photo');
+  if(v){ el.style.backgroundImage='url('+v+')'; el.className='photo set'; }
+  else { el.style.backgroundImage=''; el.className='photo'; }
+}
+function pickPhoto(){ document.getElementById('photo-input').click(); }
+document.getElementById('photo-input').addEventListener('change', function(e){
+  var f=e.target.files && e.target.files[0]; if(!f) return;
+  var r=new FileReader();
+  r.onload=function(){ try{ localStorage.setItem(PKEY, r.result); }catch(err){ alert('Image too large to store on this device.'); } loadPhoto(); };
+  r.readAsDataURL(f);
+});
+var lpTimer=null;
+document.getElementById('photo').addEventListener('touchstart', function(){ lpTimer=setTimeout(function(){
+  if(confirm('Remove this image?')){ try{ localStorage.removeItem(PKEY); }catch(e){} loadPhoto(); }
+}, 650); });
+document.getElementById('photo').addEventListener('touchend', function(){ if(lpTimer) clearTimeout(lpTimer); });
+
+/* ---------------- store ---------------- */
+var WKEY='forge-unflappable-work';
+function store(){ try{ var v=JSON.parse(localStorage.getItem(WKEY)||'{}'); return (v&&typeof v==='object'&&!Array.isArray(v))?v:{}; }catch(e){ return {}; } }
+function put(s){ try{ localStorage.setItem(WKEY, JSON.stringify(s)); }catch(e){ alert('Could not save on this device.'); } }
+function list(k){ var s=store(); return Array.isArray(s[k])?s[k]:[]; }
+function push(k,rec){ var s=store(); if(!Array.isArray(s[k])) s[k]=[]; rec.d=new Date().toISOString(); rec.id=Date.now()+'-'+Math.floor(Math.random()*1e4); s[k].unshift(rec); put(s); return rec; }
+function drop(k,id){ if(!confirm('Delete this entry?')) return; var s=store(); if(!Array.isArray(s[k])) return; s[k]=s[k].filter(function(r){ return r.id!==id; }); put(s); renderAll(); }
+function val(id){ var e=document.getElementById(id); return e?(e.value||'').trim():''; }
+function setv(id,v){ var e=document.getElementById(id); if(e) e.value=v||''; }
+function esc(t){ return String(t==null?'':t).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+function fdate(iso){ try{ var d=new Date(iso); return d.toLocaleDateString(undefined,{month:'short',day:'numeric',year:'numeric'}); }catch(e){ return ''; } }
+function toggleTool(id){ var el=document.getElementById(id); el.className = el.className.indexOf(' open')>-1 ? el.className.replace(' open','') : el.className+' open'; }
+function showA(id, html){ var a=document.getElementById(id); a.innerHTML=html; a.className='analysis on'; }
+function ah(t){ return '<div class="ah">'+t+'</div>'; }
+function aq(t){ return '<div class="aq">'+t+'</div>'; }
+function flag(t,ok){ return '<div class="flag'+(ok?' ok':'')+'">'+t+'</div>'; }
+function row(l,v){ return v?'<div class="erow"><span class="el">'+l+'</span>'+esc(v)+'</div>':''; }
+function lines(t){ return String(t||'').split(/\n+/).map(function(x){ return x.trim(); }).filter(Boolean); }
+var DAY=86400000;
+
+
+/* ---------------- unflappable tools ---------------- */
+var RESP={responded:'Paused, assessed, responded',reacted:'Reacted',vented:'Vented',avoided:'Avoided',stewed:'Stewed'};
+var STOPW=('the a an and or but of to in on for with my me i im is am are was be at it this that as by from so not do did have has had just very about my they them their she he her his we our you your all more some what when who how will can got get one'.split(' '));
+function keyw(t){ return String(t||'').toLowerCase().replace(/[^a-z\s]/g,' ').split(/\s+/).filter(function(w){ return w.length>3 && STOPW.indexOf(w)<0; }); }
+function num(id){ var v=parseInt(val(id),10); return isNaN(v)?null:Math.max(1,Math.min(10,v)); }
+function saveLog(){
+  var r={ trig:val('lg-trig'), emo:val('lg-emo'), int:num('lg-int'), thought:val('lg-thought'), resp:document.getElementById('lg-resp').value, help:val('lg-help') };
+  if(!r.trig){ alert('Name the trigger.'); return; }
+  r.hour=new Date().getHours();
+  push('log',r);
+  var h=ah('Logged');
+  if(r.trig.split(/\s+/).length<3) h+=aq('Short trigger. Would a stranger know exactly what happened? Specific beats general.');
+  if(!r.emo) h+=aq('No emotion named. That&rsquo;s the first move; add it next time.');
+  else if(/^i\s*(am|'m|’m)\s+(?!feeling)/i.test(r.emo)) h+=flag('&ldquo;'+esc(r.emo)+'&rdquo; fuses you with the feeling. Try &ldquo;I&rsquo;m feeling&hellip;&rdquo;');
+  if(r.resp==='vented'||r.resp==='stewed') h+=flag('Venting and replaying tend to feed anger, not drain it. What would pause-assess-respond have looked like?');
+  if(r.resp==='responded') h+=flag('A deliberate response. Note what made the pause possible.',true);
+  ['lg-trig','lg-emo','lg-int','lg-thought','lg-help'].forEach(function(i){ setv(i,''); }); document.getElementById('lg-resp').value='';
+  showA('a-log',h); renderAll();
+}
+function saveCb(){
+  var r={ one:val('cb-1'), two:val('cb-2'), three:val('cb-3'), letter:val('cb-letter'), crit:val('cb-crit') };
+  if(!r.one && !r.three && !r.letter){ alert('Write at least the first or third line.'); return; }
+  push('cb',r);
+  var h=ah('Saved'), harsh=/\b(stupid|idiot|always|never|useless|pathetic|failure|loser|should have)\b/i;
+  if(harsh.test(r.three+' '+r.letter)) h+=flag('Your kind words still contain harsh language ('+esc((r.three+' '+r.letter).match(harsh)[0])+'). Rewrite it the way you&rsquo;d say it to Kayla or Layna.');
+  if(!r.two) h+=aq('Step 2 is blank. Who else has been exactly here? That line is what takes the shame out of it.');
+  if(r.crit) h+=flag('Caught it: &ldquo;'+esc(r.crit)+'&rdquo;. Naming the critic&rsquo;s words is how you start hearing them as thoughts, not facts.',true);
+  ['cb-1','cb-2','cb-3','cb-letter','cb-crit'].forEach(function(i){ setv(i,''); });
+  showA('a-cb',h); renderAll();
+}
+function saveStr(){
+  var r={ ch:val('st-ch'), act:val('st-act'), str:val('st-str') };
+  if(!r.ch || !r.str){ alert('Fill in the challenge and the strength.'); return; }
+  push('str',r);
+  var arr=list('str'), c={};
+  arr.forEach(function(x){ var k=(x.str||'').toLowerCase(); if(k) c[k]=(c[k]||0)+1; });
+  var top=Object.keys(c).sort(function(a,b){ return c[b]-c[a]; });
+  var h=ah('Added');
+  if(arr.length>=5 && top.length===1) h+=aq('Every entry uses the same strength. Is it the only one you have, or the only one you reach for?');
+  if(arr.length>=5) h+=flag('Most used: <b>'+top.slice(0,3).map(function(k){ return esc(k)+' ('+c[k]+')'; }).join(', ')+'</b>.',true);
+  ['st-ch','st-act','st-str'].forEach(function(i){ setv(i,''); });
+  showA('a-str',h); renderAll();
+}
+function saveBa(){
+  var r={ act:val('ba-act'), kind:document.getElementById('ba-kind').value, pre:num('ba-pre'), post:num('ba-post') };
+  if(!r.act){ alert('Name the activity.'); return; }
+  push('ba',r);
+  var h=ah('Logged');
+  if(r.pre!=null && r.post!=null){ var d=r.post-r.pre; h+= d>0 ? flag('Mood up <b>'+d+'</b>. That&rsquo;s the evidence: the action came first.',true) : (d===0? aq('No change this time. Note it; one entry isn&rsquo;t the pattern.') : aq('Mood down '+(-d)+'. Was this the wrong kind of activity, or just a hard day?')); }
+  else h+=aq('Add both mood numbers next time; the before-and-after is the whole point.');
+  var arr=list('ba').filter(function(x){ return x.pre!=null && x.post!=null; });
+  if(arr.length>=5){ var avg=arr.reduce(function(s,x){ return s+(x.post-x.pre); },0)/arr.length; h+=flag('Average lift across '+arr.length+' logged activities: <b>'+(avg>0?'+':'')+avg.toFixed(1)+'</b>.', avg>0); }
+  ['ba-act','ba-pre','ba-post'].forEach(function(i){ setv(i,''); });
+  showA('a-ba',h); renderAll();
+}
+function renderHist(key, boxId, cntId, fn, label){
+  var arr=list(key), box=document.getElementById(boxId), cnt=document.getElementById(cntId);
+  if(cnt) cnt.textContent = arr.length ? arr.length : '';
+  if(!arr.length){ box.innerHTML='<div class="hist-k">'+label+'</div><div class="empty">Nothing saved yet.</div>'; return; }
+  var h='<div class="hist-k">'+label+' &middot; '+arr.length+'</div>';
+  arr.slice(0,30).forEach(function(r){ h+='<div class="entry"><div class="edate"><span>'+fdate(r.d)+'</span><span class="del" onclick="drop(\''+key+'\',\''+r.id+'\')">&times;</span></div>'+fn(r)+'</div>'; });
+  box.innerHTML=h;
+}
+function renderAll(){
+  renderHist('log','h-log','c-log',function(r){ return row('Trigger',r.trig)+row('Named',r.emo)+row('Strength',r.int)+row('Thoughts',r.thought)+row('Did',RESP[r.resp]||'')+row('Helped / next',r.help); },'Log');
+  renderHist('cb','h-cb','c-cb',function(r){ return row('Hard',r.one)+row('Common',r.two)+row('Kind',r.three)+row('Letter',r.letter)+row('Caught',r.crit); },'Breaks');
+  renderHist('str','h-str','c-str',function(r){ return row('Challenge',r.ch)+row('Action',r.act)+row('Strength',r.str); },'Chart');
+  renderHist('ba','h-ba','c-ba',function(r){ return row('Did',r.act+' ('+r.kind+')')+row('Mood',(r.pre!=null?r.pre:'?')+' → '+(r.post!=null?r.post:'?')); },'Activities');
+  var dl=document.getElementById('st-list'), seen={}; dl.innerHTML='';
+  list('str').forEach(function(x){ var k=x.str; if(k && !seen[k.toLowerCase()]){ seen[k.toLowerCase()]=1; var o=document.createElement('option'); o.value=k; dl.appendChild(o); } });
+  paintPattern();
+}
+function paintPattern(){
+  var el=document.getElementById('pattern'), lg=list('log');
+  if(lg.length<3){ el.innerHTML='<b>'+(lg.length?lg.length+' logged so far.':'Nothing logged yet.')+'</b> After three or more entries in the stress log, this box shows your repeat triggers, your worst time of day and how often you respond rather than react.'; return; }
+  var tw={}; lg.slice(0,60).forEach(function(r){ var s={}; keyw(r.trig).forEach(function(w){ if(!s[w]){ s[w]=1; tw[w]=(tw[w]||0)+1; } }); });
+  var top=Object.keys(tw).filter(function(k){ return tw[k]>=2; }).sort(function(a,b){ return tw[b]-tw[a]; }).slice(0,5);
+  var bands={'morning (before noon)':0,'afternoon':0,'evening (after 5)':0};
+  lg.forEach(function(r){ if(r.hour==null) return; if(r.hour<12) bands['morning (before noon)']++; else if(r.hour<17) bands['afternoon']++; else bands['evening (after 5)']++; });
+  var worst=Object.keys(bands).sort(function(a,b){ return bands[b]-bands[a]; })[0];
+  var rs=lg.map(function(r){ return r.resp; }).filter(Boolean), resp=rs.filter(function(x){ return x==='responded'; }).length;
+  var ints=lg.map(function(r){ return r.int; }).filter(function(x){ return x!=null; });
+  var b='<b>'+lg.length+' stress entries.</b> ';
+  if(top.length) b+='Words that keep showing up in your triggers: <b>'+top.map(esc).join(', ')+'</b>. ';
+  b+='Most entries land in the <b>'+worst+'</b>. ';
+  if(rs.length) b+='You paused, assessed and responded in <b>'+resp+' of '+rs.length+'</b>. ';
+  if(ints.length>=6){ var k=Math.min(5,Math.floor(ints.length/2)), a=ints.slice(0,k), z=ints.slice(-k); var m=function(x){ return (x.reduce(function(s,v){ return s+v; },0)/x.length).toFixed(1); }; b+='Average strength: your earliest '+k+' entries <b>'+m(z)+'</b>, your latest '+k+' <b>'+m(a)+'</b>.'; }
+  el.innerHTML=b;
+}
+
+function exportAll(){
+  var s=store(), out='UNFLAPPABLE — WORK LOG'+'\nExported '+new Date().toLocaleString()+'\n';
+  var secs=[['log','Stress log'],['cb','Compassion breaks'],['str','Strengths chart'],['ba','Act first']];
+  secs.forEach(function(p){
+    var arr=Array.isArray(s[p[0]])?s[p[0]]:[]; if(!arr.length) return;
+    out+='\n\n=== '+p[1]+' ('+arr.length+') ===\n';
+    arr.forEach(function(r){ out+='\n-- '+fdate(r.d)+'\n'; for(var f in r){ if(f==='d'||f==='id') continue; if(r[f]!==''&&r[f]!=null) out+=f+': '+r[f]+'\n'; } });
+  });
+  var w=window.open('','_blank');
+  if(w){ w.document.write('<pre style="white-space:pre-wrap;font:14px -apple-system,sans-serif;padding:18px;">'+esc(out)+'</pre>'); w.document.close(); }
+  else { alert('Allow pop-ups to export.'); }
+}
+function wipeAll(){
+  if(!confirm('Erase every saved entry on this device? This cannot be undone.')) return;
+  if(!confirm('Really erase all of it?')) return;
+  try{ localStorage.removeItem(WKEY); }catch(e){}
+  renderAll();
+}
+
+/* ---------------- drill ---------------- */
+var POOL = [
+  { prompt:'A parent emails at 9 p.m. questioning a mark. You feel your face get hot and start drafting a reply.',
+    lines:['<b>Name it, then pause.</b> &ldquo;I&rsquo;m feeling defensive.&rdquo; Labelling it is the first move back to the rational brain.','Log the trigger (specific: &ldquo;parent email at 9 p.m.&rdquo;) and answer in the morning, after the pause.'] },
+  { prompt:'Your inner voice after a lesson flops: <b>&ldquo;I&rsquo;m a terrible teacher.&rdquo;</b>',
+    lines:['<b>Decentre the thought.</b> &ldquo;I&rsquo;m having the thought that I&rsquo;m a terrible teacher.&rdquo;','Then a compassion break: this is hard; every teacher has lessons that flop; what would you tell a colleague?'] },
+  { prompt:'Three Sundays in a row you&rsquo;ve felt dread around 7 p.m. and don&rsquo;t know why.',
+    lines:['<b>Log it.</b> A repeat feeling at a repeat time is a pattern waiting to be named.','Specific trigger, thoughts, time. After a few entries the pattern box will show what sits under it.'] },
+  { prompt:'You&rsquo;ve put off the course module for a week, telling yourself it isn&rsquo;t ready to start.',
+    lines:['<b>Self-doubt in disguise.</b> Procrastination and perfectionism are two of its faces.','Shrink the step until it&rsquo;s obviously doable, do it today, and count it as a win.'] },
+  { prompt:'Flat all Saturday. You&rsquo;re waiting until you feel like doing something.',
+    lines:['<b>Act before you feel like it.</b> Action precedes motivation; waiting for the mood is waiting for rain in a drought.','One accomplishment and one pleasure activity, mood rated before and after. Log it in tool 4.'] },
+  { prompt:'A hard week with Block F. You can&rsquo;t see a way through.',
+    lines:['<b>Use your strengths.</b> Ask which of yours fits this problem.','Check the chart: what strength got you through the last hard class? Add this one when it&rsquo;s done.'] },
+  { prompt:'After a mistake in front of the class you keep replaying it: <b>&ldquo;How could I be so stupid?&rdquo;</b>',
+    lines:['<b>Self-kindness.</b> Harsh self-criticism deepens the inadequacy it reacts to.','&ldquo;That was a hard moment. Everyone slips in front of a room.&rdquo; Then what you&rsquo;ll do differently, once.'] },
+  { prompt:'You start learning a new skill and the first attempts are clumsy. You want to quit.',
+    lines:['<b>Accept being a beginner.</b> The awkward stretch is part of the curve, not proof you can&rsquo;t.','Set the intention to learn, not to be flawless. Count each correct step as a win.'] },
+  { prompt:'You walk in from school still carrying the day and snap at the first question at home.',
+    lines:['<b>Breathe at the doorway.</b> Mark the transition with a few breaths before you go in.','Notice what you see and hear. The doorway is where the school day ends.'] },
+  { prompt:'You reach for your phone for the fourth time in ten minutes with no reason.',
+    lines:['<b>Phone with a purpose.</b> Ask &ldquo;What is my intention?&rdquo; before it&rsquo;s unlocked.','If there&rsquo;s no answer, put it down. Notice how scrolling leaves you: energized, drained, anxious?'] },
+  { prompt:'After an argument you go for a hard run while replaying everything they said.',
+    lines:['<b>Venting and replaying feed anger.</b> In the punching-bag study, rumination made people angrier than doing nothing.','Exercise is fine; the replay isn&rsquo;t. Run while thinking about something else, or not at all.'] },
+  { prompt:'You lie awake at 11:30 running through tomorrow&rsquo;s to-dos.',
+    lines:['<b>Protect the last hour.</b> Get the must-dos onto paper before bed so they leave your head.','No work email or stressful conversation late. Sleep and Evening have the rest.'] },
+  { prompt:'You feel overwhelmed and start telling yourself something is wrong with you.',
+    lines:['<b>Overwhelm is a signal, not a verdict.</b> It means something needs attention.','Name what needs addressing. The feeling is your nervous system overloaded, not a judgment on you.'] },
+  { prompt:'You feel like you need someone at school to tell you the lesson went well before you can let it go.',
+    lines:['<b>Validation seeking is a sign of self-doubt.</b>','Judge it yourself against what you planned. Then a small win if it worked, one fix if it didn&rsquo;t.'] },
+  { prompt:'A good conversation with a student who&rsquo;s been struggling. You move straight on to marking.',
+    lines:['<b>Celebrate minor wins on purpose.</b> Small successes, noticed, are what build the can-do attitude.','Ten seconds to register it. Add it to the strengths chart if a strength made it happen.'] },
+  { prompt:'Name <b>the one thing</b>.',
+    lines:['<b>Pause, name it, then choose.</b>','&ldquo;I&rsquo;m feeling anger&rdquo; is already a response, not a reaction.'] }
+];
+var ROUND=10, STEPS=[], idx=0, revealed=false;
+var ONE = POOL[POOL.length-1];
+function startRound(){
+  var a=POOL.slice(0,POOL.length-1);
+  for(var i=a.length-1;i>0;i--){ var j=Math.floor(Math.random()*(i+1)); var t=a[i]; a[i]=a[j]; a[j]=t; }
+  STEPS=a.slice(0,ROUND-1); STEPS.push(ONE); idx=0;
+}
+function paintProgress(){
+  var p=document.getElementById('progress'); p.innerHTML='';
+  for(var i=0;i<STEPS.length;i++){ var d=document.createElement('div'); d.className='dot'+(i<idx?' done':(i===idx?' on':'')); p.appendChild(d); }
+}
+function renderStep(){
+  var st=STEPS[idx], stage=document.getElementById('stage'), b='';
+  b+='<div class="prompt">'+st.prompt+'</div>';
+  b+='<div class="hint">Name the element &middot; then reveal</div>';
+  var inner=''; for(var i=0;i<st.lines.length;i++) inner+='<div class="line">'+st.lines[i]+'</div>';
+  b+='<div class="reveal-wrap" id="rw"><div class="reveal">'+inner+'</div></div>';
+  b+='<div class="bar"><button class="btn ghost" id="revealBtn" onclick="reveal()">Reveal</button>'
+   + '<button class="btn" id="nextBtn" onclick="next()" disabled>'+(idx===STEPS.length-1?'Finish':'Next')+'</button></div>';
+  stage.innerHTML=b; revealed=false; paintProgress();
+}
+function reveal(){
+  if(revealed) return;
+  document.getElementById('rw').className='reveal-wrap on';
+  document.getElementById('revealBtn').disabled=true;
+  document.getElementById('nextBtn').disabled=false;
+  revealed=true;
+}
+function next(){
+  if(idx<STEPS.length-1){ idx++; renderStep(); window.scrollTo(0,0); return; }
+  var s=markDone();
+  document.getElementById('stage').style.display='none';
+  document.getElementById('progress').style.opacity='.35';
+  document.getElementById('streak').textContent='Drill streak: '+(s.streak||0)+' day'+((s.streak||0)===1?'':'s');
+  document.getElementById('done').className='done-view on';
+}
+function restart(){
+  startRound();
+  document.getElementById('done').className='done-view';
+  document.getElementById('stage').style.display=''; document.getElementById('progress').style.opacity='';
+  renderStep(); window.scrollTo(0,0);
+}
+var DKEY='forge-unflappable-drill';
+function ymd(d){ return d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2); }
+function rd(){ try{ var v=JSON.parse(localStorage.getItem(DKEY)||'{}'); return (v&&typeof v==='object'&&!Array.isArray(v))?v:{}; }catch(e){ return {}; } }
+function markDone(){
+  var s=rd(), t=ymd(new Date()); if(s.last===t) return s;
+  s.streak=(s.last===ymd(new Date(Date.now()-DAY)))?(s.streak||0)+1:1; s.last=t;
+  try{ localStorage.setItem(DKEY, JSON.stringify(s)); }catch(e){}
+  return s;
+}
+
+/* ---------------- boot ---------------- */
+loadPhoto();
+startRound();
+renderAll();
+</script>
+</body>
+</html>
