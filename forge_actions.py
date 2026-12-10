@@ -893,6 +893,7 @@ def fetch_ics_structured(start_dt, end_dt):
                         "time": time_label,
                         "title": summary,
                         "_sort": dt_sort.isoformat(),
+                        "_school": feed_name == SCHOOL_FEED,
                     })
                     found += 1
             except Exception:
@@ -938,6 +939,226 @@ def dedupe_events(events):
         seen.add(key)
         out.append(e)
     return out
+
+
+
+# ---------------------------------------------------------------------------
+# SCHOOL SCHEDULE + CLASH MARKS (Dec 10 2026)
+# The Richmond Secondary feed publishes conferences and early dismissals as
+# ALL-DAY events with the real times only in the title ("Parent Teacher
+# Conferences (2-4pm)", "Early Dismissal at 1:15pm"). Before this block the
+# brief listed them under "all day" and never compared them with Sean's own
+# routine blocks, so a 4:00 sauna sat on top of conferences unchallenged.
+# Sean's rules (Dec 10 2026):
+#   1. read the times out of those titles and show the events as timed
+#   2. an event of his that starts inside a school window keeps its place but
+#      carries a visible clash mark; nothing is hidden
+#   3. early dismissal for the kids means conferences for him: on a day with
+#      an early dismissal AND conferences, he is busy from dismissal to the
+#      end of the last conference. Early dismissal alone gets a time, no window
+# The feed also sends every event twice; exact duplicates are dropped here.
+# ---------------------------------------------------------------------------
+SCHOOL_FEED = "Richmond Secondary"
+CLASH_MARK = "⚠ clashes with"
+_SCH_RANGE_RE = re.compile(
+    r"\(\s*(\d{1,2})(?::(\d{2}))?\s*(am|pm)?\s*[-–—to]+\s*"
+    r"(\d{1,2})(?::(\d{2}))?\s*(am|pm)\s*\)", re.I)
+_SCH_DISMISS_RE = re.compile(
+    r"early dismissal\s*(?:at|@)?\s*(\d{1,2})(?::(\d{2}))?\s*(am|pm)", re.I)
+_LBL_TIMED_RE = re.compile(r"^(\w{3} \w{3} \d{1,2}) · (\d{1,2}):(\d{2}) (AM|PM) — (.*)$")
+_LBL_ALLDAY_RE = re.compile(r"^(\w{3} \w{3} \d{1,2}) — (.*) \(all day\)( \[[^\]]+\])?$")
+
+
+def _sch_min(h, m, ap):
+    h = int(h) % 12
+    if ap.lower() == "pm":
+        h += 12
+    return h * 60 + int(m or 0)
+
+
+def _sch_parse_range(title):
+    """'(2-4pm)' -> (840, 960). A missing start meridiem borrows the end's,
+    unless that would put the start after the end ('(11-1pm)' is 11 AM)."""
+    m = _SCH_RANGE_RE.search(title or "")
+    if not m:
+        return None
+    eap = m.group(6)
+    end = _sch_min(m.group(4), m.group(5), eap)
+    sap = m.group(3) or eap
+    start = _sch_min(m.group(1), m.group(2), sap)
+    if not m.group(3) and start >= end:
+        start = _sch_min(m.group(1), m.group(2), "am" if eap.lower() == "pm" else "pm")
+    if start >= end:
+        return None
+    return (start, end)
+
+
+def _sch_parse_dismiss(title):
+    m = _SCH_DISMISS_RE.search(title or "")
+    return _sch_min(m.group(1), m.group(2), m.group(3)) if m else None
+
+
+def _sch_fmt(mins, lead_zero=False):
+    h, m = divmod(mins, 60)
+    ap = "PM" if h >= 12 else "AM"
+    h12 = h % 12 or 12
+    return ("%02d:%02d %s" if lead_zero else "%d:%02d %s") % (h12, m, ap)
+
+
+def _sch_short(mins):
+    h, m = divmod(mins, 60)
+    h12 = h % 12 or 12
+    return ("%d" % h12) if m == 0 else ("%d:%02d" % (h12, m))
+
+
+def _sch_name(title):
+    return " ".join(_SCH_RANGE_RE.sub("", title or "").split()) or "school event"
+
+
+def _sch_windows(school_items):
+    """school_items: [(date_key, title)] where date_key is any string that
+    identifies a day. Returns {date_key: [(start, end, label)]}."""
+    per_day = {}
+    for dk, title in school_items:
+        d = per_day.setdefault(dk, {"conf": [], "dismiss": None})
+        r = _sch_parse_range(title)
+        if r:
+            d["conf"].append((r[0], r[1], _sch_name(title)))
+        dm = _sch_parse_dismiss(title)
+        if dm is not None:
+            d["dismiss"] = dm if d["dismiss"] is None else min(d["dismiss"], dm)
+    out = {}
+    for dk, d in per_day.items():
+        wins = []
+        for s, e, nm in d["conf"]:
+            wins.append((s, e, "%s (%s–%s)" % (nm, _sch_short(s), _sch_fmt(e))))
+        confs = [c for c in d["conf"] if "conference" in c[2].lower()]
+        if d["dismiss"] is not None and confs:
+            end = max(c[1] for c in confs)
+            if end > d["dismiss"]:
+                wins.append((d["dismiss"], end, "conferences — early dismissal %s to %s"
+                             % (_sch_fmt(d["dismiss"]), _sch_fmt(end))))
+        if wins:
+            out[dk] = wins
+    return out
+
+
+def _sch_clash(wins, mins, title):
+    """Label of the window an event starting at `mins` falls inside, or None.
+    The conference entries themselves are never flagged against themselves."""
+    if not wins or mins is None or "conference" in (title or "").lower():
+        return None
+    hits = [w for w in wins if w[0] <= mins < w[1]]
+    if not hits:
+        return None
+    # prefer the widest window (the early-dismissal span) so one mark covers it
+    return max(hits, key=lambda w: w[1] - w[0])[2]
+
+
+def _sch_label_date(dstr, today):
+    """'Thu Dec 10' -> date, choosing the year that lands near today."""
+    from datetime import datetime as _dt
+    for y in (today.year, today.year + 1, today.year - 1):
+        try:
+            d = _dt.strptime("%s %d" % (dstr, y), "%a %b %d %Y").date()
+        except ValueError:
+            continue
+        if abs((d - today).days) <= 60:
+            return d
+    return None
+
+
+def apply_school_schedule_labels(labels, today):
+    """Text lists on the brief: dedupe, time the school's all-day events, add
+    a clash line under any event that starts inside a school window, and
+    re-sort by day then time (all-day first)."""
+    seen, rows = set(), []
+    for lab in labels:
+        if lab in seen:
+            continue
+        seen.add(lab)
+        m = _LBL_ALLDAY_RE.match(lab)
+        if m and (m.group(3) or "").strip() == "[%s]" % SCHOOL_FEED:
+            dstr, title = m.group(1), m.group(2)
+            r = _sch_parse_range(title)
+            dm = _sch_parse_dismiss(title)
+            start = r[0] if r else dm
+            if start is not None:
+                rows.append({"d": dstr, "min": start, "title": title, "school": True,
+                             "text": "%s · %s — %s [%s]" % (dstr, _sch_fmt(start), title, SCHOOL_FEED)})
+                continue
+            rows.append({"d": dstr, "min": None, "title": title, "school": True, "text": lab})
+            continue
+        if m:
+            rows.append({"d": m.group(1), "min": None, "title": m.group(2), "school": False, "text": lab})
+            continue
+        t = _LBL_TIMED_RE.match(lab)
+        if t:
+            mins = _sch_min(t.group(2), t.group(3), t.group(4))
+            rows.append({"d": t.group(1), "min": mins, "title": t.group(5),
+                         "school": t.group(5).endswith("[%s]" % SCHOOL_FEED), "text": lab})
+            continue
+        rows.append({"d": None, "min": None, "title": lab, "school": False, "text": lab})
+
+    wins = _sch_windows([(r["d"], r["title"]) for r in rows if r["school"] and r["d"]])
+    out_rows = []
+    for r in rows:
+        txt = r["text"]
+        if not r["school"]:
+            hit = _sch_clash(wins.get(r["d"]), r["min"], r["title"])
+            if hit:
+                txt += "\n    %s %s" % (CLASH_MARK, hit)
+        dd = _sch_label_date(r["d"], today) if r["d"] else None
+        out_rows.append(((dd.toordinal() if dd else 10 ** 7),
+                         (-1 if r["min"] is None else r["min"]), txt))
+    out_rows.sort(key=lambda x: (x[0], x[1]))
+    return [x[2] for x in out_rows]
+
+
+def apply_school_schedule_structured(events):
+    """data.json / planner: same rules. School events that carry a time get a
+    real time (so they land in the planner's hour grid); anything of Sean's
+    that starts inside a school window gets the clash mark in its title."""
+    seen, out = set(), []
+    for e in events:
+        key = (e.get("date"), e.get("time"), e.get("title"))
+        if key in seen:
+            continue
+        seen.add(key)
+        out.append(dict(e))
+    school = []
+    for e in out:
+        if e.get("_school"):
+            school.append((e.get("date"), e.get("title") or ""))
+    wins = _sch_windows(school)
+    for e in out:
+        title = e.get("title") or ""
+        if e.get("_school"):
+            if (e.get("time") or "").lower() == "all day":
+                r = _sch_parse_range(title)
+                dm = _sch_parse_dismiss(title)
+                start = r[0] if r else dm
+                if start is not None:
+                    e["time"] = _sch_fmt(start, lead_zero=True)
+            continue
+        tm = re.match(r"^(\d{1,2}):(\d{2})\s*(AM|PM)$", (e.get("time") or "").strip(), re.I)
+        mins = _sch_min(tm.group(1), tm.group(2), tm.group(3)) if tm else None
+        hit = _sch_clash(wins.get(e.get("date")), mins, title)
+        if hit:
+            e["title"] = "%s  %s %s" % (title, CLASH_MARK, hit)
+    for e in out:
+        e.pop("_school", None)
+    return out
+
+
+def highlight_clash(text):
+    """Brief only: show clash lines in the dark red already used for loud
+    rows on this light theme (#8f2020, see the Mismatch card)."""
+    if not text or CLASH_MARK not in text:
+        return text
+    return "\n".join(
+        ('<b style="font-weight:800; color:#8f2020;">%s</b>' % ln) if ln.lstrip().startswith(CLASH_MARK) else ln
+        for ln in text.split("\n"))
 
 
 def get_calendar_events():
@@ -992,6 +1213,12 @@ def get_calendar_events():
               f"\u2192 {len(week_structured)} after dedupe")
 
         print(f"✓ Today: {len(today_events)} | Week: {len(week_events)} | Month: {len(month_events)} events (ICS: {len(ics_today)} today)")
+
+        # School schedule + clash marks (Dec 10 2026) -- see SCHOOL_FEED block
+        week_structured = apply_school_schedule_structured(week_structured)
+        today_events = apply_school_schedule_labels(today_events, today)
+        week_events = apply_school_schedule_labels(week_events, today)
+        month_events = apply_school_schedule_labels(month_events, today)
 
         return {
             "today": "\n\n".join(today_events) if today_events else "No events today.",
@@ -2559,7 +2786,7 @@ def generate_html(welltory, sleep, weather, calendar_events, week_structured=Non
         pool_error_html += f'<div class="pool-error">CALENDAR FEED PROBLEM &mdash; some events may be missing{_crows}</div>' 
 
     cal_json = json.dumps(week_structured or [])
-    cal_today = highlight_ringette(calendar_events.get("today", "No events today."))
+    cal_today = highlight_clash(highlight_ringette(calendar_events.get("today", "No events today.")))
     if body_comp is None:
         body_comp = {}
     bc_weight      = body_comp.get("weight")
@@ -2675,8 +2902,8 @@ def generate_html(welltory, sleep, weather, calendar_events, week_structured=Non
     jlpt = JLPT_WORDS[get_daily_index(len(JLPT_WORDS))]
     jlpt_word = jlpt["word"]; jlpt_level = jlpt["level"]; jlpt_meaning = jlpt["meaning"]
     jlpt_example = jlpt["example"]; jlpt_translation = jlpt["translation"]
-    cal_week = highlight_ringette(calendar_events.get("week", "No events this week."))
-    cal_month = highlight_ringette(calendar_events.get("month", "No events this month."))
+    cal_week = highlight_clash(highlight_ringette(calendar_events.get("week", "No events this week.")))
+    cal_month = highlight_clash(highlight_ringette(calendar_events.get("month", "No events this month.")))
 
     # Build body comp content
     if bc_has_data:
