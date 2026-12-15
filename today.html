@@ -312,11 +312,11 @@ function build(){
   out.forEach(function(e){ if(!e.d) e.d=30; e.end=Math.min(e.s+e.d,1440); });
   /* clash marks: a calendar event against a class, night class or another calendar event */
   out.forEach(function(a){
-    if(a.kind!=='cal'||a.guess&&false) return;
+    if(a.kind!=='cal') return; var ae=a.guess?a.s+1:a.end; /* a guessed length never causes a clash */
     out.forEach(function(b){
       if(a===b||b.kind==='mine'||b.kind==='t5'||b.kind==='brk'||b.soft||b.away) return;
       if(b.kind==='night'&&/practice/i.test(a.t)) return;
-      if(a.s<b.end&&b.s<a.end) a.clash=b.t;
+      if(a.s<(b.guess?b.s+1:b.end)&&b.s<ae) a.clash=b.t;
     });
     if(!a.clash&&a.feedWarn&&!a.moved) a.clash=a.feedWarn;
   });
