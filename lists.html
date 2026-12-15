@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>Update lists</title>
+<script src="./forge-key.js"></script>
+<style>
+*{ margin:0; padding:0; box-sizing:border-box; }
+html,body{ min-height:100%; }
+body{ font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif; color:#eef6ff; background:linear-gradient(180deg,#1a55a3 0,#0d3572 340px,#061c40 1000px) #061c40; }
+.wrap{ max-width:520px; margin:0 auto; padding:18px 16px calc(96px + env(safe-area-inset-bottom)); }
+a{ color:#cfe6ff; font-size:15px; font-weight:600; text-decoration:none; }
+h1{ font-size:26px; line-height:1.25; margin:22px 0 8px; }
+p{ font-size:16px; line-height:1.55; color:rgba(234,244,255,.88); }
+p.bad{ color:#ffc2c2; font-weight:700; }
+textarea{ width:100%; height:180px; margin-top:18px; font:inherit; font-size:16px; line-height:1.4; color:inherit; background:#082655; border:1px solid rgba(122,175,255,.4); border-radius:11px; padding:12px 14px; }
+label{ display:block; font-size:15px; font-weight:700; margin-top:20px; }
+button{ width:100%; margin-top:10px; font:inherit; font-size:16px; font-weight:700; color:#04214a; background:#4a9de8; border:0; border-radius:11px; padding:14px; cursor:pointer; }
+:focus-visible{ outline:2px solid #9ccdff; outline-offset:2px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <a href="./today.html">&larr; Today</a>
+  <h1 id="h">Update lists</h1>
+  <p id="m" role="status"></p>
+  <div id="form"><label for="t">Your lists</label><textarea id="t" spellcheck="false"></textarea><button id="go">Send</button></div>
+</div>
+<script>
+/* Receives the two Reminders lists from the iPhone shortcut and saves them to the
+   private feed with the passcode saved in this browser (Dec 15 2026). The lists arrive
+   after the # in the address, which browsers never send to a server, and are wiped from
+   the address as soon as they are read.
+   Text:  ACTIVE / one item per line / INBOX / one item per line */
+var FEED='https://forge-input.yoseanreid.workers.dev/reminders', $=function(i){ return document.getElementById(i); };
+function say(h,m,bad,form){ $('h').textContent=h; $('m').textContent=m; $('m').className=bad?'bad':''; $('form').hidden=!form; }
+function split(s){
+  var o={}, k='week';
+  String(s||'').split(/\r?\n|\u2028|\u2029/).forEach(function(l){
+    l=l.trim(); if(!l) return;
+    if(/^active:?$/i.test(l)){ k='week'; return; }
+    if(/^inbox:?$/i.test(l)){ k='inbox'; return; }
+    (o[k]=o[k]||[]).push(l);
+  });
+  return o;
+}
+function n(c,w){ return c+(c===1?' item':' items')+' in '+w; }
+var busy=false;
+function send(text){
+  if(busy) return; $('t').value=text;
+  var o=split(text), b={};
+  if(o.week) b.week=o.week.join('\n'); if(o.inbox) b.inbox=o.inbox.join('\n');
+  if(!o.week&&!o.inbox){ say('Nothing came through','Your saved lists weren’t changed.',1,1); return; }
+  if(!ForgeKey.get()){ say('Passcode needed','Tap the blue bar, save your passcode, then run the shortcut again. Your saved lists weren’t changed.',1,0); fetch(FEED).catch(function(){}); return; }
+  busy=true; say('Saving your lists','One moment.');
+  fetch(FEED,{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify(b)})
+  .then(function(r){ return r.json().catch(function(){ return {}; }).then(function(d){ if(r.status===401) throw {m:'The passcode saved here isn’t right. Tap the blue bar to fix it.'}; if(!r.ok||!d.ok) throw {m:'The feed answered but didn’t save ('+(d.stage||d.error||r.status)+'). Wait a few minutes and press Send.'}; }); })
+  .then(function(){
+    var parts=[]; if(o.week) parts.push(n(o.week.length,'Active this week')); if(o.inbox) parts.push(n(o.inbox.length,'your inbox'));
+    var miss=!o.week?' Active this week came through empty, so its last copy was kept.':(!o.inbox?' The inbox came through empty, so its last copy was kept.':'');
+    say('Lists updated','Saved '+parts.join(' and ')+'.'+miss+(miss?'':' Opening Today.'),0,0);
+    if(!miss) setTimeout(function(){ location.replace('./today.html'); },1600);
+  },function(e){ say('Not saved',(e&&e.m)||'Couldn’t reach the feed. Check your connection and press Send.',1,1); })
+  .then(function(){ busy=false; });
+}
+function read(){
+  var h=location.hash.slice(1); if(!h) return false;
+  try{ history.replaceState(null,'',location.pathname); }catch(e){}
+  var t=h; try{ t=decodeURIComponent(h); }catch(e){}
+  send(t); return true;
+}
+addEventListener('hashchange',read);
+$('go').onclick=function(){ send($('t').value); };
+if(!read()) say('Update lists','Run the Sync Forge Reminders shortcut, or paste your lists here.',0,1);
+</script>
+</body>
+</html>
