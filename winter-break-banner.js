@@ -11,7 +11,7 @@
     a.setAttribute('style','display:block;margin:0 0 12px;padding:11px 14px;border-radius:12px;background:linear-gradient(135deg,#1450c8,#5b3fd0);color:#fff;text-decoration:none;font:600 14px/1.4 -apple-system,BlinkMacSystemFont,Segoe UI,Roboto,Helvetica,Arial,sans-serif;border:1px solid rgba(255,255,255,.28);');
     a.innerHTML='<span style="display:block;font-size:10.5px;letter-spacing:.18em;text-transform:uppercase;opacity:.85;font-weight:800;">Winter Break &middot; Day '+n+' of 16</span>'
       +'<span style="display:block;margin-top:2px;">'+SHORT[k]+'</span>'
-      +'<span style="display:block;margin-top:4px;font-size:12px;opacity:.85;font-weight:500;">Pause &middot; Slow &middot; Not relevant &middot; If-then &middot; Three answers &middot; Second question &middot; Approach &middot; Room read &middot; Placed &middot; Loop &rarr;</span>';
+      +'<span style="display:block;margin-top:4px;font-size:12px;opacity:.85;font-weight:500;">Pause &middot; Slow &middot; Not relevant &middot; If-then &middot; Three answers &middot; Second question &middot; Approach &middot; Room read &middot; Next use &middot; Loop &rarr;</span>';
     var host=document.querySelector('.wrap')||document.querySelector('.container')||document.body;
     host.insertBefore(a, host.firstChild);
   }catch(e){}
