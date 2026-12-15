@@ -154,9 +154,11 @@
     <div class="date-block">
       <div class="date-main">Tuesday</div>
       <div style="font-size:11px; color:var(--muted);">December 15, 2026</div>
-      <div class="date-time" id="live-clock">12:07 PM</div>
+      <div class="date-time" id="live-clock">12:33 PM</div>
     </div>
   </div>
+
+  <a href="./today.html" id="today-link" style="display:flex; align-items:center; justify-content:space-between; gap:12px; margin:0 0 14px; padding:15px 18px; border-radius:14px; background:linear-gradient(135deg,#1450c8,#2f86e0); color:#fff; text-decoration:none; font-size:17px; font-weight:800;"><span>Today, hour by hour<span style="display:block; font-size:13px; font-weight:500; margin-top:2px;">Classes, appointments and your lists</span></span><span style="font-size:22px;">&rarr;</span></a>
 
 
 
@@ -194,7 +196,7 @@
   <div class="card">
     <div class="card-header"><span class="card-icon">&#x1F3AF;&#x1F334;</span><span>Today&rsquo;s Five</span></div>
     <div id="today-five-host"></div>
-    <div class="mini-card"><div class="mini-detail"><a href="planner.html">Open the day planner &#8594;</a><br><span style="font-size:12px;">Hour-by-hour grid with the calendar auto-filled. Set or edit the five here.</span></div></div>
+    <div class="mini-card"><div class="mini-detail"><a href="planner.html">Open the day planner &#8594;</a><br><span style="font-size:12px;">Set or edit the five here. The hour-by-hour view is on the <a href="./today.html">Today page</a>.</span></div></div>
   </div>
 
 
@@ -571,7 +573,7 @@ Wed Jan 13 — CT-ABCD (all day) [Richmond Secondary]</pre></div>
   <div class="card"><div class="card-header"><span class="card-icon">🎸🌴</span><span>Upcoming Metal Shows</span></div><div class="mini-card"><div class="mini-detail">No upcoming shows.</div></div></div>
 
 
-  <div class="footer">🌴 FORGE OS · DECEMBER 15, 2026 · 12:07 PM · theseanman.github.io/forge-daily-brief<span id="sync-state"></span></div>
+  <div class="footer">🌴 FORGE OS · DECEMBER 15, 2026 · 12:33 PM · theseanman.github.io/forge-daily-brief<span id="sync-state"></span></div>
 
 </div>
 
@@ -694,7 +696,7 @@ function tick() {
     el.textContent = now.toLocaleTimeString('en-US', {hour:'2-digit',minute:'2-digit'});
   }
 }
-window.FORGE_CALENDAR = [{"date": "Tue Dec 15", "time": "03:00 PM", "title": "Shutdown card"}, {"date": "Tue Dec 15", "time": "03:10 PM", "title": "Marking / FLA prep batch"}, {"date": "Tue Dec 15", "time": "04:00 PM", "title": "Sauna (set the time limit first)"}, {"date": "Tue Dec 15", "time": "08:30 PM", "title": "Desk offload (evening.html)"}, {"date": "Tue Dec 15", "time": "10:30 PM", "title": "Wind-down \u2192 lights out 23:00"}, {"date": "Wed Dec 16", "time": "12:30 PM", "title": "UBC ultrasound"}, {"date": "Wed Dec 16", "time": "03:15 PM", "title": "Lift (school gym)"}, {"date": "Wed Dec 16", "time": "08:45 PM", "title": "Course block \u2014 Self-Evidence"}, {"date": "Sat Dec 19", "time": "08:00 AM", "title": "Weekend course block: claim the first open 60\u201390 min"}, {"date": "Sun Dec 20", "time": "08:00 PM", "title": "Sunday review + pick course tasks"}, {"date": "Mon Dec 21", "time": "08:30 AM", "title": "Course block \u2014 Self-Evidence (break)"}, {"date": "Mon Dec 21", "time": "03:00 PM", "title": "Lift (home kit, break)"}, {"date": "Tue Dec 15", "time": "All day", "title": "EFGH"}, {"date": "Wed Dec 16", "time": "All day", "title": "A-PLT-BCD"}, {"date": "Thu Dec 17", "time": "All day", "title": "E-PLT-FGH"}, {"date": "Thu Dec 17", "time": "06:30 PM", "title": "Layna \u2014 U12A Practice \u00b7 Richmond Ice Centre Coliseum \u00b7 Share ice with U12B"}, {"date": "Thu Dec 17", "time": "08:00 PM", "title": "Kayla \u2014 U16 Practice \u00b7 Richmond Ice Centre Coliseum \u00b7 Share ice with U19"}, {"date": "Fri Dec 18", "time": "All day", "title": "Breakfast with Santa"}, {"date": "Fri Dec 18", "time": "All day", "title": "ABCD"}, {"date": "Fri Dec 18", "time": "04:30 AM", "title": "ONE Friday Fights 183 & The Inner Circle 43"}, {"date": "Fri Dec 18", "time": "05:15 PM", "title": "Kayla \u2014 1 Practice \u00b7 Richmond Ice Centre Igloo"}, {"date": "Fri Dec 18", "time": "07:00 PM", "title": "ONE Fight Night 50"}, {"date": "Sun Dec 20", "time": "06:15 PM", "title": "Kayla \u2014 U16 at BNWRA U16-1 \u00b7 Rosemary Brown Recreation Centre - Rink B (Burnaby)"}, {"date": "Mon Dec 21", "time": "All day", "title": "Winter Break"}, {"date": "Mon Dec 21", "time": "All day", "title": "School Closed Dec. 21 - Jan. 1"}, {"date": "Mon Dec 21", "time": "12:00 PM", "title": "RMT - Private Visit - 60 mins with Roland Boros for Sean Reid"}];
+window.FORGE_CALENDAR = [{"date": "Tue Dec 15", "time": "03:00 PM", "title": "Shutdown card", "mins": 10}, {"date": "Tue Dec 15", "time": "03:10 PM", "title": "Marking / FLA prep batch", "mins": 40}, {"date": "Tue Dec 15", "time": "04:00 PM", "title": "Sauna (set the time limit first)", "mins": 35}, {"date": "Tue Dec 15", "time": "08:30 PM", "title": "Desk offload (evening.html)", "mins": 15}, {"date": "Tue Dec 15", "time": "10:30 PM", "title": "Wind-down \u2192 lights out 23:00", "mins": 30}, {"date": "Wed Dec 16", "time": "12:30 PM", "title": "UBC ultrasound", "mins": 60}, {"date": "Wed Dec 16", "time": "03:15 PM", "title": "Lift (school gym)", "mins": 45}, {"date": "Wed Dec 16", "time": "08:45 PM", "title": "Course block \u2014 Self-Evidence", "mins": 60}, {"date": "Sat Dec 19", "time": "08:00 AM", "title": "Weekend course block: claim the first open 60\u201390 min", "mins": 10}, {"date": "Sun Dec 20", "time": "08:00 PM", "title": "Sunday review + pick course tasks", "mins": 15}, {"date": "Mon Dec 21", "time": "08:30 AM", "title": "Course block \u2014 Self-Evidence (break)", "mins": 90}, {"date": "Mon Dec 21", "time": "03:00 PM", "title": "Lift (home kit, break)", "mins": 45}, {"date": "Tue Dec 15", "time": "All day", "title": "EFGH"}, {"date": "Wed Dec 16", "time": "All day", "title": "A-PLT-BCD"}, {"date": "Thu Dec 17", "time": "All day", "title": "E-PLT-FGH"}, {"date": "Thu Dec 17", "time": "06:30 PM", "title": "Layna \u2014 U12A Practice \u00b7 Richmond Ice Centre Coliseum \u00b7 Share ice with U12B", "mins": 60}, {"date": "Thu Dec 17", "time": "08:00 PM", "title": "Kayla \u2014 U16 Practice \u00b7 Richmond Ice Centre Coliseum \u00b7 Share ice with U19", "mins": 60}, {"date": "Fri Dec 18", "time": "All day", "title": "Breakfast with Santa"}, {"date": "Fri Dec 18", "time": "All day", "title": "ABCD"}, {"date": "Fri Dec 18", "time": "04:30 AM", "title": "ONE Friday Fights 183 & The Inner Circle 43", "mins": 300}, {"date": "Fri Dec 18", "time": "05:15 PM", "title": "Kayla \u2014 1 Practice \u00b7 Richmond Ice Centre Igloo", "mins": 60}, {"date": "Fri Dec 18", "time": "07:00 PM", "title": "ONE Fight Night 50", "mins": 360}, {"date": "Sun Dec 20", "time": "06:15 PM", "title": "Kayla \u2014 U16 at BNWRA U16-1 \u00b7 Rosemary Brown Recreation Centre - Rink B (Burnaby)", "mins": 75}, {"date": "Mon Dec 21", "time": "All day", "title": "Winter Break"}, {"date": "Mon Dec 21", "time": "All day", "title": "School Closed Dec. 21 - Jan. 1"}, {"date": "Mon Dec 21", "time": "12:00 PM", "title": "RMT - Private Visit - 60 mins with Roland Boros for Sean Reid", "mins": 60}];
 window.FORGE_GEN_DATE = "2026-12-15";
 window.onload = function() {
   pimgPaint(); pimgPull(); setInterval(tick, 1000);
