@@ -245,15 +245,15 @@
   <div id="round-host"></div>
 
   <div class="sect">
-    <div class="sect-h"><span>&#127919; Top 5 &mdash; <span id="t5day">Today</span></span><span class="hint">set an hour to place it below</span></div>
+    <div class="sect-h"><span>&#127919; Top 5 &mdash; <span id="t5day">Today</span></span><span class="hint">set an hour to place it on the Today page</span></div>
     <div class="panel" id="top5"></div>
   </div>
 
 
 
   <div class="sect">
-    <div class="sect-h"><span>&#128336; Hour by Hour</span><span class="hint">nothing is ever removed</span></div>
-    <div class="grid panel" id="grid"></div>
+    <div class="sect-h"><span>&#128336; Hour by Hour</span></div>
+    <a class="btn-secondary" href="./today.html" style="text-align:center; text-decoration:none; margin-top:0;">Open the Today page &rarr;</a>
   </div>
 
   <div class="sect">
@@ -302,7 +302,8 @@ var K_APPROACH = 'forge-approach'; /* approach mechanic tally */
 /* ---------- cloud sync ---------- */
 var SYNC_URL = 'https://forge-sync.yoseanreid.workers.dev';
 var K_FRAME = 'forge-frame'; /* install30: read for the off-day flag and the fight */
-var SYNC_KEYS = [K_TOP5, K_PLAN, K_BACKLOG, K_FUN, 'forge-week-rocks', K_MUSHIN, K_PROJ, K_PARKED, K_REPS, K_FRAME, K_APPROACH]; /* install22, install30, approach */
+/* Dec 15 2026: forge-dayplan belongs to today.html now; this page no longer pulls or pushes it */
+var SYNC_KEYS = [K_TOP5, K_BACKLOG, K_FUN, 'forge-week-rocks', K_MUSHIN, K_PROJ, K_PARKED, K_REPS, K_FRAME, K_APPROACH]; /* install22, install30, approach */
 
 function syncBadge(state) {
   var el = document.getElementById('sync-badge');
@@ -506,8 +507,7 @@ function restoreBackup(){
   var b = readJSON(K_BACKUP, null);
   if (!b) { alert('No backup found in this browser.'); return; }
   if (!confirm('Restore the last backup from ' + new Date(b.saved).toLocaleString() + '? Anything currently here will be replaced.')) return;
-  writeJSON(K_PLAN, b.plan || {});
-  writeJSON(K_TOP5, b.top5 || {});
+  writeJSON(K_TOP5, b.top5 || {}); /* the hour-by-hour plan lives on today.html and is left alone */
   writeJSON(K_BACKLOG, b.backlog || []);
   writeJSON(K_FUN, b.fun || []);
   document.getElementById('warn').style.display = 'none';
@@ -532,11 +532,9 @@ function paintMeta(){
 function checkEmptyWarning(){
   var w = document.getElementById('warn');
   var b = readJSON(K_BACKUP, null);
-  var plan = loadPlan();
   var t5 = loadTop5();
-  var planEmpty = true; for (var k in plan) if (plan[k]) planEmpty = false;
   var t5Empty = true; for (var i = 0; i < 5; i++) if (t5[i].t) t5Empty = false;
-  if (planEmpty && t5Empty && b && (Object.keys(b.plan||{}).length || Object.keys(b.top5||{}).length)) {
+  if (t5Empty && b && (Object.keys(b.top5||{}).length)) {
     document.getElementById('warntext').textContent =
       'This day looks empty, but a backup exists from ' + new Date(b.saved).toLocaleString() + '.';
     w.style.display = 'block';
@@ -1592,9 +1590,8 @@ function setDay(off){
 }
 function clearDay(){
   var label = isToday() ? "today's" : "tomorrow's";
-  if (!confirm('Clear ' + label + ' hour grid AND Top 5?\n\nThis cannot be undone from here (a backup is kept).')) return;
-  if (!confirm('Really clear ' + label + ' plan?')) return;
-  var all = readJSON(K_PLAN, {}); delete all[dayKey()]; writeJSON(K_PLAN, all);
+  if (!confirm('Clear ' + label + ' Top 5?\n\nThis cannot be undone from here (a backup is kept).')) return;
+  if (!confirm('Really clear ' + label + ' Top 5?')) return;
   var t5 = readJSON(K_TOP5, {}); delete t5[dayKey()]; writeJSON(K_TOP5, t5);
   afterSave(); renderAll();
 }
@@ -1615,8 +1612,7 @@ function importIO(){
   var b;
   try { b = JSON.parse(io.value); } catch(e){ alert('That is not valid backup text.'); return; }
   if (!confirm('Replace everything with this backup?')) return;
-  writeJSON(K_PLAN, b.plan || {});
-  writeJSON(K_TOP5, b.top5 || {});
+  writeJSON(K_TOP5, b.top5 || {}); /* the hour-by-hour plan lives on today.html and is left alone */
   writeJSON(K_BACKLOG, b.backlog || []);
   writeJSON(K_FUN, b.fun || []);
   renderAll(); alert('Restored.');

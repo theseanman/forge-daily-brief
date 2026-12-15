@@ -656,6 +656,39 @@ def fetch_events_for_range(calendars, start, end):
     all_events.sort(key=lambda x: x[0])
     return [e[1] for e in all_events]
 
+def _event_minutes(vevent):
+    """Length of a timed event in minutes for the Today page, or 0 when the
+    event has no usable end. Never raises: a missing end must not cost Sean
+    the event itself. Added Dec 15 2026."""
+    try:
+        if hasattr(vevent, "dtend"):
+            span = vevent.dtend.value - vevent.dtstart.value
+        elif hasattr(vevent, "duration"):
+            span = vevent.duration.value
+        else:
+            return 0
+        mins = int(span.total_seconds() // 60)
+        return mins if 0 < mins <= 1440 else 0
+    except Exception:
+        return 0
+
+
+def _ics_minutes(start_raw, end_raw):
+    """Same, for raw ICS stamps. Both ends must be written the same way (both
+    UTC or both local); anything else returns 0 rather than a guess."""
+    try:
+        if not end_raw or "T" not in start_raw or "T" not in end_raw:
+            return 0
+        if start_raw.endswith("Z") != end_raw.endswith("Z"):
+            return 0
+        a = datetime.strptime(start_raw[:15], "%Y%m%dT%H%M%S")
+        b = datetime.strptime(end_raw[:15], "%Y%m%dT%H%M%S")
+        mins = int((b - a).total_seconds() // 60)
+        return mins if 0 < mins <= 1440 else 0
+    except Exception:
+        return 0
+
+
 def fetch_events_structured(calendars, start, end):
     """Fetch events as structured list for JSONBin storage."""
     all_events = []
@@ -674,7 +707,8 @@ def fetch_events_structured(calendars, start, end):
                             "sort_key": str(dtstart),
                             "date": dtstart.strftime('%a %b %d'),
                             "time": dtstart.strftime('%I:%M %p'),
-                            "title": summary
+                            "title": summary,
+                            "mins": _event_minutes(vevent)
                         })
                     else:
                         all_events.append({
@@ -693,7 +727,13 @@ def fetch_events_structured(calendars, start, end):
             CALENDAR_ERRORS.append(f"iCloud calendar '{_calname}': {_bad_events} event(s) unparseable")
     all_events.sort(key=lambda x: x["sort_key"])
     # Remove sort_key from final output
-    return [{"date": e["date"], "time": e["time"], "title": e["title"]} for e in all_events]
+    out = []
+    for e in all_events:
+        row = {"date": e["date"], "time": e["time"], "title": e["title"]}
+        if e.get("mins"):
+            row["mins"] = e["mins"]
+        out.append(row)
+    return out
 
 
 CALENDAR_ERRORS = []
@@ -857,6 +897,7 @@ def fetch_ics_structured(start_dt, end_dt):
             try:
                 summary = feed_name
                 dtstart_raw = ""
+                dtend_raw = ""
                 _summary_raw = ""
                 _location = ""
                 for line in block.splitlines():
@@ -866,6 +907,8 @@ def fetch_ics_structured(start_dt, end_dt):
                         _location = line.split(":", 1)[-1]
                     elif line.startswith("DTSTART") and not dtstart_raw:
                         dtstart_raw = line.split(":", 1)[-1].strip()
+                    elif line.startswith("DTEND") and not dtend_raw:
+                        dtend_raw = line.split(":", 1)[-1].strip()
                 if _summary_raw:
                     summary = format_ics_summary(feed_name, _summary_raw, _location)
                 if not dtstart_raw:
@@ -888,13 +931,17 @@ def fetch_ics_structured(start_dt, end_dt):
                     _future += 1
 
                 if start_dt <= dt_sort < end_dt:
-                    out.append({
+                    _row = {
                         "date": dt_sort.strftime("%a %b %d"),
                         "time": time_label,
                         "title": summary,
                         "_sort": dt_sort.isoformat(),
                         "_school": feed_name == SCHOOL_FEED,
-                    })
+                    }
+                    _mins = _ics_minutes(dtstart_raw, dtend_raw)
+                    if _mins:
+                        _row["mins"] = _mins
+                    out.append(_row)
                     found += 1
             except Exception:
                 continue
@@ -1140,6 +1187,8 @@ def apply_school_schedule_structured(events):
                 start = r[0] if r else dm
                 if start is not None:
                     e["time"] = _sch_fmt(start, lead_zero=True)
+                    if r:
+                        e["mins"] = r[1] - r[0]
             continue
         tm = re.match(r"^(\d{1,2}):(\d{2})\s*(AM|PM)$", (e.get("time") or "").strip(), re.I)
         mins = _sch_min(tm.group(1), tm.group(2), tm.group(3)) if tm else None
@@ -1681,6 +1730,15 @@ def render_prediction_card():
         '  })();\n'
         '  </script>\n'
     )
+
+
+def render_today_link():
+    """Link to today.html, the hour-by-hour page. Plain string, relative link
+    (an absolute one opens a different storage jar on iOS). Added Dec 15 2026."""
+    return ('  <a href="./today.html" id="today-link" style="display:flex; align-items:center; justify-content:space-between; gap:12px; margin:0 0 14px; padding:15px 18px; border-radius:14px; '
+            'background:linear-gradient(135deg,#1450c8,#2f86e0); color:#fff; text-decoration:none; font-size:17px; font-weight:800;">'
+            '<span>Today, hour by hour<span style="display:block; font-size:13px; font-weight:500; margin-top:2px;">Classes, appointments and your lists</span></span>'
+            '<span style="font-size:22px;">&rarr;</span></a>')
 
 
 def render_winter_break(today):
@@ -2771,6 +2829,7 @@ def generate_html(welltory, sleep, weather, calendar_events, week_structured=Non
     triad_block = '' if 'triad' in PARKED_CARDS else render_triad(day_of_year)
     protocol_block = render_summer_protocol()
     winter_card = render_winter_break(now.date())
+    today_link = render_today_link()
     practice_card = '' if 'practice' in PARKED_CARDS else render_practice_card()
     prediction_card = render_prediction_card()
     protocol_links = render_protocol_links()
@@ -3310,6 +3369,8 @@ def generate_html(welltory, sleep, weather, calendar_events, week_structured=Non
     </div>
   </div>
 
+{today_link}
+
 {winter_card}
 
   <div class="input-banner">
@@ -3339,7 +3400,7 @@ def generate_html(welltory, sleep, weather, calendar_events, week_structured=Non
   <div class="card">
     <div class="card-header"><span class="card-icon">&#x1F3AF;&#x1F334;</span><span>Today&rsquo;s Five</span></div>
     <div id="today-five-host"></div>
-    <div class="mini-card"><div class="mini-detail"><a href="planner.html">Open the day planner &#8594;</a><br><span style="font-size:12px;">Hour-by-hour grid with the calendar auto-filled. Set or edit the five here.</span></div></div>
+    <div class="mini-card"><div class="mini-detail"><a href="planner.html">Open the day planner &#8594;</a><br><span style="font-size:12px;">Set or edit the five here. The hour-by-hour view is on the <a href="./today.html">Today page</a>.</span></div></div>
   </div>
 
 {practice_status_card}
