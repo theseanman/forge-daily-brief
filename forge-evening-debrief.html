@@ -3,6 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
+<script src="./forge-key.js"></script>
 <title>FORGE OS · Evening Debrief</title>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@2.44.0/tabler-icons.min.css">
 <style>
@@ -288,7 +289,7 @@
         <span style="font-size:11px; color:var(--muted);" id="reminder-status">Loading reminders...</span>
         <button class="sync-btn" onclick="loadReminders()"><i class="ti ti-refresh"></i> Sync</button>
       </div>
-      <div id="todo-list"><div class="loading-row"><div class="spinner"></div>Fetching from jsonbin...</div></div>
+      <div id="todo-list"><div class="loading-row"><div class="spinner"></div>Loading reminders...</div></div>
       <div class="field-label" style="margin:16px 0 6px;">Predictions due <span style="color:var(--muted); font-weight:400; text-transform:none; letter-spacing:0;">&mdash; from Think Like Boyd</span></div>
       <div id="pred-due"></div>
       <div style="margin:6px 0 2px;"><a href="./think-like-boyd.html" style="font-size:11px; color:var(--blue); text-decoration:none; letter-spacing:0.08em;">Open Predict &rarr;</a></div>
@@ -583,7 +584,7 @@
 </div>
 
 <script>
-const JSONBIN_URL = 'https://api.jsonbin.io/v3/b/6a1f705cda38895dfe7e4f97/latest';
+const REMINDERS_URL = 'https://forge-input.yoseanreid.workers.dev/reminders';
 const STEPS = 8;
 let currentStep = 0;
 const espRatings = {};
@@ -629,12 +630,14 @@ function updatePips() {
 async function loadReminders() {
   const list = document.getElementById('todo-list');
   const status = document.getElementById('reminder-status');
-  if (list) list.innerHTML = '<div class="loading-row"><div class="spinner"></div>Fetching from jsonbin...</div>';
+  if (list) list.innerHTML = '<div class="loading-row"><div class="spinner"></div>Loading reminders...</div>';
   if (status) status.textContent = 'Syncing...';
   try {
-    const res = await fetch(JSONBIN_URL);
+    const res = await fetch(REMINDERS_URL);
+    if (!res.ok) throw new Error(res.status);
     const data = await res.json();
-    const raw = data.record && data.record.week ? data.record.week : [];
+    if (data.ok === false) throw new Error('reminders unavailable');
+    const raw = data.week || [];
     reminders = [];
     if (typeof raw === 'string') {
       raw.split('\n').forEach((line, i) => {

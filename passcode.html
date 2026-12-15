@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="robots" content="noindex">
+<title>Passcode</title>
+<script src="./forge-key.js"></script>
+<style>
+*{ margin:0; padding:0; box-sizing:border-box; }
+html,body{ min-height:100%; }
+body{ font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif; color:#eef6ff; background:linear-gradient(180deg,#1a55a3 0,#0d3572 340px,#061c40 1000px) #061c40; }
+.wrap{ max-width:520px; margin:0 auto; padding:18px 16px 60px; }
+a{ color:#cfe6ff; font-size:15px; font-weight:600; text-decoration:none; }
+h1{ font-size:26px; margin:22px 0 8px; }
+p{ font-size:15.5px; line-height:1.55; color:rgba(234,244,255,.86); }
+label{ display:block; font-weight:700; font-size:15px; margin:22px 0 7px; }
+.in{ display:flex; gap:8px; }
+input{ flex:1; min-width:0; font:inherit; font-size:17px; color:inherit; background:#082655; border:1px solid rgba(122,175,255,.4); border-radius:11px; padding:13px 14px; }
+button{ font:inherit; font-size:15.5px; font-weight:700; color:#eef6ff; background:#082655; border:1px solid rgba(122,175,255,.4); border-radius:11px; padding:13px 16px; cursor:pointer; }
+button.go{ width:100%; margin-top:10px; background:#4a9de8; color:#04214a; border-color:transparent; }
+:focus-visible{ outline:2px solid #9ccdff; outline-offset:2px; }
+#msg{ margin-top:14px; min-height:24px; font-weight:700; }
+#msg.bad{ color:#ffc2c2; }
+h2{ font-size:17px; margin:26px 0 8px; }
+.row{ display:flex; justify-content:space-between; gap:14px; padding:13px 15px; border-radius:11px; background:rgba(5,22,52,.5); border:1px solid rgba(122,175,255,.26); margin-bottom:7px; font-size:15px; }
+.row b{ text-align:right; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <a id="back" href="./">&larr; Back</a>
+  <h1>Passcode</h1>
+  <p>Your planner, logs, reminders and health history ask for this passcode. You enter it once on each device. If you open a page from more than one home screen icon, each icon may ask once.</p>
+  <form id="f" autocomplete="off">
+    <label for="k">Passcode</label>
+    <div class="in"><input id="k" type="password" autocapitalize="none" autocorrect="off" spellcheck="false"><button type="button" id="eye" aria-pressed="false">Show</button></div>
+    <button class="go">Save on this device</button>
+  </form>
+  <p id="msg" role="status"></p>
+  <h2>Status</h2>
+  <div class="row"><span>This device</span><b id="s0"></b></div>
+  <div class="row"><span>Planner and logs</span><b id="s1">Checking</b></div>
+  <div class="row"><span>Reminders and health</span><b id="s2">Checking</b></div>
+</div>
+<script>
+var $=function(i){ return document.getElementById(i); }, B=/[?&]back=([\w-]+\.html)/.exec(location.search);
+if(B) $('back').href='./'+B[1];
+function words(d){ return d.down?'Can’t reach it':(d.old?'Not updated yet':(!d.locked?'Open, not locked':(d.passcode?'Locked, and you’re in':'Locked'))); }
+function look(key){ return Promise.all(ForgeKey.feeds.map(function(f){ return ForgeKey.check(f,key); })).then(function(r){ $('s1').textContent=words(r[0]); $('s2').textContent=words(r[1]); $('s0').textContent=ForgeKey.get()?'Passcode saved':'No passcode saved'; return r; }); }
+function say(t,bad){ $('msg').textContent=t; $('msg').className=bad?'bad':''; }
+$('eye').onclick=function(){ var s=$('k').type==='password'; $('k').type=s?'text':'password'; this.textContent=s?'Hide':'Show'; this.setAttribute('aria-pressed',s); };
+$('f').onsubmit=function(e){
+  e.preventDefault(); var v=$('k').value.trim(); if(!v){ say('Type the passcode first.',1); return; }
+  if(!/^[\x20-\x7e]+$/.test(v)){ say('Use plain letters, numbers, spaces and hyphens only.',1); return; }
+  say('Checking');
+  look(v).then(function(r){
+    if(r.some(function(d){ return d.old; })){ say('Not saved. Both Cloudflare files need updating first, or syncing would stop.',1); return; }
+    if(r.some(function(d){ return d.down; })){ say('Not saved. Couldn’t reach the feeds. Try again in a minute.',1); return; }
+    if(r.some(function(d){ return d.locked&&!d.passcode; })){ say('That passcode isn’t right. Nothing was changed.',1); return; }
+    if(!ForgeKey.set(v)){ say('This browser is blocking storage, so it couldn’t be saved.',1); return; }
+    $('k').value=''; $('s0').textContent='Passcode saved';
+    say(r.every(function(d){ return d.locked; })?'Saved. You’re in.':'Saved on this device. The feeds aren’t locked yet.');
+  });
+};
+look(ForgeKey.get());
+</script>
+</body>
+</html>

@@ -5,7 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
-  <title>FORGE Day Plan</title>
+  <script src="./forge-key.js"></script>
+<title>FORGE Day Plan</title>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; }
     body {
@@ -1018,9 +1019,11 @@ var K_RSEEN = 'forge-reminders-seen';
 
 function fetchReminders(){
   fetch(REMINDERS_URL, { headers: { 'Accept':'application/json' } })
-    .then(function(r){ return r.json(); })
+    .then(function(r){ if (!r.ok) throw new Error(r.status); return r.json(); })
     .then(function(d){
-      var text = (d && d.week) || '';
+      /* a refused or failed read must never look like an empty list: that would clear the backlog */
+      if (!d || d.ok === false || typeof d.week !== 'string') throw new Error('reminders unavailable');
+      var text = d.week;
       var items = text.split('\n').map(function(x){ return x.trim(); }).filter(function(x){ return x; });
       var seen = readJSON(K_RSEEN, null);
       var existing = loadList(K_BACKLOG);
