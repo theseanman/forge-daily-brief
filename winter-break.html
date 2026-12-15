@@ -1,0 +1,526 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Winter Break Protocol</title>
+<style>
+  :root{
+    --bg-deep:#061c40; --bg-mid:#0d3572; --accent:#4a9de8; --accent-hi:#7fbfff;
+    --ink:#eaf4ff; --ink-dim:rgba(234,244,255,.78); --ink-quiet:rgba(234,244,255,.5);
+    --gold:#f5d76e; --panel:rgba(74,157,232,.10); --line:rgba(122,175,255,.22);
+    --teal:#3fd0c0; --red:#ff8a8a; --violet:#b48cff;
+  }
+  *{ margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  html,body{ min-height:100%; font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    background:radial-gradient(ellipse at 50% -8%, #1e5aa8 0%, var(--bg-mid) 42%, var(--bg-deep) 100%);
+    background-attachment:fixed; color:var(--ink); }
+  .wrap{ max-width:680px; margin:0 auto; padding:20px 16px calc(40px + env(safe-area-inset-bottom)); }
+  .topbar{ display:flex; align-items:center; justify-content:space-between; gap:10px; margin-bottom:14px; }
+  a.back{ color:var(--ink-quiet); text-decoration:none; font-size:12px; letter-spacing:.16em; text-transform:uppercase; font-weight:700; }
+  .toggle{ display:flex; gap:4px; background:rgba(9,36,80,.5); border:1px solid var(--line); border-radius:999px; padding:3px; }
+  .toggle button{ border:0; background:transparent; color:var(--ink-dim); font-size:12.5px; font-weight:800; letter-spacing:.1em; text-transform:uppercase;
+    padding:8px 13px; border-radius:999px; cursor:pointer; }
+  .toggle button.on{ background:var(--accent); color:#06264f; }
+  h1{ font-size:26px; font-weight:300; letter-spacing:-.01em; margin:2px 0 2px; }
+  .sub{ font-size:13px; color:var(--ink-dim); margin-bottom:16px; line-height:1.5; }
+  a.inl{ color:var(--accent-hi); }
+
+  /* photo slot */
+  .photo{ position:relative; width:100%; height:170px; border-radius:16px; overflow:hidden; margin-bottom:20px;
+    border:1px dashed var(--line); background:rgba(9,36,80,.35); display:flex; align-items:center; justify-content:center;
+    background-size:cover; background-position:center; cursor:pointer; }
+  .photo.set{ border-style:solid; }
+  .photo .ph-hint{ font-size:12.5px; letter-spacing:.16em; text-transform:uppercase; color:var(--ink-quiet); font-weight:700; text-align:center; padding:0 20px; }
+  .photo .ph-edit{ position:absolute; right:10px; bottom:10px; background:rgba(6,30,70,.72); color:#fff; font-size:11px; letter-spacing:.12em;
+    text-transform:uppercase; font-weight:800; padding:7px 12px; border-radius:999px; display:none; }
+  .photo.set .ph-edit{ display:block; }
+  .photo.set .ph-hint{ display:none; }
+
+  /* cards */
+  .card{ background:var(--panel); border:1px solid var(--line); border-left:4px solid var(--accent); border-radius:14px; padding:15px 16px; margin-bottom:13px; }
+  .card.teal{ border-left-color:var(--teal); background:rgba(63,208,192,.08); }
+  .card.gold{ border-left-color:var(--gold); background:rgba(245,215,110,.08); }
+  .card.red{ border-left-color:var(--red); background:rgba(255,138,138,.08); }
+  .card.violet{ border-left-color:var(--violet); background:rgba(180,140,255,.09); }
+  .p-head{ display:flex; align-items:baseline; gap:9px; margin-bottom:4px; flex-wrap:wrap; }
+  .p-num{ font-size:12px; font-weight:800; color:var(--accent-hi); letter-spacing:.1em; }
+  .p-name{ font-size:18px; font-weight:700; }
+  .p-ess{ font-size:13.5px; color:var(--ink-dim); font-style:italic; line-height:1.5; margin-bottom:10px; }
+  .trig{ font-size:13px; line-height:1.5; margin:4px 0 8px; color:var(--ink-dim); }
+  .trig b{ color:var(--gold); font-weight:800; letter-spacing:.04em; }
+  .move{ font-size:14px; line-height:1.55; margin:7px 0; padding-left:15px; position:relative; }
+  .move:before{ content:'\2192'; position:absolute; left:0; color:var(--accent); font-weight:700; }
+  .move b{ color:var(--accent-hi); font-weight:700; }
+  .card.teal .move b{ color:#8ff0e4; } .card.teal .move:before{ color:var(--teal); }
+  .card.red .move b{ color:#ffc0c0; } .card.red .move:before{ color:var(--red); }
+  .card.violet .move b{ color:#d4bcff; } .card.violet .move:before{ color:var(--violet); }
+  .ex{ margin-top:11px; padding-top:10px; border-top:1px solid var(--line); }
+  .ex-row{ font-size:13.5px; line-height:1.55; margin:6px 0; }
+  .ex-row .tag{ display:inline-block; min-width:78px; font-size:10.5px; font-weight:800; letter-spacing:.12em; text-transform:uppercase; color:var(--teal); }
+  .note{ font-size:12.5px; color:var(--ink-quiet); line-height:1.5; margin-top:9px; }
+  .section-k{ font-size:11px; letter-spacing:.24em; text-transform:uppercase; color:var(--accent); font-weight:800; margin:22px 0 10px; }
+  .group-k{ font-size:12.5px; letter-spacing:.1em; text-transform:uppercase; color:var(--teal); font-weight:800; margin:16px 0 6px; }
+  .band{ background:rgba(245,215,110,.10); border-left:4px solid var(--gold); border-radius:12px; padding:13px 15px; font-size:14px; line-height:1.6; margin-bottom:13px; }
+  .band b{ color:var(--gold); }
+  .band.warn{ background:rgba(255,138,138,.10); border-left-color:var(--red); }
+  .band.warn b{ color:var(--red); }
+  .band.vio{ background:rgba(180,140,255,.11); border-left-color:var(--violet); }
+  .band.vio b{ color:#d4bcff; }
+  .para{ font-size:14px; line-height:1.6; margin:7px 0; }
+  .para b{ color:var(--accent-hi); }
+  .card.teal .para b{ color:#8ff0e4; }
+  .card.red .para b{ color:#ffc0c0; }
+  .q{ font-size:14px; line-height:1.55; margin:6px 0 6px 4px; padding-left:12px; border-left:2px solid var(--gold); }
+  .step{ display:flex; gap:11px; font-size:14px; line-height:1.55; margin:9px 0; }
+  .step .n{ flex:0 0 22px; height:22px; border-radius:50%; background:rgba(74,157,232,.22); border:1px solid var(--line);
+    display:flex; align-items:center; justify-content:center; font-size:11.5px; font-weight:800; color:var(--accent-hi); margin-top:1px; }
+  .step b{ color:var(--accent-hi); }
+
+  /* evidence pills */
+  .ev{ display:inline-block; font-size:10px; font-weight:800; letter-spacing:.1em; padding:2px 7px; border-radius:999px;
+    border:1px solid var(--line); color:var(--ink-quiet); vertical-align:middle; }
+  .ev.a{ background:rgba(74,157,232,.26); color:#cfe6ff; border-color:rgba(122,175,255,.5); }
+  .ev.b{ background:rgba(74,157,232,.14); color:#b7d8ff; }
+  .ev.c{ background:rgba(245,215,110,.14); color:#f0dc9a; border-color:rgba(245,215,110,.35); }
+  .ev.d{ background:rgba(255,255,255,.06); color:var(--ink-quiet); }
+  .ev.x{ background:rgba(255,138,138,.16); color:#ffb3b3; border-color:rgba(255,138,138,.4); }
+  .key{ font-size:12px; color:var(--ink-quiet); line-height:1.7; }
+  .key b{ color:var(--ink-dim); }
+
+  /* ---------- WORK tab ---------- */
+  #work{ display:none; }
+  #drill{ display:none; }
+  .tool{ background:var(--panel); border:1px solid var(--line); border-left:4px solid var(--accent); border-radius:14px; margin-bottom:13px; overflow:hidden; }
+  .tool.teal{ border-left-color:var(--teal); background:rgba(63,208,192,.07); }
+  .tool.violet{ border-left-color:var(--violet); background:rgba(180,140,255,.08); }
+  .tool.gold{ border-left-color:var(--gold); background:rgba(245,215,110,.07); }
+  .tool-head{ display:flex; align-items:center; gap:10px; padding:14px 16px; cursor:pointer; }
+  .tool-head .tn{ flex:0 0 24px; height:24px; border-radius:50%; background:rgba(74,157,232,.22); border:1px solid var(--line);
+    display:flex; align-items:center; justify-content:center; font-size:11.5px; font-weight:800; color:var(--accent-hi); }
+  .tool-head .tt{ flex:1; font-size:16px; font-weight:700; line-height:1.3; }
+  .tool-head .cnt{ font-size:10.5px; font-weight:800; letter-spacing:.1em; color:var(--ink-quiet); }
+  .tool-head .chev{ color:var(--ink-quiet); font-size:15px; transition:transform .25s; }
+  .tool.open .tool-head .chev{ transform:rotate(90deg); }
+  .tool-body{ display:none; padding:0 16px 16px; }
+  .tool.open .tool-body{ display:block; }
+  .why{ font-size:13px; line-height:1.55; color:var(--ink-dim); border-top:1px solid var(--line); padding-top:11px; margin-bottom:12px; }
+  .why b{ color:var(--gold); }
+  .fl{ margin-bottom:11px; }
+  .fl label{ display:block; font-size:11px; letter-spacing:.14em; text-transform:uppercase; font-weight:800; color:var(--accent-hi); margin-bottom:5px; }
+  .fl .hintline{ font-size:12px; color:var(--ink-quiet); line-height:1.45; margin-bottom:6px; }
+  textarea, input[type=text], select{ width:100%; background:rgba(5,22,52,.55); border:1px solid var(--line); border-radius:10px;
+    color:var(--ink); font-size:14.5px; line-height:1.5; padding:10px 12px; font-family:inherit; resize:vertical; }
+  textarea:focus, input[type=text]:focus, select:focus{ outline:2px solid var(--accent); outline-offset:0; border-color:transparent; }
+  textarea::placeholder, input::placeholder{ color:rgba(234,244,255,.3); }
+  select{ appearance:none; -webkit-appearance:none; background-image:linear-gradient(45deg,transparent 50%,var(--accent-hi) 50%),linear-gradient(135deg,var(--accent-hi) 50%,transparent 50%);
+    background-position:calc(100% - 17px) 18px, calc(100% - 12px) 18px; background-size:5px 5px,5px 5px; background-repeat:no-repeat; padding-right:34px; }
+  select option{ background:#0b2547; color:#eaf4ff; }
+  .twocol{ display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+  @media (max-width:520px){ .twocol{ grid-template-columns:1fr; } }
+  .colhd{ font-size:10.5px; letter-spacing:.12em; text-transform:uppercase; font-weight:800; margin-bottom:5px; }
+  .colhd.l{ color:var(--red); } .colhd.r{ color:var(--accent-hi); }
+  .rung{ display:flex; gap:9px; align-items:flex-start; margin-bottom:8px; }
+  .rung .rn{ flex:0 0 20px; height:20px; border-radius:50%; background:rgba(180,140,255,.2); border:1px solid var(--line);
+    display:flex; align-items:center; justify-content:center; font-size:10.5px; font-weight:800; color:#d4bcff; margin-top:9px; }
+  .rung .rl{ flex:1; }
+  .rung .rl .rlab{ font-size:10.5px; letter-spacing:.1em; text-transform:uppercase; font-weight:800; color:var(--ink-quiet); margin-bottom:3px; }
+  .chk{ display:flex; align-items:flex-start; gap:10px; font-size:14px; line-height:1.5; margin:9px 0; cursor:pointer; }
+  .chk input{ flex:0 0 19px; width:19px; height:19px; margin-top:1px; accent-color:var(--accent); }
+  .chk span b{ color:var(--accent-hi); }
+  .toolbar{ display:flex; gap:9px; margin-top:13px; flex-wrap:wrap; }
+  .sbtn{ border:0; border-radius:999px; padding:11px 20px; font-size:13px; font-weight:800; letter-spacing:.08em; text-transform:uppercase;
+    cursor:pointer; background:rgba(255,255,255,.94); color:#0b2547; }
+  .sbtn.ghost{ background:rgba(9,36,80,.6); color:#fff; border:1px solid var(--line); }
+  .sbtn.danger{ background:rgba(255,138,138,.16); color:#ffb3b3; border:1px solid rgba(255,138,138,.4); }
+  .sbtn:disabled{ opacity:.35; cursor:default; }
+  .analysis{ display:none; margin-top:13px; background:rgba(245,215,110,.09); border-left:4px solid var(--gold); border-radius:12px; padding:13px 15px; }
+  .analysis.on{ display:block; }
+  .analysis .ah{ font-size:10.5px; letter-spacing:.16em; text-transform:uppercase; font-weight:800; color:var(--gold); margin-bottom:8px; }
+  .analysis .aq{ font-size:14px; line-height:1.55; margin:8px 0; padding-left:14px; position:relative; }
+  .analysis .aq:before{ content:'\2192'; position:absolute; left:0; color:var(--gold); font-weight:700; }
+  .analysis .aq b{ color:var(--gold); }
+  .flag{ font-size:13.5px; line-height:1.55; margin:8px 0; padding:9px 11px; border-radius:9px; background:rgba(255,138,138,.12); border-left:3px solid var(--red); }
+  .flag b{ color:#ffc0c0; }
+  .flag.ok{ background:rgba(63,208,192,.11); border-left-color:var(--teal); }
+  .flag.ok b{ color:#8ff0e4; }
+  .hist{ margin-top:14px; border-top:1px solid var(--line); padding-top:11px; }
+  .hist-k{ font-size:10.5px; letter-spacing:.16em; text-transform:uppercase; font-weight:800; color:var(--ink-quiet); margin-bottom:8px; }
+  .entry{ background:rgba(5,22,52,.4); border:1px solid var(--line); border-radius:10px; padding:10px 12px; margin-bottom:8px; }
+  .entry .edate{ font-size:10.5px; letter-spacing:.12em; text-transform:uppercase; font-weight:800; color:var(--accent-hi); margin-bottom:5px;
+    display:flex; justify-content:space-between; align-items:center; gap:8px; }
+  .entry .edate .del{ color:var(--ink-quiet); cursor:pointer; font-size:15px; line-height:1; padding:0 4px; }
+  .entry .erow{ font-size:13px; line-height:1.5; color:var(--ink-dim); margin:4px 0; white-space:pre-wrap; }
+  .entry .erow .el{ font-size:10px; letter-spacing:.1em; text-transform:uppercase; font-weight:800; color:var(--ink-quiet); display:block; }
+  .empty{ font-size:12.5px; color:var(--ink-quiet); font-style:italic; }
+  .pattern{ background:rgba(63,208,192,.09); border-left:4px solid var(--teal); border-radius:12px; padding:13px 15px; margin-bottom:13px; font-size:13.5px; line-height:1.6; }
+  .pattern b{ color:#8ff0e4; }
+
+  /* drill */
+  .progress{ display:flex; gap:5px; justify-content:center; margin:14px 0 8px; }
+  .dot{ height:3px; flex:1; max-width:40px; background:rgba(255,255,255,.15); border-radius:2px; transition:background .3s; }
+  .dot.on{ background:var(--accent); } .dot.done{ background:var(--accent-hi); }
+  .stage{ display:flex; flex-direction:column; align-items:center; text-align:center; padding:22px 4px 8px; }
+  .prompt{ font-size:clamp(19px,5vw,26px); font-weight:300; line-height:1.4; max-width:600px; }
+  .prompt b{ font-weight:700; color:var(--accent-hi); }
+  .hint{ font-size:12px; letter-spacing:.14em; text-transform:uppercase; color:var(--ink-quiet); margin-top:18px; font-weight:700; }
+  .reveal-wrap{ margin-top:0; width:100%; max-width:600px; opacity:0; transform:translateY(6px); max-height:0; overflow:hidden;
+    transition:opacity .35s ease, transform .35s ease, max-height .4s ease, margin-top .35s ease; pointer-events:none; }
+  .reveal-wrap.on{ opacity:1; transform:translateY(0); pointer-events:auto; max-height:60vh; overflow:auto; margin-top:18px; }
+  .reveal{ background:rgba(74,157,232,.14); border-left:4px solid var(--accent); border-radius:12px; padding:15px 17px; text-align:left; }
+  .reveal .line{ font-size:15.5px; line-height:1.55; margin-bottom:6px; } .reveal .line:last-child{ margin-bottom:0; }
+  .reveal .line b{ color:var(--accent-hi); }
+  .bar{ display:flex; gap:12px; justify-content:center; margin-top:18px; }
+  .btn{ border:0; border-radius:999px; padding:13px 26px; font-size:14px; font-weight:800; letter-spacing:.08em; text-transform:uppercase;
+    cursor:pointer; background:rgba(255,255,255,.94); color:#0b2547; min-width:130px; box-shadow:0 4px 18px rgba(6,30,70,.35); }
+  .btn.ghost{ background:rgba(9,36,80,.55); color:#fff; }
+  .btn:disabled{ opacity:.35; cursor:default; }
+  .btn:focus-visible, .toggle button:focus-visible, .sbtn:focus-visible{ outline:2px solid var(--gold); outline-offset:2px; }
+  .foot{ text-align:center; font-size:11px; letter-spacing:.16em; text-transform:uppercase; color:var(--ink-quiet); margin-top:16px; font-weight:700; }
+  .done-view{ display:none; text-align:center; padding:30px 0; }
+  .done-view.on{ display:block; }
+  .done-view .big{ font-size:32px; font-weight:200; letter-spacing:.05em; }
+  .done-view .streak{ margin-top:20px; font-size:13px; letter-spacing:.16em; text-transform:uppercase; color:var(--accent-hi); font-weight:800; }
+  @media (prefers-reduced-motion: reduce){ *{ transition:none!important; } }
+
+  
+  /* ---------- notes-protocol additions ---------- */
+  .seealso{ font-size:13px; line-height:1.6; color:var(--ink-dim); margin:4px 0 14px; }
+  .seealso a{ color:var(--accent-hi); }
+  .acr{ display:flex; gap:10px; font-size:14px; line-height:1.55; margin:8px 0; }
+  .acr .L{ flex:0 0 26px; height:26px; border-radius:8px; background:rgba(74,157,232,.22); border:1px solid var(--line);
+    display:flex; align-items:center; justify-content:center; font-weight:800; color:var(--accent-hi); }
+  .acr.bad .L{ background:rgba(255,138,138,.16); color:#ffc0c0; }
+  .acr b{ color:var(--accent-hi); } .acr.bad b{ color:#ffc0c0; }
+  .yours{ font-size:13.5px; line-height:1.55; margin:8px 0; padding:9px 12px; border-radius:9px; background:rgba(180,140,255,.10); border-left:3px solid var(--violet); }
+  .yours b{ color:#d4bcff; }
+  .chips{ display:flex; flex-wrap:wrap; gap:6px; }
+  .chips label{ display:flex; align-items:center; gap:6px; font-size:13px; background:rgba(5,22,52,.5); border:1px solid var(--line); border-radius:999px; padding:6px 11px; cursor:pointer; text-transform:none; letter-spacing:0; font-weight:600; color:var(--ink); margin:0; }
+  .chips input{ accent-color:var(--accent); }
+
+  /* winter-break additions */
+  #habits{ display:none; } #course{ display:none; }
+  .day{ background:linear-gradient(135deg, rgba(74,157,232,.30), rgba(180,140,255,.16)); border:1px solid rgba(122,175,255,.5); border-radius:16px; padding:16px; margin-bottom:14px; }
+  .day .dk{ font-size:11px; letter-spacing:.22em; text-transform:uppercase; font-weight:800; color:var(--accent-hi); }
+  .day .dn{ font-size:24px; font-weight:300; margin:3px 0 10px; }
+  .item{ display:flex; gap:11px; align-items:flex-start; padding:10px 0; border-top:1px solid var(--line); font-size:15px; line-height:1.5; cursor:pointer; }
+  .item input{ flex:0 0 22px; width:22px; height:22px; margin-top:1px; accent-color:var(--accent); }
+  .item .kind{ display:inline-block; font-size:10px; font-weight:800; letter-spacing:.12em; text-transform:uppercase; padding:1px 7px; border-radius:999px; margin-right:6px; border:1px solid var(--line); color:var(--accent-hi); vertical-align:middle; }
+  .item .kind.record{ color:#ffb3b3; border-color:rgba(255,138,138,.5); }
+  .item .kind.review{ color:#d4bcff; border-color:rgba(180,140,255,.5); }
+  .item .kind.note, .item .kind.off{ color:var(--gold); border-color:rgba(245,215,110,.45); }
+  .item.done span.tx{ opacity:.55; text-decoration:line-through; }
+  .cue{ display:flex; gap:10px; padding:9px 0; border-top:1px solid var(--line); font-size:14px; line-height:1.45; }
+  .cue:first-child{ border-top:0; }
+  .cue .cn{ flex:0 0 118px; font-weight:800; color:var(--accent-hi); }
+  .cue .cn.new{ color:#d4bcff; }
+  .cue .cc{ color:var(--ink-dim); }
+  .times{ display:flex; gap:8px; margin-top:8px; }
+  .times div{ flex:1; text-align:center; background:rgba(5,22,52,.5); border:1px solid var(--line); border-radius:12px; padding:9px 4px; font-size:15px; font-weight:800; }
+  .times div small{ display:block; font-size:10px; letter-spacing:.14em; text-transform:uppercase; color:var(--ink-quiet); font-weight:700; margin-bottom:2px; }
+  .count{ display:flex; align-items:center; gap:12px; margin-top:10px; }
+  .count button{ width:46px; height:46px; border-radius:50%; border:1px solid var(--line); background:rgba(5,22,52,.55); color:#fff; font-size:22px; font-weight:800; cursor:pointer; }
+  .count .num{ font-size:30px; font-weight:300; min-width:54px; text-align:center; }
+  .tag-new{ display:inline-block; font-size:10px; font-weight:800; letter-spacing:.12em; padding:2px 7px; border-radius:999px; background:rgba(180,140,255,.22); color:#e0d0ff; border:1px solid rgba(180,140,255,.5); vertical-align:middle; margin-left:6px; }
+  .tag-run{ display:inline-block; font-size:10px; font-weight:800; letter-spacing:.12em; padding:2px 7px; border-radius:999px; background:rgba(74,157,232,.22); color:#cfe6ff; border:1px solid rgba(122,175,255,.5); vertical-align:middle; margin-left:6px; }
+  .sched{ display:flex; gap:11px; padding:10px 0; border-top:1px solid var(--line); font-size:14px; line-height:1.5; }
+  .sched .sd{ flex:0 0 74px; font-weight:800; color:var(--accent-hi); }
+  .sched.today{ background:rgba(74,157,232,.16); margin:0 -10px; padding:10px; border-radius:10px; border-top-color:transparent; }
+  .sched.past{ opacity:.5; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="topbar">
+    <a href="./protocols.html" class="back">&larr; Protocols</a>
+    <div class="toggle">
+      <button id="tab-today" class="on" onclick="setMode('today')">Today</button>
+      <button id="tab-habits" onclick="setMode('habits')">Habits</button>
+      <button id="tab-course" onclick="setMode('course')">Course</button>
+      <button id="tab-drill" onclick="setMode('drill')">Drill</button>
+    </div>
+  </div>
+
+  <div id="today">
+    <h1>Winter Break Protocol</h1>
+    <div class="sub">Dec 19 to Jan 3. Twelve habits, each its own goal. Sparring three times a day. One course item a day, with Christmas Day and Boxing Day off.</div>
+
+    <div class="photo" id="photo" onclick="pickPhoto()">
+      <div class="ph-hint">Tap to add an image</div>
+      <div class="ph-edit">Change</div>
+    </div>
+    <input type="file" id="photo-input" accept="image/*" style="display:none">
+
+    <div class="day" id="daycard"></div>
+
+    <div class="section-k">Sparring today</div>
+    <div class="card teal" id="sparcard">
+      <div class="para">Three quick rounds at each sitting, pushed to your phone. Answer in the chat that opens.</div>
+      <div class="times"><div><small>Morning</small>9:45</div><div><small>Afternoon</small>4:30</div><div><small>Before bed</small>9:45</div></div>
+    </div>
+
+    <div class="section-k">Cues</div>
+    <div class="card"><div class="cue"><div class="cn">Sit</div><div class="cc">Each morning</div></div><div class="cue"><div class="cn">Not relevant</div><div class="cc">Self-improvement chatter starts</div></div><div class="cue"><div class="cn">Pause</div><div class="cc">Before reacting, reaching or standing</div></div><div class="cue"><div class="cn">Slow</div><div class="cc">Any movement or speech</div></div><div class="cue"><div class="cn">Predictions</div><div class="cc">The morning push</div></div><div class="cue"><div class="cn">If-then</div><div class="cc">The morning predictions, and any &ldquo;what if&hellip;&rdquo; worry</div></div><div class="cue"><div class="cn new">Loop caught</div><div class="cc">Bad news lands, most of all when you are already stressed</div></div><div class="cue"><div class="cn new">Three answers</div><div class="cc">Someone throws a line at you</div></div><div class="cue"><div class="cn new">Second question</div><div class="cc">Someone is telling you something</div></div><div class="cue"><div class="cn new">Approach</div><div class="cc">The first second of meeting anyone</div></div><div class="cue"><div class="cn new">Room read</div><div class="cc">Any doorway</div></div><div class="cue"><div class="cn new">Placed</div><div class="cc">Any object in your hand</div></div></div>
+
+    <div class="section-k">Approaches today</div>
+    <div class="card violet">
+      <div class="para">Count them at night. About 30 a day is the dose.</div>
+      <div class="count"><button onclick="bump(-5)" aria-label="minus five">&minus;</button><div class="num" id="appr">0</div><button onclick="bump(5)" aria-label="plus five">+</button><button onclick="bump(1)" aria-label="plus one" style="font-size:15px;">+1</button></div>
+      <div class="note" id="apprhist"></div>
+    </div>
+
+    <div class="band"><b>Tally.</b> Triple tap for Paused, Slow, Not relevant, If-then, Snapped, and the five new buttons: Three answers, Second question, Room read, Placed, Loop caught.</div>
+    <div class="foot">Winter Break Protocol &middot; Forge OS</div>
+  </div>
+
+  <div id="habits">
+    <h1 style="font-size:22px;">The twelve habits</h1>
+    <div class="sub">Six are already running and six are new. Each is its own goal with its own count. The stacks at the bottom are encouraged, never required.</div>
+    <div class="card ">
+  <div class="p-head"><span class="p-num">01</span><span class="p-name">Sit</span><span class="tag-run">RUNNING</span></div>
+  <div class="trig"><b>Cue:</b> Each morning</div>
+  <div class="move"><b>Do:</b> Ten minutes with this week's Off Autopilot track, plus the three-minute breathing space at your set time.</div>
+  <div class="note">From Off Autopilot, weeks 3 to 5. <span class="ev a">A</span> For the eight-week course; a self-guided version is graded B on that page.</div>
+  <div class="note"><b>Tally:</b> Tick on Off Autopilot</div>
+</div><div class="card ">
+  <div class="p-head"><span class="p-num">02</span><span class="p-name">Not relevant</span><span class="tag-run">RUNNING</span></div>
+  <div class="trig"><b>Cue:</b> Self-improvement chatter starts</div>
+  <div class="move"><b>Do:</b> Name it, say &ldquo;not relevant,&rdquo; and put your attention on one sense. For optimizing thoughts only, never painful ones.</div>
+  <div class="note">From Paramount. <span class="ev x">YOURS</span> Your own record: it worked where years of labelling did not.</div>
+  <div class="note"><b>Tally:</b> Not relevant</div>
+</div><div class="card ">
+  <div class="p-head"><span class="p-num">03</span><span class="p-name">Pause</span><span class="tag-run">RUNNING</span></div>
+  <div class="trig"><b>Cue:</b> Before reacting, reaching or standing</div>
+  <div class="move"><b>Do:</b> One long exhale, shoulders down, then act.</div>
+  <div class="note">From Paramount, Hard Lines 04. <span class="ev c">C</span> The long exhale rests on one solid trial.</div>
+  <div class="note"><b>Tally:</b> Paused &ndash; move / Paused &ndash; react</div>
+</div><div class="card ">
+  <div class="p-head"><span class="p-num">04</span><span class="p-name">Slow</span><span class="tag-run">RUNNING</span></div>
+  <div class="trig"><b>Cue:</b> Any movement or speech</div>
+  <div class="move"><b>Do:</b> About 20% slower than the impulse: reach, turn, walk, talk.</div>
+  <div class="note">From Paramount, Cliff&rsquo;s Code 53. <span class="ev d">D</span> Practitioner craft, not a tested finding.</div>
+  <div class="note"><b>Tally:</b> Slow</div>
+</div><div class="card ">
+  <div class="p-head"><span class="p-num">05</span><span class="p-name">Predictions</span><span class="tag-run">RUNNING</span></div>
+  <div class="trig"><b>Cue:</b> The morning push</div>
+  <div class="move"><b>Do:</b> Five a day with a percentage, scored when they come due. Make one about something you are dreading.</div>
+  <div class="note">From Prediction Calibration. <span class="ev b">B</span> Calibration training improves forecasts in Tetlock&rsquo;s work.</div>
+  <div class="note"><b>Tally:</b> Calibration page</div>
+</div><div class="card ">
+  <div class="p-head"><span class="p-num">06</span><span class="p-name">If-then</span><span class="tag-run">RUNNING</span></div>
+  <div class="trig"><b>Cue:</b> The morning predictions, and any &ldquo;what if&hellip;&rdquo; worry</div>
+  <div class="move"><b>Do:</b> Turn it into a plan: &ldquo;If he says no, then I ask what would make it a yes.&rdquo; The worry is the cue.</div>
+  <div class="note">From Hard Lines, The Ask, Ring Lights. <span class="ev b">B</span> If-then plans are well tested. Using the worry as the trigger is reasoning.</div>
+  <div class="note"><b>Tally:</b> If-then</div>
+</div><div class="card violet">
+  <div class="p-head"><span class="p-num">07</span><span class="p-name">Loop caught</span><span class="tag-new">NEW</span></div>
+  <div class="trig"><b>Cue:</b> Bad news lands, most of all when you are already stressed</div>
+  <div class="move"><b>Do:</b> Exhale. Say what you are feeling. Ask: what is the one next step, and is it needed today? If there is no step now, write one line for tomorrow and put your attention outside your head.</div>
+  <div class="note">From Off Autopilot week 6, Hard Lines 05, Unflappable. <span class="ev a">A</span> For therapist-led rumination programs (checked Dec 15 2026). Doing it alone is an adaptation.</div>
+  <div class="note"><b>Tally:</b> Loop caught</div>
+</div><div class="card violet">
+  <div class="p-head"><span class="p-num">08</span><span class="p-name">Three answers</span><span class="tag-new">NEW</span></div>
+  <div class="trig"><b>Cue:</b> Someone throws a line at you</div>
+  <div class="move"><b>Do:</b> In your head: one true, one funny, one mean. Wait a beat, then say one at grocery-list pace. The mean one stays in your pocket.</div>
+  <div class="note">From Cliff&rsquo;s Code 53, rule 1. <span class="ev c">C</span> One study linking mental speed to charisma. The slow delivery is craft.</div>
+  <div class="note"><b>Tally:</b> Three answers</div>
+</div><div class="card violet">
+  <div class="p-head"><span class="p-num">09</span><span class="p-name">Second question</span><span class="tag-new">NEW</span></div>
+  <div class="trig"><b>Cue:</b> Someone is telling you something</div>
+  <div class="move"><b>Do:</b> Ask about a noun in their answer. Then do it again. No story of your own until asked.</div>
+  <div class="note">From Cliff&rsquo;s Code 53, Charisma, The Like Switch. <span class="ev b">B</span> Follow-up questions raise liking (Huang et al., 2017; not re-checked).</div>
+  <div class="note"><b>Tally:</b> Second question</div>
+</div><div class="card violet">
+  <div class="p-head"><span class="p-num">10</span><span class="p-name">Approach</span><span class="tag-new">NEW</span></div>
+  <div class="trig"><b>Cue:</b> The first second of meeting anyone</div>
+  <div class="move"><b>Do:</b> Eye contact, eyebrow flash, small head tilt, warm smile. Notice one thing about them worth appreciating and let that make the smile.</div>
+  <div class="note">From Charisma, pillar 3. <span class="ev d">D</span> Practitioner method. About 30 a day.</div>
+  <div class="note"><b>Tally:</b> Counted at night, below</div>
+</div><div class="card violet">
+  <div class="p-head"><span class="p-num">11</span><span class="p-name">Room read</span><span class="tag-new">NEW</span></div>
+  <div class="trig"><b>Cue:</b> Any doorway</div>
+  <div class="move"><b>Do:</b> Stop for a breath. What is normal here? What is different? Guess the mood before you open the door, then check.</div>
+  <div class="note">From KGB Playbook, Need to Know, The Bad Road. <span class="ev d">D</span> Practitioner doctrine.</div>
+  <div class="note"><b>Tally:</b> Room read</div>
+</div><div class="card violet">
+  <div class="p-head"><span class="p-num">12</span><span class="p-name">Placed</span><span class="tag-new">NEW</span></div>
+  <div class="trig"><b>Cue:</b> Any object in your hand</div>
+  <div class="move"><b>Do:</b> Ask when and where you will need it next, and put it there. Notice later whether you were right.</div>
+  <div class="note">From The Mechanic 56. <span class="ev x">REASONING</span> Reasoning. The method is Gilbreth&rsquo;s and Shingo&rsquo;s; the prediction benefit is untested.</div>
+  <div class="note"><b>Tally:</b> Placed</div>
+</div>
+    <div class="section-k">Stacks</div>
+    <div class="card teal"><div class="step"><span class="n">1</span><span><b>Pause + slow + three answers.</b> One move. The exhale is the beat where the three answers form, and grocery-list pace is the slow delivery.</span></div><div class="step"><span class="n">2</span><span><b>Room read + approach.</b> Both start at a doorway. Read the room, then walk in with the approach on the first person you meet.</span></div><div class="step"><span class="n">3</span><span><b>Room read + prediction.</b> Guess the mood or who speaks first before the door opens. Now the read has a score.</span></div><div class="step"><span class="n">4</span><span><b>Not relevant + loop caught.</b> Same catch, then a sort. Improvement chatter gets &ldquo;not relevant.&rdquo; A painful loop gets the three steps.</span></div><div class="step"><span class="n">5</span><span><b>Worry + if-then + prediction.</b> A &ldquo;what if&rdquo; becomes a prediction with a number and a plan for it.</span></div><div class="step"><span class="n">6</span><span><b>Placed + tomorrow laid out.</b> At night, everything tomorrow needs goes where tomorrow will reach for it.</span></div></div>
+    <div class="section-k">The loop, step by step</div>
+    <div class="card violet">
+      <div class="step"><span class="n">1</span><span><b>Catch the second pass.</b> The first time is a thought. The second time, say &ldquo;that&rsquo;s the loop.&rdquo;</span></div>
+      <div class="step"><span class="n">2</span><span><b>Test it.</b> Has two minutes of this produced a decision or a next step? If not, it is rumination, however much it feels like problem-solving.</span></div>
+      <div class="step"><span class="n">3</span><span><b>Switch &ldquo;why&rdquo; to &ldquo;what.&rdquo;</b> &ldquo;Why does this always happen?&rdquo; has no answer. &ldquo;What is the next step?&rdquo; does.</span></div>
+      <div class="step"><span class="n">4</span><span><b>No step right now?</b> Write one line for tomorrow, then put your attention on a sound, your hands, or the breathing space.</span></div>
+      <div class="note">You never try to stop the thought. Pushing a thought away tends to bring it back. Expect to notice more loops in the first week, because you are catching ones that used to run unseen.</div>
+    </div>
+    <div class="band warn"><b>Dec 27 check.</b> Six new habits is more than the three or four that install comfortably. Any new habit sitting near zero on the tally on Dec 27 gets dropped or parked until January.</div>
+    <div class="key"><b>Grades.</b> <span class="ev a">A</span> strong, replicated &middot; <span class="ev b">B</span> good, with limits &middot; <span class="ev c">C</span> thin: one trial or one study &middot; <span class="ev d">D</span> practitioner or doctrine &middot; <span class="ev x">REASONING</span> argued, not tested. Grades are carried from your existing pages and files and were not re-checked for this page, except the rumination research (Spinhoven and colleagues&rsquo; 2018 meta-analysis of 36 trials, checked Dec 15 2026).</div>
+    <div class="seealso">The full versions live on <a href="./off-autopilot.html">Off Autopilot</a>, <a href="./paramount.html">Paramount</a>, <a href="./prediction-calibration.html">Prediction Calibration</a>, <a href="./hard-lines.html">Hard Lines</a>, <a href="./unflappable.html">Unflappable</a>, <a href="./charisma.html">Charisma</a>, <a href="./like-switch.html">The Like Switch</a> and the <a href="./field-manual.html">Field Manual</a>.</div>
+    <div class="foot">Winter Break Protocol &middot; Forge OS</div>
+  </div>
+
+  <div id="course">
+    <h1 style="font-size:22px;">Self-Evidence, one item a day</h1>
+    <div class="sub">By Jan 2: the welcome video and Lessons 1 to 3 in final form, Lessons 4 to 12 as text, and the invitations sent. Clyde drafts each lesson as talking points; your item is to read it and correct it into your voice.</div>
+    <div class="card" id="sched"></div>
+    <div class="section-k">Recording days</div>
+    <div class="card gold">
+      <div class="step"><span class="n">1</span><span><b>Light.</b> Face a window, in daylight. Sunrise is about 9:05 and sunset about 5:20.</span></div>
+      <div class="step"><span class="n">2</span><span><b>Camera.</b> Phone at eye level, an arm&rsquo;s length back, on something steady.</span></div>
+      <div class="step"><span class="n">3</span><span><b>Sound.</b> A quiet room and a clip-on microphone if you have one. Sound matters more than picture.</span></div>
+      <div class="step"><span class="n">4</span><span><b>Talking points, not a script.</b> Say the anchor sentence, talk through the points, and keep the first clean take.</span></div>
+      <div class="step"><span class="n">5</span><span><b>Each lesson:</b> a short on-camera opening, then your voice over the page for the rest.</span></div>
+    </div>
+    <div class="band"><b>The reserve.</b> Lesson 10 is the optional reversal lesson. If a day falls through, it moves to January and nothing else slips.</div>
+    <div class="foot">Winter Break Protocol &middot; Forge OS</div>
+  </div>
+
+  <div id="drill">
+    <h1 style="font-size:20px;">Which habit?</h1>
+    <div class="sub">Recognition, not recall. A moment from the break: name the habit, then reveal. Ten per round, shuffled.</div>
+    <div class="progress" id="progress"></div>
+    <div class="stage" id="stage"></div>
+    <div class="done-view" id="done">
+      <div class="big">Done</div>
+      <div class="streak" id="streak"></div>
+      <div class="bar"><button class="btn ghost" onclick="restart()">Again</button></div>
+    </div>
+  </div>
+</div>
+<script>
+var PKEY='forge-img-winter-break', WKEY='forge-winter-break', DKEY='forge-winter-break-drill';
+var START='2026-12-19', END='2027-01-03';
+var SCHED={"2026-12-19": [{"k": "course", "t": "Hosting test: open the pilot link on a phone that is not signed in to Claude."}, {"k": "record", "t": "Film the 60-second test clip by a window and send it to Clyde."}], "2026-12-20": [{"k": "course", "t": "Read and correct Lesson 2, The Scouts Were Wrong."}, {"k": "review", "t": "Sunday review with your Tap Tally sync."}], "2026-12-21": [{"k": "course", "t": "Read and correct Lesson 3, The Gap."}], "2026-12-22": [{"k": "course", "t": "Read and correct Lesson 4, 3:59.4."}, {"k": "record", "t": "In daylight: film the welcome and record Lesson 1."}], "2026-12-23": [{"k": "course", "t": "Read and correct Lesson 5, The Flop."}], "2026-12-24": [{"k": "course", "t": "Read and correct Lesson 6, Stack the Deck."}], "2026-12-25": [{"k": "off", "t": "Christmas Day. No course item and no sparring."}], "2026-12-26": [{"k": "off", "t": "Boxing Day. No course item and no sparring."}], "2026-12-27": [{"k": "course", "t": "Read and correct Lesson 7, A Minute a Day."}, {"k": "record", "t": "In daylight: record Lesson 2."}, {"k": "review", "t": "Sunday review: any new habit near zero on the tally gets dropped or parked."}], "2026-12-28": [{"k": "course", "t": "Read and correct Lesson 8, Prototype 2,000."}, {"k": "note", "t": "Tap Tally cue phase begins today."}], "2026-12-29": [{"k": "course", "t": "Read and correct Lesson 9, What the Numbers Say."}, {"k": "record", "t": "In daylight: record Lesson 3."}], "2026-12-30": [{"k": "course", "t": "Read and correct Lesson 10, Take It Away. This is the reserve day."}], "2026-12-31": [{"k": "course", "t": "Read and correct Lesson 11, The New CEO Test."}], "2027-01-01": [{"k": "course", "t": "Read and correct Lesson 12, Schwerpunkt."}], "2027-01-02": [{"k": "course", "t": "Send the pilot invitations."}], "2027-01-03": [{"k": "course", "t": "Go through the course start to finish as a tester would."}, {"k": "review", "t": "Write where each habit fires in Room 148, then the Sunday review."}]};
+var POOL=[{"p": "A dad at the rink says, &ldquo;Must be nice, two weeks off.&rdquo;", "a": "Three answers", "m": "True, funny, mean in your head. One beat, then say one slowly. The mean one stays in your pocket."}, {"p": "The cashier mentions she is working a double shift today.", "a": "Second question", "m": "Ask about a noun in what she said, then once more. No story of your own."}, {"p": "An email arrives: the furnace repair will cost three times the quote. You were already tense.", "a": "Loop caught", "m": "Exhale, name the feeling, then: what is the one next step, and is it needed today?"}, {"p": "You are standing outside a room full of relatives, hand on the door.", "a": "Room read", "m": "Guess the mood, open the door, and check what is normal and what is different. Then the approach."}, {"p": "You finish wrapping a gift and the scissors are still in your hand.", "a": "Placed", "m": "When and where will you need them next? Put them there."}, {"p": "In bed: &ldquo;What if nobody answers the pilot invitation?&rdquo;", "a": "If-then", "m": "&ldquo;If nobody answers by Wednesday, then I send one follow-up line.&rdquo; Write it and let it go."}, {"p": "Mid-conversation you catch yourself planning how to make the evening more productive.", "a": "Not relevant", "m": "Name it, &ldquo;not relevant,&rdquo; and back to one sense: their face, their voice."}, {"p": "Someone cuts in front of you in a lineup and you feel the heat rise.", "a": "Pause", "m": "One long exhale before any word or movement."}, {"p": "You notice you are rushing through the parking lot for no reason.", "a": "Slow", "m": "Drop to about 20% slower than the impulse."}, {"p": "A neighbour you barely know is walking toward you.", "a": "Approach", "m": "Eye contact, eyebrow flash, head tilt, warm smile. Find one thing to appreciate."}, {"p": "The morning push arrives and one prediction is about a call you are dreading.", "a": "Predictions, then If-then", "m": "Put a number on it, then add the plan for the bad branch."}, {"p": "Your phone buzzes with bad news, and ten minutes later you are replaying it for the fourth time.", "a": "Loop caught", "m": "That is the loop. Two minutes with no decision means rumination. Ask what the next step is."}, {"p": "A teenager at the skate shop says, &ldquo;These are kind of old-man skates.&rdquo;", "a": "Three answers", "m": "A line was thrown at you. Three answers, one beat, slow delivery."}, {"p": "Your father starts telling you about a job he had at nineteen.", "a": "Second question", "m": "He is telling you something. Ask about a noun in it, then again."}, {"p": "You pour a coffee, sit down, and reach for your phone without deciding to.", "a": "Pause", "m": "The exhale comes before the reach."}, {"p": "Seven o&rsquo;clock, first thing, before the day has asked anything of you.", "a": "Sit", "m": "Ten minutes with the track before anything else gets a turn."}, {"p": "You walk into the arena lobby before a game.", "a": "Room read + Approach", "m": "Read it at the door, then use the approach on the first parent you meet."}, {"p": "&ldquo;I hope the camera test doesn&rsquo;t look terrible.&rdquo;", "a": "If-then", "m": "A worry is the cue. &ldquo;If it looks bad, then I change the light and shoot one more.&rdquo;"}, {"p": "You put the car keys down on the kitchen counter.", "a": "Placed", "m": "Where will you reach for them tomorrow? They go there."}, {"p": "A stranger at a party says, &ldquo;Teachers have it easy.&rdquo;", "a": "Three answers", "m": "Thrown line. Stack it: exhale, three answers, slow."}];
+var MODES=['today','habits','course','drill'];
+function setMode(m){
+  MODES.forEach(function(x){
+    document.getElementById(x).style.display = (x===m) ? 'block' : 'none';
+    document.getElementById('tab-'+x).className = (x===m) ? 'on' : '';
+  });
+  if(m==='drill'){ restart(); }
+  if(m==='course'){ paintSched(); }
+  if(m==='today'){ paintDay(); paintAppr(); }
+  window.scrollTo(0,0);
+}
+/* photo slot (local only, on-device) */
+function loadPhoto(){
+  var v=''; try{ v=localStorage.getItem(PKEY)||''; }catch(e){}
+  var el=document.getElementById('photo');
+  if(v){ el.style.backgroundImage='url('+v+')'; el.className='photo set'; }
+  else { el.style.backgroundImage=''; el.className='photo'; }
+}
+function pickPhoto(){ document.getElementById('photo-input').click(); }
+document.getElementById('photo-input').addEventListener('change', function(e){
+  var f=e.target.files && e.target.files[0]; if(!f) return;
+  var r=new FileReader();
+  r.onload=function(){ try{ localStorage.setItem(PKEY, r.result); }catch(err){ alert('Image too large to store on this device.'); } loadPhoto(); };
+  r.readAsDataURL(f);
+});
+var lpTimer=null;
+document.getElementById('photo').addEventListener('touchstart', function(){ lpTimer=setTimeout(function(){
+  if(confirm('Remove this image?')){ try{ localStorage.removeItem(PKEY); }catch(e){} loadPhoto(); }
+}, 650); });
+document.getElementById('photo').addEventListener('touchend', function(){ if(lpTimer) clearTimeout(lpTimer); });
+
+/* store */
+function store(){ try{ var v=JSON.parse(localStorage.getItem(WKEY)||'{}'); return (v&&typeof v==='object'&&!Array.isArray(v))?v:{}; }catch(e){ return {}; } }
+function put(s){ try{ localStorage.setItem(WKEY, JSON.stringify(s)); }catch(e){} }
+function ymd(d){ return d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2); }
+function todayKey(){ return window.__WB_TODAY || ymd(new Date()); }
+function pdate(k){ var p=k.split('-'); return new Date(+p[0],+p[1]-1,+p[2]); }
+function dlabel(k){ return pdate(k).toLocaleDateString('en-CA',{weekday:'short',month:'short',day:'numeric'}); }
+function daysBetween(a,b){ return Math.round((pdate(b)-pdate(a))/864e5); }
+var KIND={course:'Course',record:'Record',review:'Review',off:'Off',note:'Note'};
+
+function itemRow(k,i,it,s){
+  var id=k+'#'+i, done=!!(s.done&&s.done[id]);
+  var tick=(it.k==='off'||it.k==='note');
+  return '<label class="item'+(done?' done':'')+'">'+(tick?'<span style="flex:0 0 22px"></span>':'<input type="checkbox" data-id="'+id+'"'+(done?' checked':'')+'>')
+    +'<span class="tx"><span class="kind '+it.k+'">'+KIND[it.k]+'</span>'+it.t+'</span></label>';
+}
+function paintDay(){
+  var k=todayKey(), el=document.getElementById('daycard'), s=store(), h='';
+  if(k<START){
+    var n=daysBetween(k,START);
+    h='<div class="dk">Starts in '+n+' day'+(n===1?'':'s')+'</div><div class="dn">'+dlabel(START)+'</div>'
+     +'<div class="para" style="margin-bottom:6px;">First day:</div>'+SCHED[START].map(function(it,i){ return itemRow(START,i,it,s); }).join('');
+  } else if(k>END){
+    h='<div class="dk">Complete</div><div class="dn">The break is over</div><div class="para">Carry the habits into Room 148 using the plan you wrote on Jan 3. The Tap Tally cue phase runs to about Jan 15.</div>';
+  } else {
+    var n2=daysBetween(START,k)+1, items=SCHED[k]||[];
+    h='<div class="dk">Day '+n2+' of 16</div><div class="dn">'+dlabel(k)+'</div>'+items.map(function(it,i){ return itemRow(k,i,it,s); }).join('');
+  }
+  el.innerHTML=h;
+  var off=(SCHED[k]&&SCHED[k][0].k==='off');
+  document.getElementById('sparcard').style.opacity = (k<START||k>END||off) ? '.45' : '1';
+}
+document.addEventListener('change', function(e){
+  var id=e.target && e.target.getAttribute && e.target.getAttribute('data-id'); if(!id) return;
+  var s=store(); s.done=s.done||{}; if(e.target.checked) s.done[id]=1; else delete s.done[id]; put(s);
+  paintDay(); if(document.getElementById('course').style.display==='block') paintSched();
+});
+function paintSched(){
+  var k=todayKey(), s=store(), h='';
+  Object.keys(SCHED).sort().forEach(function(d){
+    var cls='sched'+(d===k?' today':(d<k?' past':''));
+    h+='<div class="'+cls+'"><div class="sd">'+dlabel(d)+'</div><div style="flex:1">'+SCHED[d].map(function(it,i){ return itemRow(d,i,it,s); }).join('')+'</div></div>';
+  });
+  document.getElementById('sched').innerHTML=h;
+}
+function paintAppr(){
+  var s=store(), a=s.appr||{}, k=todayKey();
+  document.getElementById('appr').textContent = a[k]||0;
+  var keys=Object.keys(a).sort().slice(-7);
+  document.getElementById('apprhist').innerHTML = keys.length ? 'Last days: '+keys.map(function(d){ return dlabel(d).replace(/^\w+\.?,? /,'')+' <b>'+a[d]+'</b>'; }).join(' &middot; ') : 'Stored on this device only.';
+}
+function bump(n){
+  var s=store(), k=todayKey(); s.appr=s.appr||{}; s.appr[k]=Math.max(0,(s.appr[k]||0)+n); put(s); paintAppr();
+}
+
+/* drill */
+var STEPS=[], idx=0, revealed=false;
+function shuffle(a){ a=a.slice(); for(var i=a.length-1;i>0;i--){ var j=Math.floor(Math.random()*(i+1)); var t=a[i]; a[i]=a[j]; a[j]=t; } return a; }
+function startRound(){ STEPS=shuffle(POOL).slice(0,10); idx=0; revealed=false;
+  document.getElementById('progress').innerHTML=STEPS.map(function(){ return '<div class="dot"></div>'; }).join(''); }
+function renderStep(){
+  var st=STEPS[idx]; revealed=false;
+  var dots=document.getElementById('progress').children;
+  for(var i=0;i<dots.length;i++){ dots[i].className='dot'+(i<idx?' done':(i===idx?' on':'')); }
+  document.getElementById('stage').innerHTML='<div class="prompt">'+st.p+'</div><div class="hint">Name the habit &middot; then reveal</div>'
+    +'<div class="reveal-wrap" id="rw"><div class="reveal"><div class="line"><b>'+st.a+'</b></div><div class="line">'+st.m+'</div></div></div>'
+    +'<div class="bar"><button class="btn" id="revealBtn" onclick="reveal()">Reveal</button><button class="btn ghost" id="nextBtn" onclick="next()" disabled>Next</button></div>';
+}
+function reveal(){ if(revealed) return; document.getElementById('rw').className='reveal-wrap on';
+  document.getElementById('revealBtn').disabled=true; document.getElementById('nextBtn').disabled=false; revealed=true; }
+function rd(){ try{ var v=JSON.parse(localStorage.getItem(DKEY)||'{}'); return (v&&typeof v==='object'&&!Array.isArray(v))?v:{}; }catch(e){ return {}; } }
+function markDone(){
+  var s=rd(), t=todayKey();
+  if(s.last!==t){ var y=ymd(new Date(pdate(t).getTime()-864e5)); s.streak=(s.last===y)?(s.streak||0)+1:1; s.last=t; }
+  s.rounds=(s.rounds||0)+1; try{ localStorage.setItem(DKEY, JSON.stringify(s)); }catch(e){} return s;
+}
+function next(){
+  if(idx<STEPS.length-1){ idx++; renderStep(); window.scrollTo(0,0); return; }
+  var s=markDone();
+  document.getElementById('stage').style.display='none';
+  document.getElementById('progress').style.opacity='.35';
+  document.getElementById('streak').textContent='Drill streak: '+(s.streak||0)+' day'+((s.streak||0)===1?'':'s');
+  document.getElementById('done').className='done-view on';
+}
+function restart(){
+  startRound();
+  document.getElementById('done').className='done-view';
+  document.getElementById('stage').style.display='flex'; document.getElementById('progress').style.opacity='';
+  renderStep(); window.scrollTo(0,0);
+}
+loadPhoto(); paintDay(); paintAppr();
+if(location.hash==='#course'){ setMode('course'); } else if(location.hash==='#habits'){ setMode('habits'); } else if(location.hash==='#drill'){ setMode('drill'); }
+</script>
+</body>
+</html>

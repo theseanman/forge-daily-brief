@@ -4109,6 +4109,7 @@ window.addEventListener('load', function () {{
   try {{ initCollapse(); }} catch (e) {{}}
 }});
 </script>
+<script src="./winter-break-banner.js"></script>
 </body>
 </html>"""
     return html
