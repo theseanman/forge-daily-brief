@@ -1683,6 +1683,105 @@ def render_prediction_card():
     )
 
 
+def render_winter_break(today):
+    """Winter Break Protocol card: today's course item, sparring times and the
+    twelve reps, in the style of the old Summer Protocol card. Shows only from
+    Dec 19 2026 to Jan 3 2027 (decided when the brief is generated); returns ''
+    on any other date, so it disappears without an edit. Plain strings, no
+    f-string, so nothing here needs brace doubling. Added Dec 15 2026."""
+    import datetime as _wdt
+    start, end = _wdt.date(2026, 12, 19), _wdt.date(2027, 1, 3)
+    if not (start <= today <= end):
+        return ''
+    habits = [('Sit', "Ten minutes with this week's Off Autopilot track, plus the three-minute breathing space at your set time.", 'Each morning', False),
+         ('Not relevant',
+          'Name it, say &ldquo;not relevant,&rdquo; and put your attention on one sense. For optimizing thoughts only, never painful ones.',
+          'Self-improvement chatter starts',
+          False),
+         ('Pause', 'One long exhale, shoulders down, then act.', 'Before reacting, reaching or standing', False),
+         ('Slow', 'About 20% slower than the impulse: reach, turn, walk, talk.', 'Any movement or speech', False),
+         ('Predictions', 'Five a day with a percentage, scored when they come due. Make one about something you are dreading.', 'The morning push', False),
+         ('If-then',
+          'Turn it into a plan: &ldquo;If he says no, then I ask what would make it a yes.&rdquo; The worry is the cue.',
+          'The morning predictions, and any &ldquo;what if&hellip;&rdquo; worry',
+          False),
+         ('Loop caught',
+          'Exhale. Say what you are feeling. Ask: what is the one next step, and is it needed today? If there is no step now, write one line for tomorrow '
+          'and put your attention outside your head.',
+          'Bad news lands, most of all when you are already stressed',
+          True),
+         ('Three answers',
+          'In your head: one true, one funny, one mean. Wait a beat, then say one at grocery-list pace. The mean one stays in your pocket.',
+          'Someone throws a line at you',
+          True),
+         ('Second question',
+          'Ask about a noun in their answer. Then do it again. No story of your own until asked.',
+          'Someone is telling you something',
+          True),
+         ('Approach',
+          'Eye contact, eyebrow flash, small head tilt, warm smile. Notice one thing about them worth appreciating and let that make the smile.',
+          'The first second of meeting anyone',
+          True),
+         ('Room read',
+          'Stop for a breath. What is normal here? What is different? Guess the mood before you open the door, then check.',
+          'Any doorway',
+          True),
+         ('Next use', 'Ask when and where you will need it next, and put it there. Notice later whether you were right.', 'Any object in your hand', True)]
+    sched = {'2026-12-19': [('course', 'Hosting test: open the pilot link on a phone that is not signed in to Claude.'),
+                        ('record', 'Film the 60-second test clip by a window and send it to Clyde.')],
+         '2026-12-20': [('course', 'Read and correct Lesson 2, The Scouts Were Wrong.'), ('review', 'Sunday review with your Tap Tally sync.')],
+         '2026-12-21': [('course', 'Read and correct Lesson 3, The Gap.')],
+         '2026-12-22': [('course', 'Read and correct Lesson 4, 3:59.4.'), ('record', 'In daylight: film the welcome and record Lesson 1.')],
+         '2026-12-23': [('course', 'Read and correct Lesson 5, The Flop.')],
+         '2026-12-24': [('course', 'Read and correct Lesson 6, Stack the Deck.')],
+         '2026-12-25': [('off', 'Christmas Day. No course item and no sparring.')],
+         '2026-12-26': [('off', 'Boxing Day. No course item and no sparring.')],
+         '2026-12-27': [('course', 'Read and correct Lesson 7, A Minute a Day.'),
+                        ('record', 'In daylight: record Lesson 2.'),
+                        ('review', 'Sunday review: any new habit near zero on the tally gets dropped or parked.')],
+         '2026-12-28': [('course', 'Read and correct Lesson 8, Prototype 2,000.'), ('note', 'Tap Tally cue phase begins today.')],
+         '2026-12-29': [('course', 'Read and correct Lesson 9, What the Numbers Say.'), ('record', 'In daylight: record Lesson 3.')],
+         '2026-12-30': [('course', 'Read and correct Lesson 10, Take It Away. This is the reserve day.')],
+         '2026-12-31': [('course', 'Read and correct Lesson 11, The New CEO Test.')],
+         '2027-01-01': [('course', 'Read and correct Lesson 12, Schwerpunkt.')],
+         '2027-01-02': [('course', 'Send the pilot invitations.')],
+         '2027-01-03': [('course', 'Go through the course start to finish as a tester would.'),
+                        ('review', 'Write where each habit fires in Room 148, then the Sunday review.')]}
+    kinds = {'course': ('COURSE', '#7fbfff'), 'record': ('RECORD', '#ff9a9a'), 'review': ('REVIEW', '#d4bcff'),
+             'off': ('OFF', '#f5d76e'), 'note': ('NOTE', '#f5d76e')}
+    items = sched.get(today.isoformat(), [])
+    day_off = bool(items) and items[0][0] == 'off'
+    day_n = (today - start).days + 1
+    rows = ''
+    for kind, text in items:
+        label, col = kinds.get(kind, ('', '#7fbfff'))
+        rows += ('<div style="display:flex; gap:9px; align-items:flex-start; padding:8px 0; border-top:1px solid rgba(255,255,255,0.14); font-size:14.5px; line-height:1.45; color:var(--text-bright);">'
+                 '<span style="flex:none; font-size:10px; font-weight:800; letter-spacing:0.12em; padding:2px 7px; border-radius:999px; border:1px solid ' + col + '; color:' + col + '; margin-top:2px;">' + label + '</span>'
+                 '<span>' + text + '</span></div>')
+    if day_off:
+        spar = '<div style="font-size:12.5px; color:var(--muted); margin-top:8px;">No sparring today.</div>'
+    else:
+        spar = ('<div style="font-size:12.5px; color:var(--text-light); margin-top:8px;"><b style="color:var(--text-bright);">Sparring</b> '
+                '9:45 a.m. &middot; 4:30 p.m. &middot; 9:45 p.m. &mdash; three quick rounds each, pushed to your phone.</div>')
+    reps = ''
+    for name, do, cue, is_new in habits:
+        col = '#b48cff' if is_new else '#4a9de8'
+        tag = (' <span style="font-size:9.5px; font-weight:800; letter-spacing:0.12em; padding:1px 6px; border-radius:999px; background:rgba(180,140,255,0.22); border:1px solid rgba(180,140,255,0.55); color:#e0d0ff; vertical-align:middle;">NEW</span>') if is_new else ''
+        reps += ('<div class="proto-drill" style="border-left-color:' + col + ';">'
+                 '<div class="proto-name">' + name + tag + '</div>'
+                 '<div class="proto-inst">' + do + '</div>'
+                 '<div class="proto-trigger">Cue: ' + cue + '</div></div>\n    ')
+    return ('  <div class="card" id="winter-break-card" style="background:linear-gradient(135deg, rgba(20,80,200,0.34), rgba(91,63,208,0.22)); border:1px solid rgba(122,175,255,0.55);">\n'
+            '    <div class="card-header"><span class="card-icon">&#x2744;&#xFE0F;</span><span>Winter Break Protocol &mdash; Today&rsquo;s Reps</span></div>\n'
+            '    <div style="font-size:10.5px; letter-spacing:0.2em; text-transform:uppercase; font-weight:800; color:#7fbfff;">Day ' + str(day_n) + ' of 16</div>\n'
+            '    <div style="margin:6px 0 4px;">' + rows + '</div>\n'
+            '    ' + spar + '\n'
+            '    <div class="proto-intro" style="margin-top:14px;">Twelve habits, each its own goal. Stack them when you can. Count on the triple tap.</div>\n'
+            '    ' + reps + '\n'
+            '    <a href="./winter-break.html" style="display:block; text-align:center; margin-top:6px; padding:11px; border-radius:10px; background:rgba(74,157,232,0.30); border:1px solid rgba(74,157,232,0.6); color:#eaf4ff; font-weight:800; letter-spacing:0.06em; text-decoration:none; font-size:13px;">Open the protocol: ticks, stacks, course schedule &rarr;</a>\n'
+            '  </div>')
+
+
 def render_summer_protocol():
     """Build the Summer Protocol reference card — 7 drills, always visible.
     Pause/Trigger Breath, Opportunity Question and Slow Down were merged into
@@ -2671,6 +2770,7 @@ def generate_html(welltory, sleep, weather, calendar_events, week_structured=Non
     wisdom = get_wisdom(day_of_year)
     triad_block = '' if 'triad' in PARKED_CARDS else render_triad(day_of_year)
     protocol_block = render_summer_protocol()
+    winter_card = render_winter_break(now.date())
     practice_card = '' if 'practice' in PARKED_CARDS else render_practice_card()
     prediction_card = render_prediction_card()
     protocol_links = render_protocol_links()
@@ -3209,6 +3309,8 @@ def generate_html(welltory, sleep, weather, calendar_events, week_structured=Non
       <div class="date-time" id="live-clock">{time_str}</div>
     </div>
   </div>
+
+{winter_card}
 
   <div class="input-banner">
     📊 Update today's HRV + Sleep data → <a href="input.html">Open Input Form →</a>
@@ -4109,7 +4211,6 @@ window.addEventListener('load', function () {{
   try {{ initCollapse(); }} catch (e) {{}}
 }});
 </script>
-<script src="./winter-break-banner.js"></script>
 </body>
 </html>"""
     return html
