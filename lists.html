@@ -18,6 +18,9 @@ p.bad{ color:#ffc2c2; font-weight:700; }
 textarea{ width:100%; height:180px; margin-top:18px; font:inherit; font-size:16px; line-height:1.4; color:inherit; background:#082655; border:1px solid rgba(122,175,255,.4); border-radius:11px; padding:12px 14px; }
 label{ display:block; font-size:15px; font-weight:700; margin-top:20px; }
 button{ width:100%; margin-top:10px; font:inherit; font-size:16px; font-weight:700; color:#04214a; background:#4a9de8; border:0; border-radius:11px; padding:14px; cursor:pointer; }
+.in{ display:flex; gap:8px; margin-top:7px; }
+input{ flex:1; min-width:0; font:inherit; font-size:17px; color:inherit; background:#082655; border:1px solid rgba(122,175,255,.4); border-radius:11px; padding:13px 14px; }
+.in button{ width:auto; margin:0; color:#eef6ff; background:#082655; border:1px solid rgba(122,175,255,.4); }
 :focus-visible{ outline:2px solid #9ccdff; outline-offset:2px; }
 </style>
 </head>
@@ -26,6 +29,7 @@ button{ width:100%; margin-top:10px; font:inherit; font-size:16px; font-weight:7
   <a href="./today.html">&larr; Today</a>
   <h1 id="h">Update lists</h1>
   <p id="m" role="status"></p>
+  <form id="pf" autocomplete="off" hidden><label for="k">Passcode</label><div class="in"><input id="k" type="password" autocapitalize="none" autocorrect="off" spellcheck="false"><button type="button" id="eye" aria-pressed="false">Show</button></div><button id="pgo">Save passcode and send my lists</button></form>
   <div id="form"><label for="t">Your lists</label><textarea id="t" spellcheck="false"></textarea><button id="go">Send</button></div>
 </div>
 <script>
@@ -35,7 +39,10 @@ button{ width:100%; margin-top:10px; font:inherit; font-size:16px; font-weight:7
    the address as soon as they are read.
    Text:  ACTIVE / one item per line / INBOX / one item per line */
 var FEED='https://forge-input.yoseanreid.workers.dev/reminders', $=function(i){ return document.getElementById(i); };
-function say(h,m,bad,form){ $('h').textContent=h; $('m').textContent=m; $('m').className=bad?'bad':''; $('form').hidden=!form; }
+function say(h,m,bad,form){ $('h').textContent=h; $('m').textContent=m; $('m').className=bad?'bad':''; $('form').hidden=!form; $('pf').hidden=true; }
+/* Ask for the passcode right here, so the lists stay on the page and nothing has to be pasted twice. */
+function ask(h,m,bad){ say(h,m,bad,0); $('pf').hidden=false; var b=document.getElementById('forge-key-bar'); if(b) b.remove(); }
+var WRONG='That passcode doesn’t match the one in Cloudflare. Tap Show and check the capitals and spaces. Your lists are still here.';
 function split(s){
   var o={}, k='week';
   String(s||'').split(/\r?\n|\u2028|\u2029/).forEach(function(l){
@@ -53,16 +60,16 @@ function send(text){
   var o=split(text), b={};
   if(o.week) b.week=o.week.join('\n'); if(o.inbox) b.inbox=o.inbox.join('\n');
   if(!o.week&&!o.inbox){ say('Nothing came through','Your saved lists weren’t changed.',1,1); return; }
-  if(!ForgeKey.get()){ say('Passcode needed','Tap the blue bar, save your passcode, then run the shortcut again. Your saved lists weren’t changed.',1,0); fetch(FEED).catch(function(){}); return; }
+  if(!ForgeKey.get()){ ask('Enter your passcode','Your lists are ready to send. They just need the passcode.'); return; }
   busy=true; say('Saving your lists','One moment.');
   fetch(FEED,{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify(b)})
-  .then(function(r){ return r.json().catch(function(){ return {}; }).then(function(d){ if(r.status===401) throw {m:'The passcode saved here isn’t right. Tap the blue bar to fix it.'}; if(!r.ok||!d.ok) throw {m:'The feed answered but didn’t save ('+(d.stage||d.error||r.status)+'). Wait a few minutes and press Send.'}; }); })
+  .then(function(r){ return r.json().catch(function(){ return {}; }).then(function(d){ if(r.status===401) throw {key:1}; if(!r.ok||!d.ok) throw {m:'The feed answered but didn’t save ('+(d.stage||d.error||r.status)+'). Wait a few minutes and press Send.'}; }); })
   .then(function(){
     var parts=[]; if(o.week) parts.push(n(o.week.length,'Active this week')); if(o.inbox) parts.push(n(o.inbox.length,'your inbox'));
     var miss=!o.week?' Active this week came through empty, so its last copy was kept.':(!o.inbox?' The inbox came through empty, so its last copy was kept.':'');
     say('Lists updated','Saved '+parts.join(' and ')+'.'+miss+(miss?'':' Opening Today.'),0,0);
     if(!miss) setTimeout(function(){ location.replace('./today.html'); },1600);
-  },function(e){ say('Not saved',(e&&e.m)||'Couldn’t reach the feed. Check your connection and press Send.',1,1); })
+  },function(e){ if(e&&e.key){ ask('Passcode not right',WRONG,1); return; } say('Not saved',(e&&e.m)||'Couldn’t reach the feed. Check your connection and press Send.',1,1); })
   .then(function(){ busy=false; });
 }
 function read(){
@@ -71,6 +78,21 @@ function read(){
   var t=h; try{ t=decodeURIComponent(h); }catch(e){}
   send(t); return true;
 }
+$('eye').onclick=function(){ var s=$('k').type==='password'; $('k').type=s?'text':'password'; this.textContent=s?'Hide':'Show'; this.setAttribute('aria-pressed',s); };
+var checking=false;
+$('pf').onsubmit=function(e){
+  e.preventDefault(); if(checking) return;
+  var v=$('k').value.trim(); if(!v){ ask('Enter your passcode','The box is empty. Type the passcode first.',1); return; }
+  if(!/^[\x20-\x7e]+$/.test(v)){ ask('Passcode not right','Use plain letters, numbers, spaces and hyphens only.',1); return; }
+  checking=true; $('m').className=''; $('m').textContent='Checking the passcode.';
+  ForgeKey.check(ForgeKey.feeds[1],v).then(function(d){
+    checking=false;
+    if(d.down||d.old){ ask('Couldn’t check it','The feed didn’t answer. Check your connection and tap the button again.',1); return; }
+    if(d.locked&&!d.passcode){ ask('Passcode not right',WRONG,1); return; }
+    if(!ForgeKey.set(v)){ ask('Passcode is right, but not saved','This browser is blocking storage. If this is a Private tab, open the page in a normal one.',1); return; }
+    $('k').value=''; send($('t').value);
+  });
+};
 addEventListener('hashchange',read);
 $('go').onclick=function(){ send($('t').value); };
 if(!read()) say('Update lists','Run the Sync Forge Reminders shortcut, or paste your lists here.',0,1);
