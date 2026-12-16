@@ -124,7 +124,7 @@ button{ cursor:pointer; touch-action:manipulation; }
 </head>
 <body>
 <div class="wrap">
-  <div class="top"><a href="./">&larr; Brief</a><a href="./planner.html">Day planner</a><span class="status" id="status" role="status"></span></div>
+  <div class="top"><a href="./" id="back">&larr; Brief</a><a href="./planner.html">Day planner</a><span class="status" id="status" role="status"></span></div>
   <div class="daynav">
     <h1><span id="dname"></span><small id="dsub"></small></h1>
     <button class="nb" id="prev" aria-label="Previous day">&lsaquo;</button>
@@ -141,7 +141,7 @@ button{ cursor:pointer; touch-action:manipulation; }
     <div class="tl" id="tl"><div id="lines"></div><div class="lane" id="lane"><div id="evs"></div><div class="drop" id="drop"></div></div><div class="nowline" id="nowline" hidden></div></div>
     <div class="lists" id="lists">
       <button class="lhead" id="lhead" aria-expanded="false"><span>Drag from your lists</span><span class="n" id="ln"></span></button>
-      <div class="lbody"><input id="lq" type="search" placeholder="Find an item" aria-label="Find an item"><a class="sync" id="sync" href="shortcuts://run-shortcut?name=Sync%20Forge%20Reminders" hidden>Update from Reminders</a><div id="lg"></div></div>
+      <div class="lbody"><input id="lq" type="search" placeholder="Find an item" aria-label="Find an item"><a class="sync" id="sync" href="./lists.html" hidden>Update from Reminders</a><div id="lg"></div></div>
     </div>
   </div>
 </div>
@@ -522,7 +522,11 @@ var lastDay=ymd(new Date());
 function fresh(){ var t=ymd(new Date()); if(t!==lastDay){ lastDay=t; off=0; } if(!drag&&!sheet) render(); loadCal(); loadRem(); pull5(); sync(false); }
 document.addEventListener('visibilitychange',function(){ if(!document.hidden) fresh(); else if(sheet) sheet.save(); });
 setInterval(function(){ if(ymd(new Date())!==lastDay&&!drag&&!sheet) fresh(); else paintNow(); },30000);
-render(); toNow(); loadCal(); loadRem(); pull5(); sync(false);
+/* Evening pages open ?plan=tomorrow. Before 4 a.m. the night being planned for has already become today.
+   The address is cleaned straight away so reopening this tab in the morning shows today. */
+var plan=/[?&]plan=tomorrow\b/.test(location.search);
+if(plan){ off=new Date().getHours()<4?0:1; if(/[?&]from=evening\b/.test(location.search)){ $('back').href='./evening.html'; $('back').innerHTML='&larr; Evening'; } try{ history.replaceState(null,'',location.pathname); }catch(e){} }
+render(); if(!plan) toNow(); loadCal(); loadRem(); pull5(); sync(false);
 </script>
 </body>
 </html>

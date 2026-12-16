@@ -116,6 +116,7 @@
   .legend{ font-size:11.5px; color:var(--ink-quiet); line-height:1.6; margin-top:10px; }
   .btn{ border:0; border-radius:999px; padding:13px 22px; font-size:13px; font-weight:800; letter-spacing:.08em; text-transform:uppercase;
     cursor:pointer; background:rgba(255,255,255,.94); color:#0b2547; box-shadow:0 4px 18px rgba(6,30,70,.35); }
+  .planlink{ display:block; margin:10px 0 2px; padding:13px 16px; border-radius:12px; background:rgba(255,255,255,.94); color:#0b2547; font-size:15px; font-weight:800; text-align:center; text-decoration:none; }
   .tools{ display:flex; gap:10px; margin-top:12px; }
   .tools .btn{ flex:1; }
   .tools label{ flex:1; text-align:center; border-radius:999px; padding:13px 22px; font-size:13px; font-weight:800;
@@ -616,6 +617,13 @@ function paintRun(){
       writeLog(L); paintRun();
     });
     el.appendChild(row);
+
+    if(s.id === 'offload'){
+      var pl = document.createElement('a');
+      pl.className = 'planlink'; pl.href = './today.html?plan=tomorrow&from=evening';
+      pl.textContent = 'Plan tomorrow, hour by hour';
+      el.appendChild(pl);
+    }
 
     if(sn){
       var mk = document.createElement('div');
