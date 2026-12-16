@@ -699,9 +699,20 @@ def fetch_events_structured(calendars, start, end):
             events = calendar.date_search(start=start, end=end, expand=True)
             for event in events:
                 try:
-                    vevent = event.vobject_instance.vevent
+                    # A repeating event comes back as ONE item holding every date in
+                    # the range. Taking only .vevent kept the first date and dropped
+                    # the rest, so tomorrow was missing them (fixed Dec 15 2026).
+                    _vevents = list(event.vobject_instance.vevent_list)
+                except Exception:
+                    _bad_events += 1
+                    continue
+                for vevent in _vevents:
+                  try:
                     summary = clean_title(vevent.summary.value) if hasattr(vevent, 'summary') else "Event"
                     dtstart = vevent.dtstart.value
+                    _day = dtstart.date() if hasattr(dtstart, 'hour') else dtstart
+                    if len(_vevents) > 1 and not (start.date() <= _day <= end.date()):
+                        continue
                     if hasattr(dtstart, 'hour'):
                         all_events.append({
                             "sort_key": str(dtstart),
@@ -717,7 +728,7 @@ def fetch_events_structured(calendars, start, end):
                             "time": "All day",
                             "title": summary
                         })
-                except Exception:
+                  except Exception:
                     _bad_events += 1
                     continue
         except Exception as e:
