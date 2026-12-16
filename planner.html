@@ -1968,6 +1968,18 @@ function practiceInit(){
   });
 }
 
+/* forge-key.js calls this once the passcode is accepted: catch up without reloading the page. */
+window.forgeUnlocked = function(){
+  syncPull(function(){
+    /* redrawing empties boxes that save only on a tap, such as Park it: put their text back */
+    var typed = {};
+    document.querySelectorAll('input[id],textarea[id]').forEach(function(e){ if (e.type !== 'checkbox' && e.value) typed[e.id] = e.value; });
+    renderAll();
+    Object.keys(typed).forEach(function(id){ var e = document.getElementById(id); if (e && !e.value) e.value = typed[id]; });
+  });
+  fetchReminders();
+};
+
 window.onload = function(){
   renderAll();
   practiceInit(); /* install14 */

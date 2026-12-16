@@ -520,6 +520,8 @@ $('lq').oninput=paintLists; $('placex').onclick=function(){ sel=null; paintSel()
 var rw=innerWidth; addEventListener('resize',function(){ if(innerWidth!==rw&&!drag){ rw=innerWidth; render(); } });
 var lastDay=ymd(new Date());
 function fresh(){ var t=ymd(new Date()); if(t!==lastDay){ lastDay=t; off=0; } if(!drag&&!sheet) render(); loadCal(); loadRem(); pull5(); sync(false); }
+/* forge-key.js calls this once the passcode is accepted: catch up without reloading the page. */
+window.forgeUnlocked=fresh;
 document.addEventListener('visibilitychange',function(){ if(!document.hidden) fresh(); else if(sheet) sheet.save(); });
 setInterval(function(){ if(ymd(new Date())!==lastDay&&!drag&&!sheet) fresh(); else paintNow(); },30000);
 /* Evening pages open ?plan=tomorrow. Before 4 a.m. the night being planned for has already become today.

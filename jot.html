@@ -160,6 +160,9 @@ function paintToday(){
 }
 function esc(s){ return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
 
+/* forge-key.js calls this once the passcode is accepted: catch up without reloading the page. */
+window.forgeUnlocked = pullCloud;
+
 function boot(){
   paintToday();
   try{ pullCloud(); }catch(e){}

@@ -562,6 +562,9 @@ function updateCount(){
   document.getElementById('count').textContent = n? (n+' day(s) logged on this device') : '';
 }
 
+/* forge-key.js calls this once the passcode is accepted: catch up without reloading the page. */
+window.forgeUnlocked=function(){ hydrateFromCloud(); };
+
 // ── Init ────────────────────────────────────────────────────────────────────
 window.onload=function(){
   document.querySelectorAll('#training_seg .opt').forEach(function(o){

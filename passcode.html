@@ -61,6 +61,7 @@ $('f').onsubmit=function(e){
     if(r.some(function(d){ return d.locked&&!d.passcode; })){ say('That passcode isn’t right. Nothing was changed.',1); return; }
     if(!ForgeKey.set(v)){ say('This browser is blocking storage, so it couldn’t be saved.',1); return; }
     $('k').value=''; $('s0').textContent='Passcode saved';
+    if(B){ say('Saved. Taking you back.'); setTimeout(function(){ location.replace('./'+B[1]); },900); return; }
     say(r.every(function(d){ return d.locked; })?'Saved. You’re in.':'Saved on this device. The feeds aren’t locked yet.');
   });
 };

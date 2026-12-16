@@ -628,6 +628,9 @@ function updatePips() {
   }
 }
 
+/* forge-key.js calls this once the passcode is accepted: catch up without reloading the page. */
+window.forgeUnlocked = function () { if (!reminders.length) loadReminders(); syncPullDebrief(); };
+
 async function loadReminders() {
   const list = document.getElementById('todo-list');
   const status = document.getElementById('reminder-status');
