@@ -1752,6 +1752,42 @@ def render_today_link():
             '<span style="font-size:22px;">&rarr;</span></a>')
 
 
+def render_school_changes(today):
+    """School calendar changes from the last three days, plus a loud warning if
+    the clean copy (school_calendar.py) has stopped updating. Returns '' when
+    there is nothing to say. Added Dec 22 2026."""
+    import datetime as _sdt
+    import html as _shtml
+    try:
+        with open("school-calendar.json", encoding="utf-8") as f:
+            st = json.load(f)
+    except Exception as e:
+        CALENDAR_ERRORS.append(f"Clean school calendar: {type(e).__name__} {e}")
+        return ''
+    if st.get("error"):
+        CALENDAR_ERRORS.append(
+            f"Clean school calendar: school feed failing since {st.get('error_since')} "
+            f"({_shtml.escape(st['error'])}) \u2014 your phone is showing the last good copy")
+    else:
+        try:
+            age = (today - _sdt.date.fromisoformat(st.get("last_ok", ""))).days
+        except ValueError:
+            age = 99
+        if age >= 2:
+            CALENDAR_ERRORS.append(
+                f"Clean school calendar: not refreshed since {st.get('last_ok') or 'ever'}")
+    since = (today - _sdt.timedelta(days=2)).isoformat()
+    rows = ''.join('<div style="padding:5px 0; font-size:14px; line-height:1.45; color:var(--text-bright);">'
+                   + _shtml.escape(c["text"]) + '</div>'
+                   for c in st.get("changes", []) if c.get("on", "") >= since)
+    if not rows:
+        return ''
+    return ('  <div class="card" id="school-changes-card" style="background:rgba(20,80,200,0.18); '
+            'border:1px solid rgba(26,95,168,0.7);">\n'
+            '    <div class="card-header"><span class="card-icon">&#x1F3EB;</span>'
+            '<span>School calendar changed</span></div>\n    ' + rows + '\n  </div>')
+
+
 def render_winter_break(today):
     """Winter Break Protocol card: today's course item, sparring times and the
     twelve reps, in the style of the old Summer Protocol card. Shows only from
@@ -2841,6 +2877,7 @@ def generate_html(welltory, sleep, weather, calendar_events, week_structured=Non
     triad_block = '' if 'triad' in PARKED_CARDS else render_triad(day_of_year)
     protocol_block = render_summer_protocol()
     winter_card = render_winter_break(now.date())
+    school_changes_card = render_school_changes(now.date())
     today_link = render_today_link()
     practice_card = '' if 'practice' in PARKED_CARDS else render_practice_card()
     prediction_card = render_prediction_card()
@@ -3383,6 +3420,8 @@ def generate_html(welltory, sleep, weather, calendar_events, week_structured=Non
   </div>
 
 {today_link}
+
+{school_changes_card}
 
 {winter_card}
 
