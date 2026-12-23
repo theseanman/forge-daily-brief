@@ -1,7 +1,7 @@
 /* Winter Break Protocol banner: shows Dec 23 2026 to Jan 3 2027, then does nothing. Safe to remove after the break. */
 (function(){
   try{
-    var SHORT={"2026-12-23": "Hosting test · Lesson 2 · 60-second test clip", "2026-12-24": "Correct Lesson 3", "2026-12-25": "Day off", "2026-12-26": "Day off", "2026-12-27": "Correct Lesson 4 · film welcome, record Lesson 1 · tally review", "2026-12-28": "Correct Lessons 5 and 6 · cue phase starts", "2026-12-29": "Correct Lesson 7 · record Lesson 2", "2026-12-30": "Correct Lessons 8 and 9", "2026-12-31": "Correct Lesson 10 · record Lesson 3", "2027-01-01": "Correct Lessons 11 and 12", "2027-01-02": "Send the pilot invitations", "2027-01-03": "Tester walk-through · Room 148 plan"};
+    var SHORT={"2026-12-23": "Hosting test · Lesson 1 · 60-second test clip", "2026-12-24": "Correct Lesson 2", "2026-12-25": "Day off", "2026-12-26": "Day off", "2026-12-27": "Correct Lesson 3 · film welcome, record Lesson 1 · tally review", "2026-12-28": "Correct Lessons 4 and 5 · cue phase starts", "2026-12-29": "Correct Lesson 6 · record Lesson 2", "2026-12-30": "Correct Lessons 7 and 8", "2026-12-31": "Correct Lesson 9 · record Lesson 3", "2027-01-01": "Correct Lessons 11 and 12", "2027-01-02": "Send the pilot invitations", "2027-01-03": "Tester walk-through · Room 148 plan"};
     var d=new Date(), k=(window.__WB_TODAY)||(d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2));
     if(k<'2026-12-23'||k>'2027-01-03'||!SHORT[k]) return;
     if(document.getElementById('wb-banner')) return;
