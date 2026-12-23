@@ -1,0 +1,43 @@
+name: Refresh clean school calendar
+
+# Lives on main because GitHub only runs schedules from the default branch.
+# The script and its output live on gh-pages.
+on:
+  schedule:
+    - cron: '20 */3 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+# Same group as the brief, so the two never push at the same moment.
+concurrency:
+  group: pages-deploy
+  cancel-in-progress: false
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: gh-pages
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Rebuild the clean calendar
+        run: python school_calendar.py
+      - name: Commit if changed
+        run: |
+          git config user.name "FORGE OS Bot"
+          git config user.email "forge@theseanman.github.io"
+          git add school-calendar.json
+          [ -f school-calendar.ics ] && git add school-calendar.ics
+          git diff --staged --quiet && exit 0
+          git commit -m "School calendar refresh"
+          for i in 1 2 3; do
+            git push origin gh-pages && exit 0
+            git pull --rebase origin gh-pages
+          done
+          exit 1
