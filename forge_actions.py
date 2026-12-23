@@ -1755,11 +1755,11 @@ def render_today_link():
 def render_winter_break(today):
     """Winter Break Protocol card: today's course item, sparring times and the
     twelve reps, in the style of the old Summer Protocol card. Shows only from
-    Dec 19 2026 to Jan 3 2027 (decided when the brief is generated); returns ''
+    Dec 23 2026 to Jan 3 2027 (decided when the brief is generated); returns ''
     on any other date, so it disappears without an edit. Plain strings, no
     f-string, so nothing here needs brace doubling. Added Dec 15 2026."""
     import datetime as _wdt
-    start, end = _wdt.date(2026, 12, 19), _wdt.date(2027, 1, 3)
+    start, end = _wdt.date(2026, 12, 23), _wdt.date(2027, 1, 3)
     if not (start <= today <= end):
         return ''
     habits = [('Sit', "Ten minutes with this week's Off Autopilot track, plus the three-minute breathing space at your set time.", 'Each morning', False),
@@ -1796,26 +1796,27 @@ def render_winter_break(today):
           'Any doorway',
           True),
          ('Next use', 'Ask when and where you will need it next, and put it there. Notice later whether you were right.', 'Any object in your hand', True)]
-    sched = {'2026-12-19': [('course', 'Hosting test: open the pilot link on a phone that is not signed in to Claude.'),
-                        ('record', 'Film the 60-second test clip by a window and send it to Clyde.')],
-         '2026-12-20': [('course', 'Read and correct Lesson 2, The Scouts Were Wrong.'), ('review', 'Sunday review with your Tap Tally sync.')],
-         '2026-12-21': [('course', 'Read and correct Lesson 3, The Gap.')],
-         '2026-12-22': [('course', 'Read and correct Lesson 4, 3:59.4.'), ('record', 'In daylight: film the welcome and record Lesson 1.')],
-         '2026-12-23': [('course', 'Read and correct Lesson 5, The Flop.')],
-         '2026-12-24': [('course', 'Read and correct Lesson 6, Stack the Deck.')],
-         '2026-12-25': [('off', 'Christmas Day. No course item and no sparring.')],
-         '2026-12-26': [('off', 'Boxing Day. No course item and no sparring.')],
-         '2026-12-27': [('course', 'Read and correct Lesson 7, A Minute a Day.'),
-                        ('record', 'In daylight: record Lesson 2.'),
-                        ('review', 'Sunday review: any new habit near zero on the tally gets dropped or parked.')],
-         '2026-12-28': [('course', 'Read and correct Lesson 8, Prototype 2,000.'), ('note', 'Tap Tally cue phase begins today.')],
-         '2026-12-29': [('course', 'Read and correct Lesson 9, What the Numbers Say.'), ('record', 'In daylight: record Lesson 3.')],
-         '2026-12-30': [('course', 'Read and correct Lesson 10, Take It Away. This is the reserve day.')],
-         '2026-12-31': [('course', 'Read and correct Lesson 11, The New CEO Test.')],
-         '2027-01-01': [('course', 'Read and correct Lesson 12, Schwerpunkt.')],
-         '2027-01-02': [('course', 'Send the pilot invitations.')],
-         '2027-01-03': [('course', 'Go through the course start to finish as a tester would.'),
-                        ('review', 'Write where each habit fires in Room 148, then the Sunday review.')]}
+    sched = {'2026-12-23': [('course', 'Hosting test: open the pilot link on a phone that is not signed in to Claude.'),
+                    ('course', 'Read and correct Lesson 2, The Scouts Were Wrong.'),
+                    ('record', 'Film the 60-second test clip by a window and send it to Clyde.')],
+     '2026-12-24': [('course', 'Read and correct Lesson 3, The Gap.')],
+     '2026-12-25': [('off', 'Christmas Day. No course item and no sparring.')],
+     '2026-12-26': [('off', 'Boxing Day. No course item and no sparring.')],
+     '2026-12-27': [('course', 'Read and correct Lesson 4, 3:59.4.'),
+                    ('record', 'In daylight: film the welcome and record Lesson 1.'),
+                    ('review', 'Sunday review with your Tap Tally sync: any new habit near zero gets dropped or parked.')],
+     '2026-12-28': [('course', 'Read and correct Lesson 5, The Flop.'),
+                    ('course', 'Read and correct Lesson 6, Stack the Deck.'),
+                    ('note', 'Tap Tally cue phase begins today.')],
+     '2026-12-29': [('course', 'Read and correct Lesson 7, A Minute a Day.'), ('record', 'In daylight: record Lesson 2.')],
+     '2026-12-30': [('course', 'Read and correct Lesson 8, Prototype 2,000.'),
+                    ('course', 'Read and correct Lesson 9, What the Numbers Say.')],
+     '2026-12-31': [('course', 'Read and correct Lesson 10, Take It Away.'), ('record', 'In daylight: record Lesson 3.')],
+     '2027-01-01': [('course', 'Read and correct Lesson 11, The New CEO Test.'),
+                    ('course', 'Read and correct Lesson 12, Schwerpunkt.')],
+     '2027-01-02': [('course', 'Send the pilot invitations.')],
+     '2027-01-03': [('course', 'Go through the course start to finish as a tester would.'),
+                    ('review', 'Write where each habit fires in Room 148, then the Sunday review.')]}
     kinds = {'course': ('COURSE', '#7fbfff'), 'record': ('RECORD', '#ff9a9a'), 'review': ('REVIEW', '#d4bcff'),
              'off': ('OFF', '#f5d76e'), 'note': ('NOTE', '#f5d76e')}
     items = sched.get(today.isoformat(), [])
@@ -1842,7 +1843,7 @@ def render_winter_break(today):
                  '<div class="proto-trigger">Cue: ' + cue + '</div></div>\n    ')
     return ('  <div class="card" id="winter-break-card" style="background:linear-gradient(135deg, rgba(20,80,200,0.34), rgba(91,63,208,0.22)); border:1px solid rgba(122,175,255,0.55);">\n'
             '    <div class="card-header"><span class="card-icon">&#x2744;&#xFE0F;</span><span>Winter Break Protocol &mdash; Today&rsquo;s Reps</span></div>\n'
-            '    <div style="font-size:10.5px; letter-spacing:0.2em; text-transform:uppercase; font-weight:800; color:#7fbfff;">Day ' + str(day_n) + ' of 16</div>\n'
+            '    <div style="font-size:10.5px; letter-spacing:0.2em; text-transform:uppercase; font-weight:800; color:#7fbfff;">Day ' + str(day_n) + ' of 12</div>\n'
             '    <div style="margin:6px 0 4px;">' + rows + '</div>\n'
             '    ' + spar + '\n'
             '    <div class="proto-intro" style="margin-top:14px;">Twelve habits, each its own goal. Stack them when you can. Count on the triple tap.</div>\n'
