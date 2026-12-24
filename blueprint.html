@@ -1,0 +1,378 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Blueprint Protocol</title>
+<style>
+  :root{
+    --bg-deep:#061c40; --bg-mid:#0d3572; --accent:#4a9de8; --accent-hi:#7fbfff;
+    --ink:#eaf4ff; --ink-dim:rgba(234,244,255,.78); --ink-quiet:rgba(234,244,255,.5);
+    --gold:#f5d76e; --panel:rgba(74,157,232,.10); --line:rgba(122,175,255,.22);
+    --teal:#3fd0c0; --red:#ff8a8a; --violet:#b48cff;
+  }
+  *{ margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  html,body{ min-height:100%; font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    background:radial-gradient(ellipse at 50% -8%, #1e5aa8 0%, var(--bg-mid) 42%, var(--bg-deep) 100%);
+    background-attachment:fixed; color:var(--ink); }
+  .wrap{ max-width:680px; margin:0 auto; padding:20px 16px calc(40px + env(safe-area-inset-bottom)); }
+  .topbar{ display:flex; align-items:center; justify-content:space-between; gap:10px; margin-bottom:14px; flex-wrap:wrap; }
+  a.back{ color:var(--ink-quiet); text-decoration:none; font-size:12px; letter-spacing:.16em; text-transform:uppercase; font-weight:700; }
+  .toggle{ display:flex; gap:4px; background:rgba(9,36,80,.5); border:1px solid var(--line); border-radius:999px; padding:3px; flex-wrap:wrap; }
+  .toggle button{ border:0; background:transparent; color:var(--ink-dim); font-size:12px; font-weight:800; letter-spacing:.08em; text-transform:uppercase;
+    padding:8px 11px; border-radius:999px; cursor:pointer; font-family:inherit; }
+  .toggle button.on{ background:var(--accent); color:#06264f; }
+  h1{ font-size:26px; font-weight:300; letter-spacing:-.01em; margin:2px 0 2px; }
+  h2{ font-size:12px; letter-spacing:.18em; text-transform:uppercase; color:var(--accent-hi); font-weight:800; margin:22px 0 9px; }
+  .sub{ font-size:13.5px; color:var(--ink-dim); margin-bottom:16px; line-height:1.5; }
+  .photo{ position:relative; width:100%; height:150px; border-radius:16px; overflow:hidden; margin-bottom:18px;
+    border:1px dashed var(--line); background:rgba(9,36,80,.35); display:flex; align-items:center; justify-content:center;
+    background-size:cover; background-position:center; cursor:pointer; }
+  .photo.set{ border-style:solid; }
+  .photo .ph-hint{ font-size:12.5px; letter-spacing:.16em; text-transform:uppercase; color:var(--ink-quiet); font-weight:700; text-align:center; padding:0 20px; }
+  .photo .ph-edit{ position:absolute; right:10px; bottom:10px; background:rgba(6,30,70,.72); color:#fff; font-size:11px; letter-spacing:.12em;
+    text-transform:uppercase; font-weight:800; padding:7px 12px; border-radius:999px; display:none; }
+  .photo.set .ph-edit{ display:block; }
+  .photo.set .ph-hint{ display:none; }
+  .seg{ display:flex; gap:6px; flex-wrap:wrap; margin-bottom:10px; }
+  .seg button{ flex:1 1 auto; border:1px solid var(--line); background:rgba(9,36,80,.45); color:var(--ink-dim); font-family:inherit;
+    font-size:13px; font-weight:700; padding:10px 10px; border-radius:11px; cursor:pointer; }
+  .seg button.on{ background:var(--accent); border-color:var(--accent); color:#06264f; }
+  .seg.tier button.on{ background:var(--gold); border-color:var(--gold); color:#3a2c00; }
+  .datebar{ display:flex; align-items:center; justify-content:space-between; margin-bottom:10px; gap:8px; }
+  .datebar .d{ font-size:16px; font-weight:700; }
+  .datebar button{ border:1px solid var(--line); background:rgba(9,36,80,.45); color:var(--ink); font-size:16px; width:42px; height:38px; border-radius:10px; cursor:pointer; font-family:inherit; }
+  .tot{ font-size:13px; color:var(--ink-dim); margin:4px 0 6px; line-height:1.5; }
+  .row{ display:flex; gap:12px; align-items:flex-start; width:100%; text-align:left; background:var(--panel); border:1px solid var(--line);
+    border-radius:13px; padding:12px 13px; margin-bottom:8px; color:var(--ink); cursor:pointer; font-family:inherit; }
+  .row .box{ flex:0 0 30px; height:30px; border-radius:8px; border:2px solid var(--accent-hi); display:flex; align-items:center; justify-content:center;
+    font-size:18px; font-weight:800; margin-top:1px; }
+  .row.s1{ background:rgba(63,208,192,.13); border-color:rgba(63,208,192,.5); }
+  .row.s1 .box{ background:var(--teal); border-color:var(--teal); color:#04302b; }
+  .row.s2{ background:rgba(255,138,138,.10); border-color:rgba(255,138,138,.45); }
+  .row.s2 .box{ background:var(--red); border-color:var(--red); color:#4a0a0a; }
+  .row.s3{ opacity:.62; }
+  .row.s3 .box{ border-style:dashed; color:var(--ink-quiet); }
+  .row .nm{ font-size:15.5px; font-weight:700; line-height:1.3; }
+  .row .hw{ font-size:13px; color:var(--ink-dim); line-height:1.45; margin-top:3px; }
+  .row .tg{ font-size:10.5px; letter-spacing:.12em; text-transform:uppercase; font-weight:800; color:var(--gold); margin-left:6px; }
+  .more{ display:inline-block; margin-top:5px; font-size:12px; color:var(--accent-hi); text-decoration:underline; }
+  .act{ display:flex; gap:8px; flex-wrap:wrap; margin:14px 0 6px; }
+  .act button, .btn{ flex:1 1 auto; border:1px solid var(--line); background:rgba(9,36,80,.55); color:var(--ink); font-family:inherit; font-size:13px;
+    font-weight:700; padding:11px 12px; border-radius:11px; cursor:pointer; }
+  .legend{ font-size:12.5px; color:var(--ink-quiet); line-height:1.5; margin-top:8px; }
+  .card{ background:var(--panel); border:1px solid var(--line); border-left:4px solid var(--accent); border-radius:14px; padding:15px 16px; margin-bottom:13px; }
+  .card.gold{ border-left-color:var(--gold); background:rgba(245,215,110,.08); }
+  .card.teal{ border-left-color:var(--teal); background:rgba(63,208,192,.08); }
+  .card .p-name{ font-size:17px; font-weight:700; margin-bottom:6px; }
+  .card p{ font-size:13.8px; line-height:1.55; color:var(--ink-dim); margin-bottom:7px; }
+  .card p b{ color:var(--ink); }
+  .card .src{ font-size:12px; color:var(--ink-quiet); margin-bottom:0; }
+  .sc{ display:flex; align-items:center; gap:10px; padding:9px 0; border-top:1px solid var(--line); }
+  .sc:first-child{ border-top:0; }
+  .sc .n{ flex:1 1 auto; font-size:14px; font-weight:600; line-height:1.3; }
+  .sc .c{ font-size:12px; color:var(--ink-quiet); white-space:nowrap; }
+  .sc .r{ flex:0 0 54px; text-align:right; font-size:16px; font-weight:800; }
+  .bar{ height:5px; border-radius:3px; background:rgba(122,175,255,.18); margin-top:5px; overflow:hidden; }
+  .bar i{ display:block; height:100%; background:var(--teal); }
+  .q{ font-size:18px; line-height:1.45; font-weight:600; margin:6px 0 14px; }
+  .opt{ display:block; width:100%; text-align:left; border:1px solid var(--line); background:rgba(9,36,80,.5); color:var(--ink); font-family:inherit;
+    font-size:15px; font-weight:600; padding:13px 14px; border-radius:12px; margin-bottom:8px; cursor:pointer; }
+  .opt.right{ background:rgba(63,208,192,.2); border-color:var(--teal); }
+  .opt.wrong{ background:rgba(255,138,138,.16); border-color:var(--red); }
+  .fb{ font-size:14px; line-height:1.55; color:var(--ink-dim); margin:10px 0 12px; }
+  textarea.copy{ width:100%; min-height:160px; margin-top:10px; background:rgba(3,16,40,.6); color:var(--ink); border:1px solid var(--line); border-radius:10px;
+    padding:10px; font-size:12px; font-family:ui-monospace,Menlo,monospace; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="topbar">
+    <a href="./protocols.html" class="back">&larr; Protocols</a>
+    <div class="toggle">
+      <button id="tab-today" class="on" onclick="setMode('today')">Today</button>
+      <button id="tab-cultivate" onclick="setMode('cultivate')">Cultivate</button>
+      <button id="tab-scores" onclick="setMode('scores')">Scores</button>
+      <button id="tab-drill" onclick="setMode('drill')">Drill</button>
+    </div>
+  </div>
+
+  <div id="today">
+    <h1>Blueprint Protocol</h1>
+    <div class="sub">Forty habits from the Blueprint episode, on three lists: school day, 14-hour day, weekend or break day. Tap a row through the day: once for done, twice for missed, three times for &ldquo;didn&rsquo;t come up.&rdquo; The Scores tab shows which ones are hardest.</div>
+    <div class="photo" id="photo" onclick="pickPhoto()">
+      <div class="ph-hint">Tap to add an image</div>
+      <div class="ph-edit">Change</div>
+    </div>
+    <input type="file" id="photo-input" accept="image/*" style="display:none">
+    <div class="datebar">
+      <button onclick="shiftDay(-1)" aria-label="Previous day">&larr;</button>
+      <div class="d" id="datelabel"></div>
+      <button onclick="shiftDay(1)" aria-label="Next day">&rarr;</button>
+    </div>
+    <div class="seg" id="typeseg"></div>
+    <div class="seg tier" id="tierseg"></div>
+    <div class="tot" id="totals"></div>
+    <div id="list"></div>
+    <div class="act">
+      <button onclick="restAs(2)">Rest of the list: missed</button>
+      <button onclick="restAs(3)">Rest of the list: didn&rsquo;t come up</button>
+    </div>
+    <div class="legend">Floor is the three that make any day a pass. Standard adds ten. All shows every habit on today&rsquo;s list. Ticks are stored on this device only. Weekday lists begin Monday January 4; until then every day uses the weekend or break list unless you switch it.</div>
+  </div>
+
+  <div id="cultivate">
+    <h1>Cultivate</h1>
+    <div class="sub">One card per habit: the cue, the smallest version that still counts, a drill, how it usually fails and the counter, what to stack it on, and how you&rsquo;ll know it has stuck. Evidence grades run A to D; &ldquo;recalled&rdquo; means the source was not re-checked for this build.</div>
+    <div id="cards"></div>
+  </div>
+
+  <div id="scores">
+    <h1>Scores</h1>
+    <div class="sub">Done rate per habit, hardest first. &ldquo;Didn&rsquo;t come up&rdquo; is left out of the rate. A habit needs three marks before it is ranked.</div>
+    <div class="seg" id="rangeseg"></div>
+    <div class="tot" id="scoretot"></div>
+    <div class="card" id="scorelist"></div>
+    <h2>Not enough marks yet</h2>
+    <div class="card" id="scorethin"></div>
+    <div class="act"><button onclick="copyScores()">Copy scores for Clyde</button></div>
+    <textarea class="copy" id="copybox" readonly style="display:none"></textarea>
+  </div>
+
+  <div id="drill">
+    <h1>Drill</h1>
+    <div class="sub">A situation. Name the habit.</div>
+    <div class="card gold">
+      <div class="q" id="dq"></div>
+      <div id="dopts"></div>
+      <div class="fb" id="dfb"></div>
+      <button class="btn" id="dnext" onclick="nextQ()" style="display:none">Next</button>
+    </div>
+    <div class="tot" id="dscore"></div>
+  </div>
+</div>
+
+<script>
+var HAB=[{"id": "bar", "n": "Set the bar", "g": 0, "d": "SLW", "t": "f", "how": "Five cards for tomorrow, each with a first physical act, a place and a time. Write the number that must close: three on a 14-hour day.", "cue": "20:30 at the desk, or the moment the laptop shuts.", "small": "One card and the number 1.", "drill": "For a week, write the bar before you look at anything else at night. Next morning, check whether the first card told your hands what to do.", "fail": "Cards turn into weather reports (\"mark essays\"). Counter: if a card has no physical first act, rewrite it or bin it.", "stack": "The evening debrief you already run.", "stuck": "You reach for the box without deciding to, and a bad day still clears the bar.", "src": "Masicampo and Baumeister 2011 [B, checked Dec 24 2026]"}, {"id": "ifthen", "n": "Two if-thens in your pocket", "g": 0, "d": "SLW", "t": "x", "how": "Name tomorrow's two likeliest trouble spots and write: If X, then I do Y. Card goes in the shirt pocket.", "cue": "Straight after the bar is set.", "small": "One if-then, said aloud.", "drill": "Each night, guess the two spots. Next night, score whether either happened. Your guessing gets better fast.", "fail": "Writing if-thens for everything. Counter: two only, and both must be things you can do with your body.", "stack": "The morning prediction, which names the same trouble spot.", "stuck": "The planned move starts before you have finished noticing the trigger.", "src": "Gollwitzer 1999 [B, recalled, not checked this build]"}, {"id": "launch", "n": "Launch pad loaded", "g": 0, "d": "SLW", "t": "f", "how": "Bag on its hook, keys and wallet in the tray, tomorrow's clothes on the chair in the order they go on.", "cue": "The last thing before the record goes on.", "small": "Keys in the tray. Nothing else.", "drill": "Time the front door for three mornings before the tray and three after. Write both numbers down.", "fail": "The tray becomes a dumping ground. Counter: three objects live there and nothing else is allowed in it.", "stack": "Next use: the launch pad is next use done once, at night.", "stuck": "You leave the house without patting your pockets.", "src": "Own rule, from Blueprint and Clean Work [D]"}, {"id": "pause", "n": "One breath before you move", "g": 1, "d": "SLW", "t": "s", "how": "One breath, then the move: standing up, reaching, answering.", "cue": "The alarm, and every doorway after it.", "small": "One breath before your feet touch the floor.", "drill": "Pick one doorway at work. Pause in it every time for a week, then add a second.", "fail": "It turns into hesitation or a performance of calm. Counter: one breath only, and then you must move.", "stack": "Tap Tally: Paused, move.", "stuck": "You notice the times you skipped it, because the move felt abrupt.", "src": "Own practice, already in your tally [D]"}, {"id": "phone", "n": "Phone does one job, then the charger", "g": 1, "d": "SLW", "t": "s", "how": "Reading and log, then the phone goes face down on the charger across the room. It does not come to the bathroom.", "cue": "The log's save button.", "small": "Face down, even if it stays in reach.", "drill": "Move the charger across the room tonight. The habit is mostly where the charger is.", "fail": "\"Just checking\" the weather or mail. Counter: decide what the one job is before you pick it up.", "stack": "The parking stub: if you did open something, write the stub before you put it down.", "stuck": "You get to the car without knowing what's in your inbox.", "src": "Leroy 2009, attention residue [B, checked Dec 24 2026]"}, {"id": "step", "n": "Ten minutes on the step", "g": 1, "d": "SLW", "t": "s", "how": "Sit outside under cover for ten minutes, ungraded. When a thought arrives that is trying to improve something, say \"not relevant.\" Other thoughts stay.", "cue": "Dressed, hair done, door.", "small": "Two minutes. It still counts.", "drill": "Count nothing during the sit. Afterwards, one tap for each \"not relevant\" you remember.", "fail": "Grading the sit, or using it to plan. Counter: it has no score, and planning thoughts are exactly the ones the phrase is for.", "stack": "The light box on dark mornings, before you go out.", "stuck": "You say the phrase at other times of day without meaning to.", "src": "Killingsworth and Gilbert 2010 [B, recalled]; the phrase and its scope are your own [D]"}, {"id": "schwer", "n": "The day's main effort, one sentence, aloud", "g": 1, "d": "SLW", "t": "s", "how": "Ask what one thing, if it goes right, makes the rest easier. Say it in one sentence to the kettle.", "cue": "Reading today's five.", "small": "Say last night's first card aloud.", "drill": "At night, write whether the day's sentence came true before you write anything else. Two weeks of that shows you how often you pick well.", "fail": "The sentence becomes a list with commas. Counter: if it has an \"and\" in it, cut everything after the \"and.\"", "stack": "The bar: the main effort should be one of the five cards.", "stuck": "You can say yesterday's sentence from memory.", "src": "Boyd's Schwerpunkt; doctrine, not a study [D]"}, {"id": "predict", "n": "One prediction with a number", "g": 1, "d": "SLW", "t": "x", "how": "Log one prediction about today with a percentage. Mark it at night.", "cue": "The brief is open.", "small": "\"Yes or no\" with no number, marked at night.", "drill": "Predict the same kind of thing daily for two weeks (the first ten minutes of one class) so the hit rate means something.", "fail": "Predicting only safe things. Counter: one a week must be something you would rather not be wrong about.", "stack": "The if-then: the prediction names the trouble, the if-then names the move.", "stuck": "Your seventies come in about seven times in ten.", "src": "Calibration training; your own page [C, recalled]"}, {"id": "daughters", "n": "Good morning and good night, nothing asked back", "g": 1, "d": "SLW", "t": "s", "how": "Say it to each daughter at ordinary volume and keep moving. When one does something good, one specific true sentence, then stop.", "cue": "First sight of each of them, and their doors at night.", "small": "The two words, said while walking past.", "drill": "Count the greetings, never the replies. The tally only measures your half.", "fail": "Waiting half a second for an answer, which she can feel. Counter: be already moving when you say it.", "stack": "Next use: put one of their things where they will need it, without comment.", "stuck": "A morning with no reply doesn't change your next sentence.", "src": "Own rule; the one-sentence response draws on Gable 2004 [C, recalled]"}, {"id": "car", "n": "Three takes in the car", "g": 1, "d": "SL", "t": "x", "how": "Say today's hardest ninety seconds aloud three times, changing one thing a take. Then music and nothing else.", "cue": "Backing out of the stall.", "small": "One take of the first sentence.", "drill": "Change only the last word across three takes and notice which one lands. \"Go\" beats \"okay.\"", "fail": "Rehearsing the whole lesson. Counter: ninety seconds, three takes, then the volume goes up.", "stack": "The opening: this is its rehearsal.", "stuck": "You catch a weak opening in the car that you would have discovered at 8:31.", "src": "Ericsson, Krampe and Tesch-Romer 1993 [B, recalled]; limits per Macnamara 2014 [checked]"}, {"id": "room", "n": "Room set before the bell", "g": 2, "d": "SL", "t": "x", "how": "Connect the screen first, deal the sheets onto the desks, then stand still for one minute.", "cue": "Keys in the classroom door.", "small": "Sheets on desks.", "drill": "Deal the trays the afternoon before, for one week, and time the first three minutes of class.", "fail": "Using the minutes for email. Counter: the screen is for the projector check only until the bell.", "stack": "Truck's here, in the still minute.", "stuck": "A late arrival still finds the work under their hands.", "src": "Gilbreth motion study, from Clean Work [C, recalled]"}, {"id": "truck", "n": "Truck's here", "g": 2, "d": "SLW", "t": "x", "how": "When your pulse comes up before a class, a camera or an ask, say \"truck's here\" and point it at the first ten seconds. Don't calm down.", "cue": "A fast pulse or cold hands.", "small": "Just the two words.", "drill": "Three times this week, write what you did in the ten seconds after you said it.", "fail": "Using it without having rehearsed. Counter: nerves on top of preparation are fuel; nerves on top of nothing are not.", "stack": "The supervisor's question: Sean, what does the job need in the next ten seconds?", "stuck": "You notice the pulse and feel readier, not worse.", "src": "Jamieson, Nock and Mendes 2012 [B, checked Dec 24 2026]"}, {"id": "door", "n": "A name and one second at the door", "g": 2, "d": "SL", "t": "x", "how": "Each student gets their name and one full second of your eyes. Note who is off their own normal; act on it four minutes later from beside the desk.", "cue": "The first student in the doorway.", "small": "Names for the first five through the door.", "drill": "Pick one block. After the door, write the initials of anyone off baseline, then check at the bell whether you were right.", "fail": "Sweeping your eyes down the line. Counter: finish one face before the next.", "stack": "Tap Tally: Room read.", "stuck": "You notice a change in a student before they speak.", "src": "Vickers 1996, quiet eye [A for aiming, checked]; classroom use is reasoning [D]"}, {"id": "opening", "n": "Still head, under twenty words, Go", "g": 2, "d": "SL", "t": "x", "how": "One spot at the front, level head, two seconds of silence, the instruction in under twenty words ending in \"Go.\" Then say nothing.", "cue": "The bell.", "small": "End one instruction with \"Go\" and five seconds of silence.", "drill": "Film sixty seconds of an opening twice a week and watch it once. Fix one thing.", "fail": "Trailing into \"okay?\" or repeating yourself into the silence. Counter: count five in your head while looking at one face.", "stack": "The car takes, and \"said it, then stopped.\"", "stuck": "The room starts work before you have moved.", "src": "Johnstone 1979 on status [C, recalled]; Lemov-style entry routine [C, recalled]"}, {"id": "tempo", "n": "Switch one beat early", "g": 2, "d": "SL", "t": "x", "how": "At the first pencil tap or whisper, change the activity now.", "cue": "The first tapped pencil.", "small": "One planned switch per block, taken a minute early.", "drill": "Mark two switch points on the plan. After class, note whether you left before or after the room did.", "fail": "Waiting for the planned time while the room slides. Counter: the pencil outranks the plan.", "stack": "The exit ticket: your last switch of the block.", "stuck": "You are rarely the one reacting.", "src": "Boyd on tempo; doctrine [D]"}, {"id": "three", "n": "Three answers", "g": 2, "d": "SLW", "t": "x", "how": "When a line is thrown at you: one breath, find the true answer, the funny one and the mean one. Say true or funny. The mean one stays in your head.", "cue": "Any line with an edge on it.", "small": "The breath, and the true answer only.", "drill": "Sparring rounds: three lines a day, all three answers written, one said aloud.", "fail": "The mean one arrives first and gets out. Counter: it is allowed to exist; it is not allowed to be the first out.", "stack": "Tap Tally: Three answers.", "stuck": "The funny one starts arriving unasked.", "src": "From Cliff's Code; humour theory per McGraw and Warren 2010 [C, recalled]"}, {"id": "rung", "n": "Your name, ten seconds, walk first", "g": 2, "d": "SLW", "t": "x", "how": "When someone pushes: \"Sean, what does the job need in the next ten seconds?\" Walk to them before you speak. One quiet instruction, then walk away so they can comply unwatched.", "cue": "Heat in your chest and the thought that everyone is watching.", "small": "The question, with your name in it.", "drill": "Ask it aloud once a day in the car about whatever is next. It has to be said in words to work.", "fail": "Skipping to a threat. Counter: name the next rung to them privately before you climb, and then do exactly that.", "stack": "The if-then card, which usually has this student's name on it.", "stuck": "You are standing beside the desk before you have decided to go.", "src": "Kross and colleagues 2014 [B, checked Dec 24 2026]; the ladder from Bottom Rung"}, {"id": "exit", "n": "One true thing at the door", "g": 2, "d": "SL", "t": "x", "how": "End on a one-sentence exit ticket and say one specific true thing to each student as they hand it over.", "cue": "Two minutes before the bell.", "small": "Three students get a specific sentence.", "drill": "Ban \"good job\" for a week. Every comment has to name the thing they did.", "fail": "Running out of time. Counter: the exit starts at two minutes to, whatever is unfinished.", "stack": "The parking stub, written the moment the room empties.", "stuck": "Students wait at the door for theirs.", "src": "Kahneman and colleagues 1993, peak-end [B, recalled]"}, {"id": "stub", "n": "Parking stub at every switch", "g": 3, "d": "SLW", "t": "s", "how": "Before leaving any task: fifteen seconds, one line. Where I am, what's next.", "cue": "A bell, a knock, or your hand going to close a window.", "small": "Three words on a sticky note.", "drill": "Three stubs a day for five days, including one in the car before you walk into the house.", "fail": "Skipping it when rushed, which is when it pays most. Counter: the stub is part of the task, not extra.", "stack": "The pocket notebook.", "stuck": "You restart a task in under ten seconds.", "src": "Leroy 2009 [B, checked]; the written note per Leroy and Glomb 2018 [B, recalled]"}, {"id": "warm", "n": "Second question, then third", "g": 3, "d": "SLW", "t": "x", "how": "With any adult: warmth before competence, then ask a second question off their answer, then a third.", "cue": "Someone finishes answering your first question.", "small": "The second question only.", "drill": "One person a day gets all three. Afterwards, write the one true thing you learned.", "fail": "Switching to your own story after their first answer. Counter: your story waits until after the third.", "stack": "Tap Tally: Second question.", "stuck": "People start telling you things they hadn't planned to.", "src": "From Walk-In and the charisma protocol; warmth-first per Fiske's work [C, recalled]"}, {"id": "ask", "n": "The whole yes, then one ask", "g": 3, "d": "SLW", "t": "x", "how": "When asked a favour: one breath, say the complete yes, then one small specific ask as its own sentence. Then stop.", "cue": "\"Could you just...\"", "small": "The breath before answering.", "drill": "Keep a list of three small asks you actually want, so one is ready when a favour arrives.", "fail": "Attaching the ask as a condition. Counter: the yes is finished before the ask begins.", "stack": "Said it, then stopped.", "stuck": "You have an ask ready before they finish the sentence.", "src": "Flynn and Lake 2008 [B, recalled]"}, {"id": "stop", "n": "Said it once, then stopped", "g": 3, "d": "SLW", "t": "f", "how": "An instruction, an ask, a compliment or a boundary: one sentence, then silence. If it must be repeated, repeat it word for word.", "cue": "The end of your own sentence.", "small": "One sentence today followed by a count of five.", "drill": "Tally every \"said it, then stopped\" for two weeks. This is the weak point your sparring keeps finding, so it gets the most reps.", "fail": "Softening into the gap (\"if that's okay\"). Counter: close your mouth and look at one face.", "stack": "Tap Tally, and the sparring rounds.", "stuck": "Silence after an ask stops feeling like a problem you have to solve.", "src": "From The Ask; your sparring log is the evidence [D]"}, {"id": "rest", "n": "Ten minutes, eyes shut", "g": 3, "d": "SLW", "t": "s", "how": "Door shut, timer set, eyes closed, before food. Sleep is optional.", "cue": "The lunch bell, or the midpoint of a day off.", "small": "Three minutes in the chair.", "drill": "On night-class days, take it and note at 21:00 how much of you was left. Compare with a day you skipped.", "fail": "Marking through it. Counter: it goes first, before the plate and before the screen.", "stack": "The decided zero on 14-hour days.", "stuck": "You guard it the way you guard a class.", "src": "Brooks and Lack 2006 [B, recalled]"}, {"id": "talk", "n": "One conversation you didn't have to have", "g": 3, "d": "SLW", "t": "s", "how": "Approach at an angle, stop a step short, say something true about what is in front of you both. Then the second question.", "cue": "The end of the meal, or any wait in a line.", "small": "One true remark to one person.", "drill": "Same time daily for two weeks, a different person each day.", "fail": "Waiting for a good opening line. Counter: the plainest true observation is the line.", "stack": "Second question, then third.", "stuck": "You have started before you have thought about it.", "src": "Sandstrom and Dunn 2014; Epley and Schroeder 2014 [B, recalled]"}, {"id": "line", "n": "One line in the pocket notebook", "g": 3, "d": "SLW", "t": "x", "how": "The funny thing goes in the back-pocket notebook the moment it lands.", "cue": "A laugh, yours or anyone's.", "small": "Three words.", "drill": "Aim for one line a day. Read the week's lines on Sunday.", "fail": "Trusting yourself to remember it at 15:00. Counter: you won't; write it standing where you are.", "stack": "The conversation: most lines come out of one.", "stuck": "The notebook is worn at the corners.", "src": "Own project [D]"}, {"id": "firstact", "n": "First physical act, ESTIMATE and ACTUAL", "g": 3, "d": "SLW", "t": "x", "how": "Start a work block with the physical act on the card. Write ESTIMATE before and ACTUAL after. Keep the time on a dial you can see.", "cue": "Sitting down to prep, or any block longer than twenty minutes.", "small": "The estimate, written before you start.", "drill": "Ten pairs gives you a multiplier for that kind of task. Use the multiplier, not your gut.", "fail": "Tidying before starting. Counter: the first act is on the card so that there is nothing to decide.", "stack": "The visible timer.", "stuck": "Your estimates land within about a fifth of the actual.", "src": "Reference-class forecasting, from Clean Work [B, recalled]; Goldratt 1984 for choosing the block [C]"}, {"id": "loop", "n": "The loop test", "g": 3, "d": "SLW", "t": "x", "how": "For any decision: does it open a loop that is still open tomorrow? No: three seconds. Serious and already here: seven breaths. New commitment or idea: a card, and Sunday decides.", "cue": "\"Quick one\" from a colleague, or a brilliant idea.", "small": "\"I decide those on Sundays.\"", "drill": "Count the cards you park in a week and how many survive Sunday. The kill rate is the point.", "fail": "The idea feels like energy. Counter: that feeling is the signal to write the card.", "stack": "The card box's Not This Month slot.", "stuck": "A new idea makes your hand go to a card and not to the laptop.", "src": "Your own three tiers [D]"}, {"id": "number", "n": "The number set in the parking lot", "g": 3, "d": "SLW", "t": "x", "how": "Before the sauna, a store or a screen: say the minutes or the dollars out loud, outside.", "cue": "Hand on a door.", "small": "The number, said once.", "drill": "Three places this week. Afterwards, note whether you bargained inside.", "fail": "Renegotiating once in. Counter: a number set inside doesn't count.", "stack": "The bar: same move, set while calm.", "stuck": "There is nothing to argue about once you are in.", "src": "Precommitment; your sauna rule since September [C]"}, {"id": "zero", "n": "The decided zero", "g": 3, "d": "L", "t": "x", "how": "On a 14-hour day the project gets nothing, by plan. When a gap opens, rest in it. Ask aloud: what makes me strong and what makes me weak?", "cue": "A spare twenty minutes on a Tuesday or Thursday.", "small": "The question, said aloud.", "drill": "Mark the zero on the card the night before, so it is a decision and not an accident.", "fail": "A resentful twenty minutes on the slides, counted as work. Counter: it isn't work, and it costs the night class.", "stack": "Ten minutes, eyes shut.", "stuck": "A Tuesday zero doesn't follow you home.", "src": "Own rule; rest advice is your doctor's, not mine [D]"}, {"id": "goodnews", "n": "Good news gets a question", "g": 3, "d": "SLW", "t": "x", "how": "When someone brings you something good: name the specific part and ask them to tell you more of it.", "cue": "\"Guess what\" or anything said with a lift in the voice.", "small": "\"Tell me more about that part.\"", "drill": "Once a day at home, once at work.", "fail": "Finding the flaw, or one-upping. Counter: your comment waits until they have run out.", "stack": "Second question, then third.", "stuck": "They come to find you with good news.", "src": "Gable, Reis, Impett and Asher 2004 [B, recalled]"}, {"id": "nextuse", "n": "Next use", "g": 4, "d": "SLW", "t": "x", "how": "With any object in your hand: where will this next be picked up? Put it there.", "cue": "An object in your hand and nowhere obvious to put it.", "small": "Keys and the phone only.", "drill": "Count placements for a week, then count the things you had to search for.", "fail": "\"I'll move it later.\" Counter: later is when it is lost.", "stack": "Tap Tally: Next use. The launch pad at night.", "stuck": "You stop searching for things.", "src": "Own habit, from Clean Work [D]"}, {"id": "tenmin", "n": "Goodnights first, then ten minutes on the named job", "g": 4, "d": "SLW", "t": "s", "how": "On getting in: goodnights first. Then the one household job that was named, ten minutes on the visible timer, finished, and not mentioned.", "cue": "Shoes off.", "small": "Five minutes on one surface.", "drill": "Same job for two weeks, so it becomes yours by default.", "fail": "Doing forty angry minutes and making sure it is noticed. Counter: ten, finished, silent.", "stack": "The visible timer.", "stuck": "The job is done before anyone has to name it.", "src": "Own rule [D]"}, {"id": "truepart", "n": "Agree with the true part, no but", "g": 4, "d": "SLW", "t": "x", "how": "When criticized at a bad moment: one long breath, say the part that is true, and stop. Any ask of your own waits for a calm hour.", "cue": "A criticism, above all a public one.", "small": "The breath.", "drill": "Sparring rounds on this exact moment, three a week.", "fail": "Reading out the ledger. Counter: the ledger may be accurate and still never works here.", "stack": "Three answers: the mean one stays inside.", "stuck": "You can hear the true part while the heat is still on.", "src": "From Bottom Rung; de-escalation practice [C, recalled]"}, {"id": "close", "n": "What moved, then enough", "g": 5, "d": "SLW", "t": "s", "how": "Mark the prediction. One line naming the one thing further along than this morning. Then the word \"enough.\"", "cue": "The card box at 22:05.", "small": "The word \"enough,\" written.", "drill": "Seven nights. On Sunday read all seven before planning the week.", "fail": "Listing what you did, which is a different thing. Counter: one item only, and it must have moved.", "stack": "Setting the bar, which comes straight after.", "stuck": "You can tell a good day from a tired one.", "src": "Amabile and Kramer 2011 [B, recalled]"}, {"id": "side", "n": "One album side, lights out at eleven", "g": 5, "d": "SLW", "t": "x", "how": "Headphones, light off, one side start to finish with nothing else. Lights out 23:00; up at 07:00, or 07:30 at the latest on days off.", "cue": "The launch pad is loaded.", "small": "One song with your eyes shut.", "drill": "Choose the record at dinner so there is nothing to decide at 22:30.", "fail": "The phone in your hand during it. Counter: it is already on the charger across the room.", "stack": "Not relevant, for the urge to improve the listening.", "stuck": "It is the part of the day you would defend first.", "src": "Fixed wake time is well supported [B, recalled]; the record is yours"}, {"id": "block", "n": "Fifty minutes behind a wall", "g": 6, "d": "SW", "t": "x", "how": "One block on the one project: door shut, visible timer, one minute of the course, ten takes, on camera. Stub at the end, then stop.", "cue": "The stack is done and the house is quiet.", "small": "Ten minutes, three takes.", "drill": "One correction per take, written down. Keep the best take, not the last.", "fail": "Reorganizing the outline. Counter: the outline is the part you already do well; the card says which minute.", "stack": "ESTIMATE and ACTUAL, and truck's here before the first take.", "stuck": "There are finished minutes where there used to be plans.", "src": "Ericsson 1993 [B, recalled]; limits per Macnamara 2014 [checked Dec 24 2026]"}, {"id": "job", "n": "One job finished completely", "g": 6, "d": "W", "t": "x", "how": "Take one household job and finish it. Say who is off until when.", "cue": "Saturday, after the block.", "small": "One room.", "drill": "Same job each weekend for a month.", "fail": "Five jobs half done. Counter: half a job reads as more mess.", "stack": "Ten minutes on the named job, its weekday version.", "stuck": "Nobody has to ask.", "src": "Own rule [D]"}, {"id": "immerse", "n": "Phone in the car. Were you there?", "g": 6, "d": "SLW", "t": "x", "how": "For a game, a ride, a meal or a record: no phone on you, no score, no better way to do it. At night, one question: were you there?", "cue": "Arriving at the rink or sitting down to eat.", "small": "Phone face down for one period.", "drill": "Leave it in the car for one whole event and notice what your hand does.", "fail": "Optimizing the experience for them. Counter: \"not relevant.\"", "stack": "The step in the morning, which is practice for this.", "stuck": "You can describe what happened without checking a photo.", "src": "Killingsworth and Gilbert 2010 [B, recalled]; IMMERSE is your own label"}, {"id": "newthing", "n": "One new thing, and say what's good aloud", "g": 6, "d": "W", "t": "x", "how": "Once a weekend, something none of you has done. When a thing is good, say what is good about it while it is happening.", "cue": "Choosing where to eat or what to do.", "small": "One new dish.", "drill": "Keep a list of five cheap new things on a card so the choice is never made on the spot.", "fail": "Making it a production. Counter: under an hour and close to free.", "stack": "The simple pleasures list.", "stuck": "The girls suggest the new thing.", "src": "Bryant and Veroff 2007 [B, recalled]; the novelty claim is reasoning [D]"}, {"id": "train", "n": "One weak point, one filmed round", "g": 6, "d": "SW", "t": "x", "how": "Name one weak point. Three-minute rounds on only that. Film one round, watch thirty seconds, go again.", "cue": "Wraps on, or the gym door.", "small": "One round.", "drill": "Right hand on the cheekbone for the whole round, every round, until it bores you.", "fail": "Throwing what you are already good at. Counter: say the weak point out loud before the bell.", "stack": "The sixty-second video check, the same idea for teaching.", "stuck": "The flaw is gone on film, not just in how it feels.", "src": "Ericsson 1993 [B, recalled]"}];
+var GROUPS=["Night before", "Morning", "At work", "Through the day", "Home", "Close", "Weekend and project days"];
+var WEEKLY=[["Sunday review", "Deal This Week forward. Decide every parked card: live, paused or dead. Check all numbers here and nowhere else in the week. Read the seven \"what moved\" lines."], ["Sixty-second video check", "Twice a week, film one minute of an opening or a course take, watch it once, fix one thing."], ["Design the marking first", "Before building any task, decide how it gets marked. Openers come from memory and are marked by a partner."], ["When your judgment is disputed", "\"Show me which line.\" Say exactly what evidence would change it. If they bring it, change it at once."], ["The calm-hour ask", "For anything that matters at home: after you have done your share, alone, one sentence, your own half beside it, then stop."], ["Read the Scores tab", "After seven days, look at the five hardest habits and bring them to Clyde."]];
+var QUIZ=[["The bell goes while you are halfway through a set of marks.", "stub"], ["It is 21:50 and you can't say whether today was any good.", "close"], ["A colleague offers you a place on a committee that sounds useful.", "loop"], ["Your pulse jumps as you set the phone on the tripod.", "truck"], ["A student says, loudly, \"Why do we even have to do this?\"", "three"], ["You have twenty spare minutes before the night class and the course is nagging.", "zero"], ["You are about to walk into a store with the bank card.", "number"], ["You have just come in late and the sink is mentioned in front of the girls.", "truepart"], ["You are asked to cover a class during your prep.", "ask"], ["You give an instruction and nobody moves for two seconds.", "stop"], ["Your daughter gets in the car after a great save and says nothing.", "daughters"], ["You sit down to work on the course and open the outline.", "block"], ["You are holding the scissors and the drawer is across the room.", "nextuse"], ["Someone at the next table says something that makes you laugh.", "line"]];
+var PKEY='forge-img-blueprint', KEY='forge-blueprint', FKEY='forge-blueprint-view';
+var WORK_START='2027-01-04';
+var TYPES=[['S','School day'],['L','14-hour day'],['W','Weekend or break']];
+var TIERS=[['f','Floor'],['s','Standard'],['x','All']];
+var MODES=['today','cultivate','scores','drill'];
+var cur=null, range=7, dq=null, dright=0, dtotal=0;
+function el(i){ return document.getElementById(i); }
+function esc(s){ return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+function byId(id){ for(var i=0;i<HAB.length;i++){ if(HAB[i].id===id) return HAB[i]; } return null; }
+
+function setMode(m){
+  MODES.forEach(function(x){
+    el(x).style.display = (x===m) ? 'block' : 'none';
+    el('tab-'+x).className = (x===m) ? 'on' : '';
+  });
+  if(m==='today'){ paintToday(); }
+  if(m==='scores'){ paintScores(); }
+  if(m==='drill'){ if(!dq){ nextQ(); } }
+  window.scrollTo(0,0);
+}
+
+/* photo slot (local only, on-device) */
+function loadPhoto(){
+  var v=''; try{ v=localStorage.getItem(PKEY)||''; }catch(e){}
+  var p=el('photo');
+  if(v){ p.style.backgroundImage='url('+v+')'; p.className='photo set'; }
+  else { p.style.backgroundImage=''; p.className='photo'; }
+}
+function pickPhoto(){ el('photo-input').click(); }
+el('photo-input').addEventListener('change', function(e){
+  var f=e.target.files && e.target.files[0]; if(!f) return;
+  var r=new FileReader();
+  r.onload=function(){ try{ localStorage.setItem(PKEY, r.result); }catch(err){ alert('Image too large to store on this device.'); } loadPhoto(); };
+  r.readAsDataURL(f);
+});
+var lpTimer=null;
+el('photo').addEventListener('touchstart', function(){ lpTimer=setTimeout(function(){
+  if(confirm('Remove this image?')){ try{ localStorage.removeItem(PKEY); }catch(e){} loadPhoto(); }
+}, 650); });
+el('photo').addEventListener('touchend', function(){ if(lpTimer) clearTimeout(lpTimer); });
+
+/* store: { "YYYY-MM-DD": { type:"S|L|W", m:{ habitId: 1 done | 2 missed | 3 didn't come up } } } */
+function store(){ try{ var v=JSON.parse(localStorage.getItem(KEY)||'{}'); return (v&&typeof v==='object'&&!Array.isArray(v))?v:{}; }catch(e){ return {}; } }
+function put(s){
+  var keys=Object.keys(s).sort();
+  while(keys.length>200){ delete s[keys.shift()]; }
+  try{ localStorage.setItem(KEY, JSON.stringify(s)); }catch(e){}
+}
+function view(){ try{ var v=JSON.parse(localStorage.getItem(FKEY)||'{}'); return (v&&typeof v==='object')?v:{}; }catch(e){ return {}; } }
+function ymd(d){ return d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2); }
+function todayKey(){ return window.__BP_TODAY || ymd(new Date()); }
+function pdate(k){ var p=k.split('-'); return new Date(+p[0],+p[1]-1,+p[2]); }
+function dlabel(k){ return pdate(k).toLocaleDateString('en-CA',{weekday:'long',month:'short',day:'numeric'}); }
+function autoType(k){
+  if(k < WORK_START) return 'W';
+  var w=pdate(k).getDay();
+  if(w===0||w===6) return 'W';
+  if(w===2||w===4) return 'L';
+  return 'S';
+}
+function dayRec(s,k){ var r=s[k]; if(!r||typeof r!=='object'){ r={}; } if(!r.m||typeof r.m!=='object'){ r.m={}; } return r; }
+function typeOf(s,k){ var r=s[k]; return (r&&(r.type==='S'||r.type==='L'||r.type==='W')) ? r.type : autoType(k); }
+function tierOf(){ var t=view().tier; return (t==='f'||t==='s'||t==='x') ? t : 'x'; }
+function inTier(h,t){ if(t==='x') return true; if(t==='s') return h.t==='f'||h.t==='s'; return h.t==='f'; }
+function listFor(type){ return HAB.filter(function(h){ return h.d.indexOf(type)>=0; }); }
+
+function shiftDay(n){
+  var d=pdate(cur); d.setDate(d.getDate()+n);
+  var k=ymd(d); if(k>todayKey()) return;
+  cur=k; paintToday();
+}
+function setType(t){ var s=store(); var r=dayRec(s,cur); r.type=t; s[cur]=r; put(s); paintToday(); }
+function setTier(t){ var v=view(); v.tier=t; try{ localStorage.setItem(FKEY, JSON.stringify(v)); }catch(e){} paintToday(); }
+function tap(id){
+  var s=store(); var r=dayRec(s,cur); var v=r.m[id]||0;
+  v=(v+1)%4; if(v===0){ delete r.m[id]; } else { r.m[id]=v; }
+  if(!r.type){ r.type=typeOf(s,cur); }
+  s[cur]=r; put(s); paintToday();
+}
+function restAs(v){
+  var s=store(); var r=dayRec(s,cur); var type=typeOf(s,cur); var n=0;
+  listFor(type).forEach(function(h){ if(!r.m[h.id]){ n++; } });
+  if(!n) return;
+  if(!confirm('Mark '+n+' unmarked habits as '+(v===2?'missed':'didn\u2019t come up')+'?')) return;
+  listFor(type).forEach(function(h){ if(!r.m[h.id]){ r.m[h.id]=v; } });
+  r.type=type; s[cur]=r; put(s); paintToday();
+}
+function goCard(id){ setMode('cultivate'); var c=el('card-'+id); if(c){ c.scrollIntoView(); } }
+
+var MARK=['','\u2713','\u2717','\u2013'];
+function paintToday(){
+  if(!cur){ cur=todayKey(); }
+  var s=store(), type=typeOf(s,cur), tier=tierOf(), r=dayRec(s,cur), all=listFor(type);
+  el('datelabel').textContent = dlabel(cur) + (cur===todayKey() ? '' : ' (past day)');
+  el('typeseg').innerHTML = TYPES.map(function(t){ return '<button class="'+(t[0]===type?'on':'')+'" onclick="setType(\''+t[0]+'\')">'+t[1]+'</button>'; }).join('');
+  el('tierseg').innerHTML = TIERS.map(function(t){
+    var n=all.filter(function(h){ return inTier(h,t[0]); }).length;
+    return '<button class="'+(t[0]===tier?'on':'')+'" onclick="setTier(\''+t[0]+'\')">'+t[1]+' '+n+'</button>'; }).join('');
+  var done=0, miss=0, na=0;
+  all.forEach(function(h){ var v=r.m[h.id]||0; if(v===1) done++; else if(v===2) miss++; else if(v===3) na++; });
+  var floor=all.filter(function(h){ return h.t==='f'; }), fd=floor.filter(function(h){ return r.m[h.id]===1; }).length;
+  el('totals').innerHTML = '<b>'+done+'</b> done &middot; <b>'+miss+'</b> missed &middot; <b>'+na+'</b> didn&rsquo;t come up &middot; '+(all.length-done-miss-na)+' unmarked of '+all.length+
+    '<br>Floor: <b>'+fd+' of '+floor.length+'</b>'+(fd===floor.length?' &mdash; today is a pass.':'');
+  var html='';
+  GROUPS.forEach(function(g,gi){
+    var rows=all.filter(function(h){ return h.g===gi && inTier(h,tier); });
+    if(!rows.length) return;
+    html+='<h2>'+esc(g)+'</h2>';
+    rows.forEach(function(h){
+      var v=r.m[h.id]||0;
+      html+='<div class="row s'+v+'" role="button" tabindex="0" id="row-'+h.id+'" onclick="tap(\''+h.id+'\')">'+
+        '<div class="box">'+MARK[v]+'</div><div><div class="nm">'+esc(h.n)+(h.t==='f'?'<span class="tg">Floor</span>':'')+'</div>'+
+        '<div class="hw">'+esc(h.how)+'</div>'+
+        '<a class="more" href="#card-'+h.id+'" onclick="event.stopPropagation(); goCard(\''+h.id+'\'); return false;">How to build it</a></div></div>';
+    });
+  });
+  el('list').innerHTML=html;
+}
+
+function paintCards(){
+  var html='';
+  GROUPS.forEach(function(g,gi){
+    var rows=HAB.filter(function(h){ return h.g===gi; });
+    if(!rows.length) return;
+    html+='<h2>'+esc(g)+'</h2>';
+    rows.forEach(function(h){
+      var days=[]; if(h.d.indexOf('S')>=0) days.push('school day'); if(h.d.indexOf('L')>=0) days.push('14-hour day'); if(h.d.indexOf('W')>=0) days.push('weekend or break');
+      html+='<div class="card'+(h.t==='f'?' gold':(h.t==='s'?' teal':''))+'" id="card-'+h.id+'"><div class="p-name">'+esc(h.n)+'</div>'+
+        '<p><b>The move.</b> '+esc(h.how)+'</p>'+
+        '<p><b>Cue.</b> '+esc(h.cue)+'</p>'+
+        '<p><b>Smallest version.</b> '+esc(h.small)+'</p>'+
+        '<p><b>Drill.</b> '+esc(h.drill)+'</p>'+
+        '<p><b>How it fails.</b> '+esc(h.fail)+'</p>'+
+        '<p><b>Stack it on.</b> '+esc(h.stack)+'</p>'+
+        '<p><b>Stuck when.</b> '+esc(h.stuck)+'</p>'+
+        '<p class="src">'+(h.t==='f'?'Floor':(h.t==='s'?'Standard':'Full list'))+' &middot; '+esc(days.join(', '))+' &middot; '+esc(h.src)+'</p></div>';
+    });
+  });
+  html+='<h2>Weekly and as needed</h2>';
+  WEEKLY.forEach(function(w){ html+='<div class="card"><div class="p-name">'+esc(w[0])+'</div><p>'+esc(w[1])+'</p></div>'; });
+  el('cards').innerHTML=html;
+}
+
+function tally(days){
+  var s=store(), keys=Object.keys(s).sort().reverse(), out={}, used=0, t=todayKey();
+  HAB.forEach(function(h){ out[h.id]={d:0,m:0,n:0}; });
+  keys.forEach(function(k){
+    if(k>t) return;
+    if(days && Math.round((pdate(t)-pdate(k))/864e5) >= days) return;
+    var r=s[k]; if(!r||!r.m) return; var any=false;
+    Object.keys(r.m).forEach(function(id){ var o=out[id]; if(!o) return; var v=r.m[id]; if(v===1){o.d++;any=true;} else if(v===2){o.m++;any=true;} else if(v===3){o.n++;any=true;} });
+    if(any) used++;
+  });
+  return {by:out, days:used};
+}
+function ranked(days){
+  var t=tally(days), rk=[], thin=[];
+  HAB.forEach(function(h){ var o=t.by[h.id], tot=o.d+o.m; var it={h:h,o:o,rate:tot?Math.round(100*o.d/tot):null};
+    if(tot>=3) rk.push(it); else thin.push(it); });
+  rk.sort(function(a,b){ return a.rate-b.rate || b.o.m-a.o.m; });
+  return {rk:rk, thin:thin, days:t.days};
+}
+function setRange(n){ range=n; paintScores(); }
+function paintScores(){
+  var R=[[7,'Last 7 days'],[14,'Last 14'],[0,'All']];
+  el('rangeseg').innerHTML=R.map(function(x){ return '<button class="'+(x[0]===range?'on':'')+'" onclick="setRange('+x[0]+')">'+x[1]+'</button>'; }).join('');
+  var r=ranked(range);
+  el('scoretot').innerHTML='<b>'+r.days+'</b> day'+(r.days===1?'':'s')+' with marks in this range.';
+  el('scorelist').innerHTML = r.rk.length ? r.rk.map(function(it){
+    return '<div class="sc"><div class="n">'+esc(it.h.n)+'<div class="bar"><i style="width:'+it.rate+'%"></i></div></div>'+
+      '<div class="c">'+it.o.d+' done &middot; '+it.o.m+' missed</div><div class="r">'+it.rate+'%</div></div>'; }).join('')
+    : '<p style="font-size:13.5px;color:rgba(234,244,255,.78)">Nothing ranked yet. Mark a few days and come back.</p>';
+  el('scorethin').innerHTML = r.thin.map(function(it){
+    return '<div class="sc"><div class="n">'+esc(it.h.n)+'</div><div class="c">'+it.o.d+' done &middot; '+it.o.m+' missed &middot; '+it.o.n+' n/a</div></div>'; }).join('') || '<p style="font-size:13.5px">Every habit has three or more marks.</p>';
+}
+function scoreText(){
+  var r=ranked(range), L=[];
+  L.push('Blueprint Protocol scores, '+(range?('last '+range+' days'):'all days')+', '+r.days+' days with marks, as of '+todayKey());
+  L.push('Hardest first (done / missed / did not come up / done rate):');
+  r.rk.forEach(function(it){ L.push(it.h.n+': '+it.o.d+' / '+it.o.m+' / '+it.o.n+' / '+it.rate+'%'); });
+  L.push('Fewer than three marks:');
+  r.thin.forEach(function(it){ L.push(it.h.n+': '+it.o.d+' / '+it.o.m+' / '+it.o.n); });
+  return L.join('\n');
+}
+function copyScores(){
+  var t=scoreText(), b=el('copybox'); b.value=t; b.style.display='block';
+  if(navigator.clipboard && navigator.clipboard.writeText){ navigator.clipboard.writeText(t).catch(function(){ b.focus(); b.select(); }); }
+  else { b.focus(); b.select(); }
+}
+
+function nextQ(){
+  var q=QUIZ[Math.floor(Math.random()*QUIZ.length)];
+  if(dq && QUIZ.length>1){ while(q===dq){ q=QUIZ[Math.floor(Math.random()*QUIZ.length)]; } }
+  dq=q;
+  var right=byId(q[1]), pool=HAB.filter(function(h){ return h.id!==q[1]; }), opts=[right];
+  while(opts.length<4){ var c=pool.splice(Math.floor(Math.random()*pool.length),1)[0]; opts.push(c); }
+  opts.sort(function(){ return Math.random()-.5; });
+  el('dq').textContent=q[0];
+  el('dopts').innerHTML=opts.map(function(h){ return '<button class="opt" data-id="'+h.id+'" onclick="answer(\''+h.id+'\')">'+esc(h.n)+'</button>'; }).join('');
+  el('dfb').textContent=''; el('dnext').style.display='none';
+}
+function answer(id){
+  if(el('dnext').style.display==='block') return;
+  var right=byId(dq[1]); dtotal++; if(id===right.id) dright++;
+  Array.prototype.forEach.call(el('dopts').children, function(b){
+    var bid=b.getAttribute('data-id');
+    if(bid===right.id) b.className='opt right'; else if(bid===id) b.className='opt wrong';
+  });
+  el('dfb').textContent=(id===right.id?'Right. ':'It was \u201c'+right.n+'.\u201d ')+right.how;
+  el('dnext').style.display='block';
+  el('dscore').textContent=dright+' of '+dtotal+' this session.';
+}
+
+loadPhoto(); paintCards(); cur=todayKey();
+var hm=(location.hash||'').replace('#','');
+setMode(MODES.indexOf(hm)>=0 ? hm : 'today');
+</script>
+</body>
+</html>
