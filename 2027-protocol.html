@@ -1,0 +1,397 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>The 2027 Protocol</title>
+<meta name="claude:search" content="The 2027 Protocol: a year-long habit tracker and guide for follow-through, will, determination and power. Mark each day, set one weekly finish line with an if-then plan and odds, count finished things toward forty, read the protocol, and take a twelve-question recognition drill. Dark navy and blue page with Today, Read and Drill tabs.">
+<style>
+  :root{
+    --bg-deep:#061c40; --bg-mid:#0d3572; --accent:#4a9de8; --accent-hi:#7fbfff;
+    --ink:#eaf4ff; --ink-dim:rgba(234,244,255,.78); --ink-quiet:rgba(234,244,255,.5);
+    --gold:#f5d76e; --panel:rgba(74,157,232,.10); --line:rgba(122,175,255,.22);
+    --teal:#3fd0c0; --red:#ff8a8a; --violet:#b48cff;
+  }
+  *{ margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  html,body{ min-height:100%; font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    background:radial-gradient(ellipse at 50% -8%, #1e5aa8 0%, var(--bg-mid) 42%, var(--bg-deep) 100%);
+    background-attachment:fixed; color:var(--ink); }
+  .wrap{ max-width:680px; margin:0 auto; padding:20px 16px calc(40px + env(safe-area-inset-bottom)); }
+  .topbar{ display:flex; align-items:center; justify-content:space-between; gap:10px; margin-bottom:14px; }
+  a.back{ color:var(--ink-quiet); text-decoration:none; font-size:12px; letter-spacing:.16em; text-transform:uppercase; font-weight:700; }
+  .toggle{ display:flex; gap:4px; background:rgba(9,36,80,.5); border:1px solid var(--line); border-radius:999px; padding:3px; }
+  .toggle button{ border:0; background:transparent; color:var(--ink-dim); font-size:12.5px; font-weight:800; letter-spacing:.1em; text-transform:uppercase;
+    padding:8px 13px; border-radius:999px; cursor:pointer; }
+  .toggle button.on{ background:var(--accent); color:#06264f; }
+  h1{ font-size:26px; font-weight:300; letter-spacing:-.01em; margin:2px 0 2px; }
+  .sub{ font-size:13px; color:var(--ink-dim); margin-bottom:16px; line-height:1.5; }
+  a.inl{ color:var(--accent-hi); }
+
+  /* photo slot */
+  .photo{ position:relative; width:100%; height:170px; border-radius:16px; overflow:hidden; margin-bottom:20px;
+    border:1px dashed var(--line); background:rgba(9,36,80,.35); display:flex; align-items:center; justify-content:center;
+    background-size:cover; background-position:center; cursor:pointer; }
+  .photo.set{ border-style:solid; }
+  .photo .ph-hint{ font-size:12.5px; letter-spacing:.16em; text-transform:uppercase; color:var(--ink-quiet); font-weight:700; text-align:center; padding:0 20px; }
+  .photo .ph-edit{ position:absolute; right:10px; bottom:10px; background:rgba(6,30,70,.72); color:#fff; font-size:11px; letter-spacing:.12em;
+    text-transform:uppercase; font-weight:800; padding:7px 12px; border-radius:999px; display:none; }
+  .photo.set .ph-edit{ display:block; }
+  .photo.set .ph-hint{ display:none; }
+
+  /* cards */
+  .card{ background:var(--panel); border:1px solid var(--line); border-left:4px solid var(--accent); border-radius:14px; padding:15px 16px; margin-bottom:13px; }
+  .card.teal{ border-left-color:var(--teal); background:rgba(63,208,192,.08); }
+  .card.gold{ border-left-color:var(--gold); background:rgba(245,215,110,.08); }
+  .card.red{ border-left-color:var(--red); background:rgba(255,138,138,.08); }
+  .card.violet{ border-left-color:var(--violet); background:rgba(180,140,255,.09); }
+  .p-head{ display:flex; align-items:baseline; gap:9px; margin-bottom:4px; flex-wrap:wrap; }
+  .p-num{ font-size:12px; font-weight:800; color:var(--accent-hi); letter-spacing:.1em; }
+  .p-name{ font-size:18px; font-weight:700; }
+  .p-ess{ font-size:13.5px; color:var(--ink-dim); font-style:italic; line-height:1.5; margin-bottom:10px; }
+  .trig{ font-size:13px; line-height:1.5; margin:4px 0 8px; color:var(--ink-dim); }
+  .trig b{ color:var(--gold); font-weight:800; letter-spacing:.04em; }
+  .move{ font-size:14px; line-height:1.55; margin:7px 0; padding-left:15px; position:relative; }
+  .move:before{ content:'\2192'; position:absolute; left:0; color:var(--accent); font-weight:700; }
+  .move b{ color:var(--accent-hi); font-weight:700; }
+  .card.teal .move b{ color:#8ff0e4; } .card.teal .move:before{ color:var(--teal); }
+  .card.red .move b{ color:#ffc0c0; } .card.red .move:before{ color:var(--red); }
+  .card.violet .move b{ color:#d4bcff; } .card.violet .move:before{ color:var(--violet); }
+  .ex{ margin-top:11px; padding-top:10px; border-top:1px solid var(--line); }
+  .ex-row{ font-size:13.5px; line-height:1.55; margin:6px 0; }
+  .ex-row .tag{ display:inline-block; min-width:78px; font-size:10.5px; font-weight:800; letter-spacing:.12em; text-transform:uppercase; color:var(--teal); }
+  .note{ font-size:12.5px; color:var(--ink-quiet); line-height:1.5; margin-top:9px; }
+  .section-k{ font-size:11px; letter-spacing:.24em; text-transform:uppercase; color:var(--accent); font-weight:800; margin:22px 0 10px; }
+  .group-k{ font-size:12.5px; letter-spacing:.1em; text-transform:uppercase; color:var(--teal); font-weight:800; margin:16px 0 6px; }
+  .band{ background:rgba(245,215,110,.10); border-left:4px solid var(--gold); border-radius:12px; padding:13px 15px; font-size:14px; line-height:1.6; margin-bottom:13px; }
+  .band b{ color:var(--gold); }
+  .band.warn{ background:rgba(255,138,138,.10); border-left-color:var(--red); }
+  .band.warn b{ color:var(--red); }
+  .band.vio{ background:rgba(180,140,255,.11); border-left-color:var(--violet); }
+  .band.vio b{ color:#d4bcff; }
+  .para{ font-size:14px; line-height:1.6; margin:7px 0; }
+  .para b{ color:var(--accent-hi); }
+  .card.teal .para b{ color:#8ff0e4; }
+  .card.red .para b{ color:#ffc0c0; }
+  .q{ font-size:14px; line-height:1.55; margin:6px 0 6px 4px; padding-left:12px; border-left:2px solid var(--gold); }
+  .step{ display:flex; gap:11px; font-size:14px; line-height:1.55; margin:9px 0; }
+  .step .n{ flex:0 0 22px; height:22px; border-radius:50%; background:rgba(74,157,232,.22); border:1px solid var(--line);
+    display:flex; align-items:center; justify-content:center; font-size:11.5px; font-weight:800; color:var(--accent-hi); margin-top:1px; }
+  .step b{ color:var(--accent-hi); }
+
+  /* evidence pills */
+  .ev{ display:inline-block; font-size:10px; font-weight:800; letter-spacing:.1em; padding:2px 7px; border-radius:999px;
+    border:1px solid var(--line); color:var(--ink-quiet); vertical-align:middle; }
+  .ev.a{ background:rgba(74,157,232,.26); color:#cfe6ff; border-color:rgba(122,175,255,.5); }
+  .ev.b{ background:rgba(74,157,232,.14); color:#b7d8ff; }
+  .ev.c{ background:rgba(245,215,110,.14); color:#f0dc9a; border-color:rgba(245,215,110,.35); }
+  .ev.d{ background:rgba(255,255,255,.06); color:var(--ink-quiet); }
+  .ev.x{ background:rgba(255,138,138,.16); color:#ffb3b3; border-color:rgba(255,138,138,.4); }
+  .key{ font-size:12px; color:var(--ink-quiet); line-height:1.7; }
+  .key b{ color:var(--ink-dim); }
+
+  /* ---------- WORK tab ---------- */
+  #work{ display:none; }
+  #drill{ display:none; }
+  .tool{ background:var(--panel); border:1px solid var(--line); border-left:4px solid var(--accent); border-radius:14px; margin-bottom:13px; overflow:hidden; }
+  .tool.teal{ border-left-color:var(--teal); background:rgba(63,208,192,.07); }
+  .tool.violet{ border-left-color:var(--violet); background:rgba(180,140,255,.08); }
+  .tool.gold{ border-left-color:var(--gold); background:rgba(245,215,110,.07); }
+  .tool-head{ display:flex; align-items:center; gap:10px; padding:14px 16px; cursor:pointer; }
+  .tool-head .tn{ flex:0 0 24px; height:24px; border-radius:50%; background:rgba(74,157,232,.22); border:1px solid var(--line);
+    display:flex; align-items:center; justify-content:center; font-size:11.5px; font-weight:800; color:var(--accent-hi); }
+  .tool-head .tt{ flex:1; font-size:16px; font-weight:700; line-height:1.3; }
+  .tool-head .cnt{ font-size:10.5px; font-weight:800; letter-spacing:.1em; color:var(--ink-quiet); }
+  .tool-head .chev{ color:var(--ink-quiet); font-size:15px; transition:transform .25s; }
+  .tool.open .tool-head .chev{ transform:rotate(90deg); }
+  .tool-body{ display:none; padding:0 16px 16px; }
+  .tool.open .tool-body{ display:block; }
+  .why{ font-size:13px; line-height:1.55; color:var(--ink-dim); border-top:1px solid var(--line); padding-top:11px; margin-bottom:12px; }
+  .why b{ color:var(--gold); }
+  .fl{ margin-bottom:11px; }
+  .fl label{ display:block; font-size:11px; letter-spacing:.14em; text-transform:uppercase; font-weight:800; color:var(--accent-hi); margin-bottom:5px; }
+  .fl .hintline{ font-size:12px; color:var(--ink-quiet); line-height:1.45; margin-bottom:6px; }
+  textarea, input[type=text], select{ width:100%; background:rgba(5,22,52,.55); border:1px solid var(--line); border-radius:10px;
+    color:var(--ink); font-size:14.5px; line-height:1.5; padding:10px 12px; font-family:inherit; resize:vertical; }
+  textarea:focus, input[type=text]:focus, select:focus{ outline:2px solid var(--accent); outline-offset:0; border-color:transparent; }
+  textarea::placeholder, input::placeholder{ color:rgba(234,244,255,.3); }
+  select{ appearance:none; -webkit-appearance:none; background-image:linear-gradient(45deg,transparent 50%,var(--accent-hi) 50%),linear-gradient(135deg,var(--accent-hi) 50%,transparent 50%);
+    background-position:calc(100% - 17px) 18px, calc(100% - 12px) 18px; background-size:5px 5px,5px 5px; background-repeat:no-repeat; padding-right:34px; }
+  select option{ background:#0b2547; color:#eaf4ff; }
+  .twocol{ display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+  @media (max-width:520px){ .twocol{ grid-template-columns:1fr; } }
+  .colhd{ font-size:10.5px; letter-spacing:.12em; text-transform:uppercase; font-weight:800; margin-bottom:5px; }
+  .colhd.l{ color:var(--red); } .colhd.r{ color:var(--accent-hi); }
+  .rung{ display:flex; gap:9px; align-items:flex-start; margin-bottom:8px; }
+  .rung .rn{ flex:0 0 20px; height:20px; border-radius:50%; background:rgba(180,140,255,.2); border:1px solid var(--line);
+    display:flex; align-items:center; justify-content:center; font-size:10.5px; font-weight:800; color:#d4bcff; margin-top:9px; }
+  .rung .rl{ flex:1; }
+  .rung .rl .rlab{ font-size:10.5px; letter-spacing:.1em; text-transform:uppercase; font-weight:800; color:var(--ink-quiet); margin-bottom:3px; }
+  .chk{ display:flex; align-items:flex-start; gap:10px; font-size:14px; line-height:1.5; margin:9px 0; cursor:pointer; }
+  .chk input{ flex:0 0 19px; width:19px; height:19px; margin-top:1px; accent-color:var(--accent); }
+  .chk span b{ color:var(--accent-hi); }
+  .toolbar{ display:flex; gap:9px; margin-top:13px; flex-wrap:wrap; }
+  .sbtn{ border:0; border-radius:999px; padding:11px 20px; font-size:13px; font-weight:800; letter-spacing:.08em; text-transform:uppercase;
+    cursor:pointer; background:rgba(255,255,255,.94); color:#0b2547; }
+  .sbtn.ghost{ background:rgba(9,36,80,.6); color:#fff; border:1px solid var(--line); }
+  .sbtn.danger{ background:rgba(255,138,138,.16); color:#ffb3b3; border:1px solid rgba(255,138,138,.4); }
+  .sbtn:disabled{ opacity:.35; cursor:default; }
+  .analysis{ display:none; margin-top:13px; background:rgba(245,215,110,.09); border-left:4px solid var(--gold); border-radius:12px; padding:13px 15px; }
+  .analysis.on{ display:block; }
+  .analysis .ah{ font-size:10.5px; letter-spacing:.16em; text-transform:uppercase; font-weight:800; color:var(--gold); margin-bottom:8px; }
+  .analysis .aq{ font-size:14px; line-height:1.55; margin:8px 0; padding-left:14px; position:relative; }
+  .analysis .aq:before{ content:'\2192'; position:absolute; left:0; color:var(--gold); font-weight:700; }
+  .analysis .aq b{ color:var(--gold); }
+  .flag{ font-size:13.5px; line-height:1.55; margin:8px 0; padding:9px 11px; border-radius:9px; background:rgba(255,138,138,.12); border-left:3px solid var(--red); }
+  .flag b{ color:#ffc0c0; }
+  .flag.ok{ background:rgba(63,208,192,.11); border-left-color:var(--teal); }
+  .flag.ok b{ color:#8ff0e4; }
+  .hist{ margin-top:14px; border-top:1px solid var(--line); padding-top:11px; }
+  .hist-k{ font-size:10.5px; letter-spacing:.16em; text-transform:uppercase; font-weight:800; color:var(--ink-quiet); margin-bottom:8px; }
+  .entry{ background:rgba(5,22,52,.4); border:1px solid var(--line); border-radius:10px; padding:10px 12px; margin-bottom:8px; }
+  .entry .edate{ font-size:10.5px; letter-spacing:.12em; text-transform:uppercase; font-weight:800; color:var(--accent-hi); margin-bottom:5px;
+    display:flex; justify-content:space-between; align-items:center; gap:8px; }
+  .entry .edate .del{ color:var(--ink-quiet); cursor:pointer; font-size:15px; line-height:1; padding:0 4px; }
+  .entry .erow{ font-size:13px; line-height:1.5; color:var(--ink-dim); margin:4px 0; white-space:pre-wrap; }
+  .entry .erow .el{ font-size:10px; letter-spacing:.1em; text-transform:uppercase; font-weight:800; color:var(--ink-quiet); display:block; }
+  .empty{ font-size:12.5px; color:var(--ink-quiet); font-style:italic; }
+  .pattern{ background:rgba(63,208,192,.09); border-left:4px solid var(--teal); border-radius:12px; padding:13px 15px; margin-bottom:13px; font-size:13.5px; line-height:1.6; }
+  .pattern b{ color:#8ff0e4; }
+
+  /* drill */
+  .progress{ display:flex; gap:5px; justify-content:center; margin:14px 0 8px; }
+  .dot{ height:3px; flex:1; max-width:40px; background:rgba(255,255,255,.15); border-radius:2px; transition:background .3s; }
+  .dot.on{ background:var(--accent); } .dot.done{ background:var(--accent-hi); }
+  .stage{ display:flex; flex-direction:column; align-items:center; text-align:center; padding:22px 4px 8px; }
+  .prompt{ font-size:clamp(19px,5vw,26px); font-weight:300; line-height:1.4; max-width:600px; }
+  .prompt b{ font-weight:700; color:var(--accent-hi); }
+  .hint{ font-size:12px; letter-spacing:.14em; text-transform:uppercase; color:var(--ink-quiet); margin-top:18px; font-weight:700; }
+  .reveal-wrap{ margin-top:0; width:100%; max-width:600px; opacity:0; transform:translateY(6px); max-height:0; overflow:hidden;
+    transition:opacity .35s ease, transform .35s ease, max-height .4s ease, margin-top .35s ease; pointer-events:none; }
+  .reveal-wrap.on{ opacity:1; transform:translateY(0); pointer-events:auto; max-height:60vh; overflow:auto; margin-top:18px; }
+  .reveal{ background:rgba(74,157,232,.14); border-left:4px solid var(--accent); border-radius:12px; padding:15px 17px; text-align:left; }
+  .reveal .line{ font-size:15.5px; line-height:1.55; margin-bottom:6px; } .reveal .line:last-child{ margin-bottom:0; }
+  .reveal .line b{ color:var(--accent-hi); }
+  .bar{ display:flex; gap:12px; justify-content:center; margin-top:18px; }
+  .btn{ border:0; border-radius:999px; padding:13px 26px; font-size:14px; font-weight:800; letter-spacing:.08em; text-transform:uppercase;
+    cursor:pointer; background:rgba(255,255,255,.94); color:#0b2547; min-width:130px; box-shadow:0 4px 18px rgba(6,30,70,.35); }
+  .btn.ghost{ background:rgba(9,36,80,.55); color:#fff; }
+  .btn:disabled{ opacity:.35; cursor:default; }
+  .btn:focus-visible, .toggle button:focus-visible, .sbtn:focus-visible{ outline:2px solid var(--gold); outline-offset:2px; }
+  .foot{ text-align:center; font-size:11px; letter-spacing:.16em; text-transform:uppercase; color:var(--ink-quiet); margin-top:16px; font-weight:700; }
+  .done-view{ display:none; text-align:center; padding:30px 0; }
+  .done-view.on{ display:block; }
+  .done-view .big{ font-size:32px; font-weight:200; letter-spacing:.05em; }
+  .done-view .streak{ margin-top:20px; font-size:13px; letter-spacing:.16em; text-transform:uppercase; color:var(--accent-hi); font-weight:800; }
+  @media (prefers-reduced-motion: reduce){ *{ transition:none!important; } }
+
+  
+  /* ---------- notes-protocol additions ---------- */
+  .seealso{ font-size:13px; line-height:1.6; color:var(--ink-dim); margin:4px 0 14px; }
+  .seealso a{ color:var(--accent-hi); }
+  .acr{ display:flex; gap:10px; font-size:14px; line-height:1.55; margin:8px 0; }
+  .acr .L{ flex:0 0 26px; height:26px; border-radius:8px; background:rgba(74,157,232,.22); border:1px solid var(--line);
+    display:flex; align-items:center; justify-content:center; font-weight:800; color:var(--accent-hi); }
+  .acr.bad .L{ background:rgba(255,138,138,.16); color:#ffc0c0; }
+  .acr b{ color:var(--accent-hi); } .acr.bad b{ color:#ffc0c0; }
+  .yours{ font-size:13.5px; line-height:1.55; margin:8px 0; padding:9px 12px; border-radius:9px; background:rgba(180,140,255,.10); border-left:3px solid var(--violet); }
+  .yours b{ color:#d4bcff; }
+  .chips{ display:flex; flex-wrap:wrap; gap:6px; }
+  .chips label{ display:flex; align-items:center; gap:6px; font-size:13px; background:rgba(5,22,52,.5); border:1px solid var(--line); border-radius:999px; padding:6px 11px; cursor:pointer; text-transform:none; letter-spacing:0; font-weight:600; color:var(--ink); margin:0; }
+  .chips input{ accent-color:var(--accent); }
+
+  /* winter-break additions */
+  #habits{ display:none; } #course{ display:none; }
+  .day{ background:linear-gradient(135deg, rgba(74,157,232,.30), rgba(180,140,255,.16)); border:1px solid rgba(122,175,255,.5); border-radius:16px; padding:16px; margin-bottom:14px; }
+  .day .dk{ font-size:11px; letter-spacing:.22em; text-transform:uppercase; font-weight:800; color:var(--accent-hi); }
+  .day .dn{ font-size:24px; font-weight:300; margin:3px 0 10px; }
+  .item{ display:flex; gap:11px; align-items:flex-start; padding:10px 0; border-top:1px solid var(--line); font-size:15px; line-height:1.5; cursor:pointer; }
+  .item input{ flex:0 0 22px; width:22px; height:22px; margin-top:1px; accent-color:var(--accent); }
+  .item .kind{ display:inline-block; font-size:10px; font-weight:800; letter-spacing:.12em; text-transform:uppercase; padding:1px 7px; border-radius:999px; margin-right:6px; border:1px solid var(--line); color:var(--accent-hi); vertical-align:middle; }
+  .item .kind.record{ color:#ffb3b3; border-color:rgba(255,138,138,.5); }
+  .item .kind.review{ color:#d4bcff; border-color:rgba(180,140,255,.5); }
+  .item .kind.note, .item .kind.off{ color:var(--gold); border-color:rgba(245,215,110,.45); }
+  .item.done span.tx{ opacity:.55; text-decoration:line-through; }
+  .cue{ display:flex; gap:10px; padding:9px 0; border-top:1px solid var(--line); font-size:14px; line-height:1.45; }
+  .cue:first-child{ border-top:0; }
+  .cue .cn{ flex:0 0 118px; font-weight:800; color:var(--accent-hi); }
+  .cue .cn.new{ color:#d4bcff; }
+  .cue .cc{ color:var(--ink-dim); }
+  .times{ display:flex; gap:8px; margin-top:8px; }
+  .times div{ flex:1; text-align:center; background:rgba(5,22,52,.5); border:1px solid var(--line); border-radius:12px; padding:9px 4px; font-size:15px; font-weight:800; }
+  .times div small{ display:block; font-size:10px; letter-spacing:.14em; text-transform:uppercase; color:var(--ink-quiet); font-weight:700; margin-bottom:2px; }
+  .count{ display:flex; align-items:center; gap:12px; margin-top:10px; }
+  .count button{ width:46px; height:46px; border-radius:50%; border:1px solid var(--line); background:rgba(5,22,52,.55); color:#fff; font-size:22px; font-weight:800; cursor:pointer; }
+  .count .num{ font-size:30px; font-weight:300; min-width:54px; text-align:center; }
+  .tag-new{ display:inline-block; font-size:10px; font-weight:800; letter-spacing:.12em; padding:2px 7px; border-radius:999px; background:rgba(180,140,255,.22); color:#e0d0ff; border:1px solid rgba(180,140,255,.5); vertical-align:middle; margin-left:6px; }
+  .tag-run{ display:inline-block; font-size:10px; font-weight:800; letter-spacing:.12em; padding:2px 7px; border-radius:999px; background:rgba(74,157,232,.22); color:#cfe6ff; border:1px solid rgba(122,175,255,.5); vertical-align:middle; margin-left:6px; }
+  .sched{ display:flex; gap:11px; padding:10px 0; border-top:1px solid var(--line); font-size:14px; line-height:1.5; }
+  .sched .sd{ flex:0 0 74px; font-weight:800; color:var(--accent-hi); }
+  .sched.today{ background:rgba(74,157,232,.16); margin:0 -10px; padding:10px; border-radius:10px; border-top-color:transparent; }
+  .sched.past{ opacity:.5; }
+
+/* 2027 additions */
+html{ background:#061c40; } body{ color-scheme:dark; overflow-x:hidden; background:none; }
+body::before{ content:''; position:fixed; inset:0; z-index:-1; background:radial-gradient(ellipse at 50% -8%, #1e5aa8 0%, #0d3572 42%, #061c40 100%); }
+.wrap{ padding-top:calc(20px + env(safe-area-inset-top)); }
+#read{ display:none; }
+.toggle button{ min-height:40px; }
+.big3{ display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px; margin-top:12px; }
+.big3 button{ min-height:60px; border-radius:14px; border:1px solid var(--line); background:rgba(5,22,52,.55); color:var(--ink); font:700 14px/1.25 inherit; font-family:inherit; cursor:pointer; padding:8px 4px; }
+.big3 button.on{ background:var(--accent); color:#06264f; border-color:transparent; }
+.nums{ display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; margin-bottom:13px; }
+.nums>div{ background:var(--panel); border:1px solid var(--line); border-radius:14px; padding:13px 15px; }
+.nums b{ display:block; font-size:32px; font-weight:300; line-height:1.1; }
+.nums span{ font-size:13px; color:var(--ink-dim); line-height:1.4; display:block; }
+.track{ height:6px; border-radius:3px; background:rgba(255,255,255,.14); margin:9px 0 7px; overflow:hidden; }
+.track i{ display:block; height:100%; width:0; background:var(--accent-hi); border-radius:3px; }
+.wknav{ display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:12px; }
+.wknav button{ width:44px; height:44px; border-radius:50%; border:1px solid var(--line); background:rgba(5,22,52,.55); color:#fff; font-size:18px; cursor:pointer; }
+.wknav button:disabled{ opacity:.3; }
+.wknav div{ text-align:center; font-size:17px; font-weight:700; }
+.wknav small{ display:block; font-size:13px; font-weight:400; color:var(--ink-dim); }
+.days{ display:grid; grid-template-columns:repeat(7,minmax(0,1fr)); gap:5px; margin:4px 0 6px; }
+.days button{ height:58px; border-radius:10px; border:1px solid var(--line); background:rgba(5,22,52,.55); color:var(--ink); font-size:18px; font-weight:800; font-family:inherit; cursor:pointer; padding:0; }
+.days small{ display:block; font-size:13px; font-weight:600; color:var(--ink-dim); }
+.days .v{ background:rgba(74,157,232,.45); } .days .L{ background:rgba(180,140,255,.35); } .days .R{ background:rgba(63,208,192,.30); }
+.days .now{ outline:2px solid var(--gold); }
+.fl label{ font-size:13px; letter-spacing:0; text-transform:none; }
+.fl input[type=text], .fl input[type=number], .fl textarea{ font-size:16px; }
+.fl input[type=number]{ width:100%; background:rgba(5,22,52,.55); border:1px solid var(--line); border-radius:10px; color:var(--ink); padding:10px 12px; font-family:inherit; line-height:1.5; }
+input:disabled, textarea:disabled, .days button:disabled, .big3 button:disabled{ opacity:.45; }
+.note,.saved{ font-size:13px; color:var(--ink-dim); } .saved{ text-align:center; margin:14px 0 0; min-height:20px; }
+.evd{ border-top:1px solid var(--line); padding-top:9px; } .evd b{ color:var(--gold); }
+.chk input{ width:24px; height:24px; flex-basis:24px; }
+.rm{ position:absolute; left:10px; bottom:10px; background:rgba(6,30,70,.72); color:#fff; border:0; font:700 13px inherit; font-family:inherit; padding:8px 12px; border-radius:999px; display:none; cursor:pointer; }
+.photo.set .rm{ display:block; }
+button:focus-visible,input:focus-visible{ outline:2px solid var(--gold); outline-offset:2px; }
+</style></head><body>
+<div class="wrap">
+ <div class="topbar"><a href="https://theseanman.github.io/forge-daily-brief/protocols.html" class="back">&larr; Protocols</a>
+  <div class="toggle"><button id="tab-today" class="on">Today</button><button id="tab-read">Read</button><button id="tab-drill">Drill</button></div></div>
+ <div id="today">
+  <h1>The 2027 Protocol</h1>
+  <div class="sub">Follow-through, will, determination, power. Finish one small thing each week, and let someone see it.</div>
+  <div class="photo" id="photo"><div class="ph-hint">Tap to add an image</div><button class="rm" id="rm">Remove</button><div class="ph-edit">Change</div></div>
+  <input type="file" id="photo-input" accept="image/*" style="display:none">
+  <div class="day"><div class="dk" id="stage27"></div><div class="dn" id="dlabel"></div><div class="para" id="dtext"></div>
+   <div class="big3" id="big3"><button data-m="v">Two minutes done</button><button data-m="L">Low battery</button><button data-m="R">Rest or sick</button></div></div>
+  <div class="nums"><div><b id="nfin">0</b><div class="track"><i id="tfin"></i></div><span>of 40 finished and seen</span></div>
+   <div><b id="nkept">0</b><div class="track"><i id="tkept"></i></div><span id="keptlab">of the last 28 days kept</span></div></div>
+  <div class="section-k">This week</div>
+  <div class="card"><div class="wknav"><button id="prev" aria-label="Previous week">&larr;</button><div id="wk"></div><button id="nextw" aria-label="Next week">&rarr;</button></div>
+   <div class="days" id="days"></div><div class="note" style="margin-bottom:14px">Tap a day to change it: &#10003; two minutes, L low battery, R rest or sick, blank missed.</div>
+   <div class="fl"><label for="f-f">Finish line (30 minutes or less, someone can see it)</label><input type="text" id="f-f" data-w="f" placeholder="Send Lesson 2 to one tester"></div>
+   <div class="fl"><label for="f-i">If&hellip; then&hellip;</label><input type="text" id="f-i" data-w="i" placeholder="If it&rsquo;s Saturday at ten, then I open the lesson"></div>
+   <div class="fl"><label for="f-o">Odds I&rsquo;ll finish (%)</label><input type="number" inputmode="numeric" min="1" max="99" id="f-o" data-w="o"></div>
+   <div class="flag" id="lowodds" style="display:none"><b>Under 70.</b> Shrink the finish line until the odds reach seventy.</div>
+   <div class="fl" id="hardrow"><label for="f-h">This week&rsquo;s chosen hard thing, and where it ends</label><input type="text" id="f-h" data-w="h"></div>
+   <label class="chk"><input type="checkbox" id="f-d" data-w="d"><span>Finished</span></label>
+   <div class="fl"><label for="f-s">Who saw it?</label><input type="text" id="f-s" data-w="s"></div>
+   <div class="flag" id="unseen" style="display:none"><b>Nearly.</b> It counts once one person has seen it.</div></div>
+  <div class="section-k">Sunday five minutes</div>
+  <div class="card teal"><div class="para">What left the building? Who saw it? Were the odds right?</div><div class="para">More worn down than last Sunday? Make next week low battery.</div><div class="para">What&rsquo;s the next finish line, and what&rsquo;s the if-then?</div><div class="note" id="calib"></div></div>
+  <div class="section-k">Your numbers</div>
+  <div class="card violet">
+   <div class="fl"><label for="m-base">Finished in the four weeks before starting (skip holidays and sick days)</label><input type="number" inputmode="numeric" min="0" id="m-base" data-g="base"></div>
+   <div class="fl"><label for="m-cue">Daily cue: after I&hellip;</label><input type="text" id="m-cue" data-g="cue" placeholder="sit down after dinner"></div>
+   <div class="fl"><label for="m-lift">From April: my one measured lift</label><input type="text" id="m-lift" data-g="lift"></div>
+   <div class="twocol"><div class="fl"><label for="m-l1">First test</label><input type="text" id="m-l1" data-g="l1"></div><div class="fl"><label for="m-l2">Latest test</label><input type="text" id="m-l2" data-g="l2"></div></div>
+   <div class="note">Lifting starts only after two full weeks well and your d███&rsquo;s c███.</div></div>
+  <div class="saved" id="saved" role="status">Loading your tracker&hellip;</div>
+ </div>
+ <div id="read"><h1>The protocol</h1><div class="sub">Starts Monday, January 11, 2027.</div><div class="section-k">The idea</div><div class="card "><div class="para">This protocol has one aim: to make you someone whose word holds. It trains four things. Follow-through, will, determination and power.</div><div class="para">Nobody can promise to beat every person in every contest. Someone stronger always exists. But whether you do what you said you would do is up to you, and that contest runs every day.</div><div class="para">Here is the surprise in the research. People with strong self-control don’t spend the day wrestling temptation. They report fewer attempts to resist it, and they lean on good habits instead. So the strongest will is mostly built in advance, not summoned in the moment.</div><div class="para">Evidence grades run from A, strong, to D, reasoning only. I checked the research from abstracts and summaries, not full papers. The whole combination is untested, which makes you the experiment.</div></div><div class="section-k">The four to master</div><div class="card "><div class="p-head"><span class="p-name">One. Follow-through</span></div><div class="para">Follow-through means finishing what you start. It comes first because the other three do nothing without it.</div><div class="para">Each week, set one finish line. It must fit in thirty minutes, and it must end with something another person could see. “Work on Lesson 2” is not a finish line. “Send Lesson 2 to one tester” is.</div><div class="para">Then do four things.</div><div class="para">First, write one if-then plan. “If it’s Saturday at ten, then I open the lesson and start the first line.”</div><div class="para">Second, write the odds, as a percentage, that you’ll finish. If they’re under seventy, shrink the finish line until they aren’t.</div><div class="para">Third, start nothing new until it’s done.</div><div class="para">Fourth, show the finished thing to one real person. You have said that you tend to w███ to be n███. This is how you stop w███.</div><div class="para">Examples. For Self-Evidence, record one opening, or send one lesson to one tester. For school, finish one answer key. For home, clear one shelf and take the bag away.</div><div class="note evd"><b>Evidence.</b> If-then plans have small to medium-large effects across six hundred and forty-two tests: grade A for reaching specific goals. Tracking progress helps across a hundred and thirty-eight experiments, and more so when it’s recorded or reported: grade A. That either one changes a whole career is unproven: grade D.</div></div><div class="card teal"><div class="p-head"><span class="p-name">Two. Will</span></div><div class="para">Will means doing it without a fight.</div><div class="para">Your daily non-negotiable is two minutes on the week’s finish line. Two minutes counts in full. If you feel like carrying on, carry on. If you don’t, stop, and the day is won.</div><div class="para">Attach it to something you already do every day, such as sitting down after dinner. Keep the same cue all quarter.</div><div class="para">Then take the fight out of it. Put the work where you’ll trip over it, already open at the right page. Put the temptation in another room. Every battle you remove is one you can’t lose.</div><div class="note evd"><b>Evidence.</b> Habits help explain why self-control goes with better results: grade B. Training willpower by repeatedly resisting things shows only a small effect, smaller again after correcting for publication bias: grade C. That’s why this protocol builds habits and doesn’t ask you to grit your teeth all day.</div></div><div class="card violet"><div class="p-head"><span class="p-name">Three. Determination</span></div><div class="para">Determination means coming back fast.</div><div class="para">The rule is never miss twice. One miss is information. After a miss, the next day’s only job is the two minutes.</div><div class="para">From July, add one chosen hard thing a week. Pick something safe, slightly past comfortable, with the end decided before you start. Make the hard phone call. Ask for the sale. Play your recording to someone who’ll be honest. Move up a level only once the last one is boring.</div><div class="para">When you want to quit partway, use this. “If I want to quit, then I do two more minutes and decide after that.” If the answer is still stop, stop cleanly and say so. Quitting the wrong thing on purpose is judgment. Drifting away from the right thing is the habit we’re breaking.</div><div class="note evd"><b>Evidence.</b> In one well-known study of ninety-six people, a single missed day made little difference to forming a habit. Habits took sixty-six days on average, with a range from eighteen to two hundred and fifty-four: grade B. The weekly hard thing is a sensible bet, not a proven one: grade C.</div></div><div class="card gold"><div class="p-head"><span class="p-name">Four. Power</span></div><div class="para">Power means getting physically stronger.</div><div class="para">From April, lift twice a week, for thirty to forty minutes. Use four movements: a push, a pull, a leg exercise, and something heavy to carry. Leave about two good reps in the tank on every set. Add a little weight only when every rep is clean. A third session is optional, and only once two are steady.</div><div class="para">Choose one lift as your measure. Test it in your second week, then again at the end of each quarter.</div><div class="para">There is a gate on this one. Start only when you’ve been well for two full weeks and your d███ has said you’re c███ to train. If you’re sick, run down, or wiped out the day after a light session, you don’t push through. You go back to rest and tell your d███.</div><div class="note evd"><b>Evidence.</b> Lifting reliably builds strength in people over fifty: grade A. In adults over sixty, more than two sessions a week added little: grade B.</div></div><div class="section-k">The rules</div><div class="card gold"><div class="para"><b>Rule one.</b> Rest counts. Plan rest days ahead and mark them R. A rest day is a kept promise, not a miss. When you’re sick, every day is an R, and weeks spent recovering come off the yearly target. Poor sleep goes with weaker self-control, so rest is part of the training.</div><div class="para"><b>Rule two.</b> Low battery counts. On T███ and T███, when you t███ at n███, the full protocol is one sentence: write tomorrow’s first step. That is a complete day.</div><div class="para"><b>Rule three.</b> One hundred per cent means all of what’s there today. Some days there is a lot, and some days there is a little. Giving all of a little is still giving all of it. Spending what isn’t there is borrowing from your family and from next week.</div><div class="para"><b>Rule four.</b> Earn the next stage. Move on when you’ve kept the daily promise on at least twenty-three of the last twenty-eight days, counting R days. That’s about eighty per cent. The number is mine, not a research finding. If you aren’t there, stay where you are. Staying isn’t failing.</div><div class="para"><b>Rule five.</b> Nothing new on top. Take on no other new protocol before April. Keep “pause” and “not relevant” running, because they cost nothing. Let the rest go quiet unless they happen on their own.</div></div><div class="section-k">The year</div><div class="card "><div class="p-head"><span class="p-name">January 11 to April 4. Follow-through and will</span></div><div class="para">One finish line a week. Two minutes a day. Nothing else. This is the foundation, and it’s meant to feel almost too small.</div></div><div class="card teal"><div class="p-head"><span class="p-name">April 5 to June 30. Add power</span></div><div class="para">Two short lifting sessions a week, if the gate is open. Keep the finish lines small, because you’re still t███ n███ until J███. If something has to give, the lifting drops to one session before the weekly finish line goes.</div></div><div class="card violet"><div class="p-head"><span class="p-name">July and August. Add determination</span></div><div class="para">Rest first. Then start on Monday, July 12. You’ve noticed that once summer arrives, the u███ d███, so the start date is set now, while you can still feel it. Pick one big goal for the summer, and book one person to see the result by the end of August. Add the weekly hard thing.</div></div><div class="card gold"><div class="p-head"><span class="p-name">September to December 31. Hold</span></div><div class="para">Add nothing. Keep all four alive through the busy term, with the low-battery version as often as you need it. Holding through a hard season is the real test.</div></div><div class="section-k">The Sunday five minutes</div><div class="card teal"><div class="para">Ask yourself five questions.</div><div class="para">One. What left the building this week? Only finished things count. Plans, research and new tools don’t.</div><div class="para">Two. Who saw it?</div><div class="para">Three. What odds did I give it, and was I right?</div><div class="para">Four. Am I more worn down than last Sunday? If yes, next week is a low-battery week.</div><div class="para">Five. What’s the next finish line, and what’s the if-then?</div></div><div class="section-k">The quarterly check</div><div class="card teal"><div class="para">On April 4, June 30, August 31 and December 31, decide what each part has earned: keep, change or drop.</div><div class="para">Before you start, count what you finished in the last four weeks, leaving out holidays and sick days. Write that number on the tracker. It’s your baseline.</div><div class="para">Drop or redesign the protocol if, after a quarter, you’re finishing no more than you did before, or if you’re more worn down. That’s the experiment working, not you failing.</div></div><div class="section-k">What done looks like</div><div class="card violet"><div class="para">On December 31, 2027, three things are true.</div><div class="para">Forty finished things, each seen by someone. That’s about four weeks out of every five.</div><div class="para">Your one chosen lift has gone up.</div><div class="para">No quarter was abandoned. You may have rested, shrunk it or changed it. You didn’t quietly walk away.</div></div><div class="section-k">When it goes wrong</div><div class="card red"><div class="para">If you start improving the protocol when you should be using it, the tracker is the only tool allowed until April.</div><div class="para">If the finish lines keep growing, halve them.</div><div class="para">If you miss two days, don’t make up the lost days. Do two minutes today.</div><div class="para">If you’ve turned it into proof that you aren’t w███, reread rule three.</div><div class="para">If your m███ drops or e███ deepens, stop the protocol and call your d███. It’ll be here when you’re ready.</div></div><div class="section-k">The one thing</div><div class="card gold"><div class="para">If you forget everything else, keep this. Finish one small thing each week, and let someone see it.</div></div><div class="section-k">Sources</div><div class="card "><div class="note">Sheeran and colleagues, 642 tests of implementation intentions, European Review of Social Psychology, 2025.</div><div class="note">Harkin and colleagues, monitoring goal progress, Psychological Bulletin, 2016.</div><div class="note">Galla and Duckworth, beneficial habits and self-control, 2015.</div><div class="note">Friese and colleagues, self-control training, Perspectives on Psychological Science, 2017.</div><div class="note">Lally and colleagues, how habits are formed, European Journal of Social Psychology, 2010.</div><div class="note">Meta-analysis of resistance exercise for strength in adults fifty and over, Ageing Research Reviews, 2010.</div><div class="note">Meta-regression of training frequency in adults over sixty, Journal of Sports Sciences, 2021.</div><div class="note">Guarana and colleagues, sleep and self-control, Sleep Medicine Reviews, 2021.</div></div></div>
+ <div id="drill"><h1>Which one does it call for?</h1><div class="sub">Follow-through, will, determination, power or rest. Say it, then reveal.</div>
+  <div class="progress" id="progress"></div><div class="stage" id="stage"></div>
+  <div class="done-view" id="done"><div class="big">Done</div><div class="streak" id="score"></div><div class="bar"><button class="btn ghost" id="again">Again</button></div></div></div>
+ <div class="foot">The 2027 Protocol</div>
+</div>
+<script>{
+const POOL=[{"p": "You have three half-built projects and a brilliant idea for a fourth.", "a": "Follow-through", "m": "Finish one before the idea gets any time."}, {"p": "You argue with yourself every evening about whether to start.", "a": "Will", "m": "Fix the cue and make it two minutes, so there’s nothing left to argue about."}, {"p": "You missed yesterday.", "a": "Determination", "m": "Two minutes today. Never miss twice."}, {"p": "You’ve been sick for a week and the tracker is staring at you.", "a": "Rest", "m": "Mark the R. That’s a kept promise."}, {"p": "The phone is beside you, and you keep picking it up.", "a": "Will", "m": "Move the phone to another room. Don’t out-muscle it."}, {"p": "The lesson is finished, but you haven’t shown anyone.", "a": "Follow-through", "m": "It isn’t done until one person has seen it."}, {"p": "Every rep has been clean for two weeks at the same weight.", "a": "Power", "m": "Add a little."}, {"p": "It’s T███, you’re home from n███ c███, and you’ve got nothing left.", "a": "Rest", "m": "In its low-battery form. Write tomorrow’s first step. Full day."}, {"p": "Halfway through your weekly hard thing, you want out.", "a": "Determination", "m": "Two more minutes, then decide."}, {"p": "You gave this week’s finish line a forty per cent chance.", "a": "Follow-through", "m": "Shrink it until the odds reach seventy."}, {"p": "A light workout flattened you for two days.", "a": "Rest", "m": "Back off, and tell your d███."}, {"p": "You’ve spent an hour redesigning the tracker.", "a": "Follow-through", "m": "The tracker isn’t the work. Go back to the finish line."}], $=i=>document.getElementById(i), PK='forge-img-2027-protocol', WK='forge-2027-protocol';
+const START='2027-01-11', END='2027-12-31', LASTW='2027-12-27';
+const ymd=d=>d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2);
+const pd=k=>{const p=k.split('-');return new Date(+p[0],+p[1]-1,+p[2],12)}, add=(k,n)=>{const d=pd(k);d.setDate(d.getDate()+n);return ymd(d)};
+const today=()=>window.__T||ymd(new Date()), monday=k=>add(k,-((pd(k).getDay()+6)%7)), nice=(k,o)=>pd(k).toLocaleDateString('en-CA',o||{month:'short',day:'numeric'});
+const diff=(a,b)=>Math.round((pd(b)-pd(a))/864e5), clamp=w=>w<START?START:w>LASTW?LASTW:w;
+let weeks={}, meta={}, db=null, ready=false, wk=clamp(monday(today())), lastToday=today();
+const status=t=>{$('saved').textContent=t};
+const local=()=>{try{return JSON.parse(localStorage.getItem(WK)||'{}')||{}}catch(e){return {}}};
+/* saving: account database when available, else this browser */
+const pend={}, busy={};
+function save(path){ pend[path]=1; clearTimeout(save.t); save.t=setTimeout(flush,500); status('Saving…'); }
+async function flush(){
+  for(const p of Object.keys(pend)){
+    if(busy[p]) continue; delete pend[p]; busy[p]=1;
+    const val=JSON.parse(JSON.stringify(p==='meta/main'?meta:weeks[p.slice(6)]||{}));
+    try{ if(db) await db.doc(p).set(val); else localStorage.setItem(WK,JSON.stringify({weeks,meta})); status(db?'Saved to your account.':'Saved in this browser only.'); }
+    catch(e){ status('Not saved. Check your connection, then change it again.'); }
+    busy[p]=0; if(pend[p]) setTimeout(flush,50);
+  }
+}
+document.addEventListener('visibilitychange',()=>{ if(document.hidden) flush(); else if(today()!==lastToday){ lastToday=today(); wk=clamp(monday(lastToday)); fill(); paint(); } });
+const W=()=>weeks[wk]=weeks[wk]||{}, mark=k=>((weeks[monday(k)]||{}).days||{})[k]||'';
+function setMark(k,m){ const w=monday(k), o=weeks[w]=weeks[w]||{}; o.days={...(o.days||{})}; if(m) o.days[k]=m; else delete o.days[k]; save('weeks/'+w); paint(); }
+function stageOf(k){ return k<START?'Starts Monday, January 11':k<'2027-04-05'?'Stage 1: follow-through and will':k<'2027-07-01'?'Stage 2: add power':k<'2027-07-12'?'Summer: rest first':k<'2027-09-01'?'Stage 3: add determination':k<=END?'Stage 4: hold all four':'Complete'; }
+function paint(){
+  const t=today(), live=t>=START&&t<=END, dow=pd(t).getDay(), m=mark(t), y=add(t,-1);
+  $('stage27').textContent=stageOf(t); $('dlabel').textContent=nice(t,{weekday:'long',month:'long',day:'numeric'});
+  $('dtext').textContent=t<START?diff(t,START)+' days to go. Set your baseline, your daily cue and your first finish line below.'
+    :t>END?'The year is done. Keep, change or drop each part.'
+    :m?'Kept. That’s the whole job for today.'
+    :(dow===2||dow===4)?'N███ c███. Low battery is the full protocol: write tomorrow’s first step.'
+    :(y>=START&&!mark(y))?'Yesterday was missed. Two minutes today, and you’re back.'
+    :'Two minutes on this week’s finish line.'+(meta.cue?' After you '+meta.cue+'.':'');
+  $('big3').style.display=live?'':'none';
+  for(const b of $('big3').children){ b.className=m===b.dataset.m?'on':''; b.setAttribute('aria-pressed',m===b.dataset.m); b.disabled=!ready; }
+  const ws=Object.keys(weeks).filter(k=>k>=START), fin=ws.filter(k=>weeks[k].d&&(weeks[k].s||'').trim()).length;
+  $('nfin').textContent=fin; $('tfin').style.width=Math.min(100,fin/40*100)+'%';
+  let kept=0; for(let i=0;i<28;i++){ const k=add(t,-i); if(k>=START&&k<=END&&mark(k)) kept++; }
+  $('nkept').textContent=kept; $('tkept').style.width=kept/28*100+'%';
+  $('keptlab').textContent=kept>=23?'of the last 28 days kept. Ready for the next stage.':'of the last 28 days kept. 23 moves you on.';
+  const w=weeks[wk]||{}, n=diff(START,wk)/7+1;
+  $('wk').innerHTML=nice(wk)+' to '+nice(add(wk,6))+'<small>Week '+n+(wk===monday(t)?', this week':'')+'</small>';
+  $('prev').disabled=wk<=START; $('nextw').disabled=wk>=LASTW;
+  $('days').innerHTML=[0,1,2,3,4,5,6].map(i=>{const k=add(wk,i),v=mark(k),nm='MTWTFSS'[i];return '<button data-k="'+k+'" class="'+(v||'')+(k===t?' now':'')+'" aria-label="'+nice(k,{weekday:'long',month:'long',day:'numeric'})+': '+({v:'two minutes done',L:'low battery',R:'rest'}[v]||'blank')+'"'+(ready&&k<=END?'':' disabled')+'><small>'+nm+'</small>'+(v==='v'?'✓':v||'&nbsp;')+'</button>'}).join('');
+  const o=+w.o; $('lowodds').style.display=w.o&&o<70?'block':'none'; $('unseen').style.display=w.d&&!(w.s||'').trim()?'block':'none';
+  $('hardrow').style.display=wk>='2027-07-12'?'':'none';
+  const past=ws.filter(k=>add(k,6)<t&&+weeks[k].o>0);
+  $('calib').textContent=past.length?'Your average odds: '+Math.round(past.reduce((a,k)=>a+ +weeks[k].o,0)/past.length)+'%. You actually finished '+Math.round(past.filter(k=>weeks[k].d&&(weeks[k].s||'').trim()).length/past.length*100)+'% ('+past.length+(past.length===1?' week).':' weeks).'):'Your odds against your results will show here after the first week.';
+}
+function fill(){ const w=weeks[wk]||{};
+  document.querySelectorAll('[data-w]').forEach(e=>{ e.disabled=!ready; if(e.type==='checkbox') e.checked=!!w[e.dataset.w]; else if(e!==document.activeElement) e.value=w[e.dataset.w]??''; });
+  document.querySelectorAll('[data-g]').forEach(e=>{ e.disabled=!ready; if(e!==document.activeElement) e.value=meta[e.dataset.g]??''; }); }
+document.addEventListener('input',e=>{ const d=e.target.dataset||{};
+  if(d.w){ W()[d.w]=e.target.type==='checkbox'?e.target.checked:e.target.value; save('weeks/'+wk); paint(); }
+  else if(d.g){ meta[d.g]=e.target.value; save('meta/main'); paint(); } });
+$('big3').onclick=e=>{ const b=e.target.closest('button'); if(b){ const t=today(); setMark(t,mark(t)===b.dataset.m?'':b.dataset.m); } };
+$('days').onclick=e=>{ const b=e.target.closest('button'); if(b) setMark(b.dataset.k,{'':'v',v:'L',L:'R',R:''}[mark(b.dataset.k)]); };
+const go=n=>{ document.activeElement&&document.activeElement.blur(); wk=clamp(add(wk,7*n)); fill(); paint(); };
+$('prev').onclick=()=>go(-1); $('nextw').onclick=()=>go(1);
+/* tabs */
+const MODES=['today','read','drill'];
+function setMode(m){ MODES.forEach(x=>{ $(x).style.display=x===m?'block':'none'; $('tab-'+x).className=x===m?'on':''; }); if(m==='drill') restart(); scrollTo(0,0); }
+MODES.forEach(m=>$('tab-'+m).onclick=()=>setMode(m));
+/* photo, this device only */
+function loadPhoto(){ let v=''; try{ v=localStorage.getItem(PK)||'' }catch(e){} $('photo').style.backgroundImage=v?'url('+v+')':''; $('photo').className=v?'photo set':'photo'; }
+$('photo').onclick=()=>$('photo-input').click();
+$('rm').onclick=e=>{ e.stopPropagation(); try{ localStorage.removeItem(PK) }catch(x){} loadPhoto(); };
+$('photo-input').onchange=e=>{ const f=e.target.files[0]; if(!f) return; const r=new FileReader(); r.onload=()=>{ const im=new Image(); im.onload=()=>{ const s=Math.min(1,1200/Math.max(im.width,im.height)), c=document.createElement('canvas'); c.width=im.width*s; c.height=im.height*s; c.getContext('2d').drawImage(im,0,0,c.width,c.height); try{ localStorage.setItem(PK,c.toDataURL('image/jpeg',.82)) }catch(x){ status('That image couldn’t be stored on this device.') } loadPhoto(); }; im.src=r.result; }; r.readAsDataURL(f); e.target.value=''; };
+/* drill */
+let S=[], ix=0;
+function restart(){ S=POOL.slice(); for(let i=S.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [S[i],S[j]]=[S[j],S[i]]; } ix=0; $('progress').innerHTML=S.map(()=>'<div class="dot"></div>').join(''); $('done').className='done-view'; $('stage').style.display='flex'; step(); }
+function step(){ const q=S[ix]; [...$('progress').children].forEach((d,i)=>d.className='dot'+(i<ix?' done':i===ix?' on':''));
+  $('stage').innerHTML='<div class="prompt">'+q.p+'</div><div class="reveal-wrap" id="rw"><div class="reveal"><div class="line"><b>'+q.a+'</b></div><div class="line">'+q.m+'</div></div></div><div class="bar"><button class="btn" id="rev">Reveal</button><button class="btn ghost" id="nx" disabled>Next</button></div>';
+  $('rev').onclick=()=>{ $('rw').className='reveal-wrap on'; $('rev').disabled=true; $('nx').disabled=false; };
+  $('nx').onclick=()=>{ if(++ix<S.length) step(); else { $('stage').style.display='none'; $('score').textContent='All twelve situations'; $('done').className='done-view on'; } }; }
+$('again').onclick=restart;
+/* start */
+loadPhoto(); fill(); paint();
+(async()=>{
+  const loc=()=>{ const l=local(); weeks=l.weeks||{}; meta=l.meta||{}; ready=true; fill(); paint(); };
+  let u=null; try{ if(window.claude&&window.claude.use) u=await window.claude.use('db'); }catch(e){}
+  if(!u){ loc(); status('Saved in this browser only.'); return; }
+  const slow=setTimeout(()=>status('Still loading your tracker. Check your connection if this doesn’t clear.'),10000);
+  let a=false,b=false; const ok=()=>{ if(a&&b){ clearTimeout(slow); if(!ready){ ready=true; status('Saves to your account.'); } fill(); paint(); } };
+  const bad=()=>{ clearTimeout(slow); status('Your tracker couldn’t load. Close this page and open it again.'); };
+  db=u;
+  db.collection('weeks').onSnapshot(s=>{ if(!a&&s.metadata&&s.metadata.fromCache) return; s.docs.forEach(d=>{ const p='weeks/'+d.id; if(!pend[p]&&!busy[p]) weeks[d.id]=JSON.parse(JSON.stringify(d.data())); }); a=true; ok(); },bad);
+  db.doc('meta/main').onSnapshot(s=>{ if(!b&&s.metadata&&s.metadata.fromCache) return; if(s.exists&&!pend['meta/main']&&!busy['meta/main']) meta=JSON.parse(JSON.stringify(s.data())); b=true; ok(); },bad);
+})();
+}</script></body></html>
